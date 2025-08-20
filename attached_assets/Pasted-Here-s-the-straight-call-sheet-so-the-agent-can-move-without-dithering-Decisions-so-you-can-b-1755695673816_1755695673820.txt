@@ -1,0 +1,91 @@
+Here’s the straight call-sheet so the agent can move without dithering.
+
+# Decisions (so you can build now)
+
+1. Database & storage
+
+* **Use Supabase (Postgres + Auth + Storage).** Cleaner file handling (signed URLs), simple auth, easy to move off Replit later. Keep our schema-light `items` table with JSON payloads.
+* Avoid Replit FS for uploads except as a temp buffer.
+
+2. Audio capture strategy
+
+* **Both:** file upload **and** in-browser recorder. Volunteers will use whatever’s closest to hand.
+* Save to Supabase Storage via signed URL; store public (or time-limited) read URL in `payload.file_url`.
+
+3. File size & preprocessing
+
+* **Hard cap 20 MB per file** (keep a margin under Whisper’s practical limits).
+* If larger: show “split your recording” guidance.
+* Server-side: run a quick **ffmpeg normalize & downsample** to mono/16 kHz to shrink files, then transcribe.
+
+4. Authentication
+
+* **Supabase Auth** (email link / magic link). It’s one service for auth + storage + DB; less glue, fewer foot-guns.
+
+5. Review workflow (MVP)
+
+* **Paragraph-level comment + approve/reject.** Keep it lean: one text area per paragraph, store comments as `items(kind:'comment', payload:{chapter_id, section, text, user})`. Full threads can come later.
+
+6. Providers
+
+* **Transcription:** OpenAI Whisper first; runtime-switchable adapter with local whisper-tiny fallback.
+* **Synthesis:** GPT-5 primary; adapter pattern in place for Claude/Mistral swap.
+
+7. Workflow orchestration
+
+* **Status-driven loop** (no synchronous daisy chains): `uploaded → transcribing → transcribed → drafting → pending_review`. Use an event handler (poll or Inngest) with idempotency keyed on `item.id`.
+
+8. UX guardrails
+
+* Mobile-first; ≤3 screens (Upload, Status, Review).
+* Always show live status chips: Uploaded → Transcribing → Drafting → Ready for Review.
+
+9. Rights & GDPR basics (don’t ship without)
+
+* Submission form must include: **“I own or have permission…”** checkbox + desired **credit name**.
+* Provide **Delete my submission** link in Status screen. Keep a **data retention** note in footer.
+
+---
+
+# Extra clarifications (quick yes/no you can reply with)
+
+* **Consent wording:** OK to use a single standard consent line (no per-asset license granularity) for MVP?
+* **Languages:** Assume English with Irish accents for v1 (no Irish/gaelic transcripts)?
+* **Photos:** Allow HEIC and auto-convert to JPEG on upload?
+* **Rate limits:** OK to back-off to local Whisper if OpenAI 429/5xx for >30s?
+
+(If you say nothing, I’ll assume “yes” to all four to keep momentum.)
+
+---
+
+# Recommendations (so you don’t rebuild in two weeks)
+
+* **Direct-to-storage uploads:** Prefer client → Supabase signed URL; server only issues the URL. This dodges Replit FS quirks.
+* **Adapter logs:** Log every provider attempt to `/logs/adapters.log` with latency + status; surface a minimal log viewer at `/admin/logs` (dev only).
+* **Prompt discipline:** Keep a single editable **style prompt file** in repo; include 2–3 short exemplar paragraphs from existing books for few-shot stability.
+* **Cost control:** Chunk transcripts >6k tokens before cleanup; run synthesis at chapter-section granularity (intro/body/conclusion) to avoid monstrous prompts.
+* **Audio quality tips:** One-liner just before record: “Quiet room, phone 6–10 inches from mouth, speak steadily.” It matters more than any fancy model.
+* **Health & CI:** Add `/api/health`; Playwright mobile test on Slow 3G; fail if happy-path >15 s.
+
+---
+
+# Build order (tightened)
+
+1. Supabase setup (items table + storage bucket), Auth (magic link).
+2. Upload page (file + minimal metadata + rights check) → signed URL → create `items(kind:'audio', status:'uploaded')`.
+3. Event handler: pick `uploaded` → ffmpeg normalize → Whisper → `transcribed` (+ cleaned text via GPT-5).
+4. Synthesis handler: `transcribed` → GPT-5 chapter draft → `pending_review` (+ create `items(kind:'chapter')`).
+5. Review page: fetch chapter, split paragraphs, comment per para, approve/reject.
+6. Status page card: shows each item’s current status with timestamps.
+7. Adapter runtime switch + local Whisper fallback; logs + health endpoint.
+
+---
+
+# Acceptance checks (what “done” looks like)
+
+* A volunteer can upload an audio file from their phone and see it progress to **Ready for Review** without manual admin action.
+* A reviewer can leave at least one paragraph comment and **Approve**; status flips to **approved** in DB and UI.
+* Pulling `TRANSCRIPTION_PROVIDER=whisper,local` and turning off the OpenAI key still yields a (lower-quality) transcript.
+* Mobile Playwright test passes in ≤15 s on Slow 3G path.
+
+If you want me to feed this verbatim into your Replit agent prompt (with the pinned versions, one-click dev script, and health checks baked in), say the word and I’ll format it as a single block the agent will respect.
