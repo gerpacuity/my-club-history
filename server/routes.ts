@@ -66,6 +66,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin endpoint to reset a specific submission for reprocessing
+  app.post("/api/admin/reset-submission/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const reset = await db.update(submissions)
+        .set({ 
+          status: 'uploaded',
+          transcription: null,
+          updated_at: new Date()
+        })
+        .where(eq(submissions.id, id))
+        .returning();
+      
+      if (reset.length === 0) {
+        return res.status(404).json({ error: 'Submission not found' });
+      }
+      
+      res.json({ 
+        message: 'Submission reset for reprocessing', 
+        submission: { id: reset[0].id, title: reset[0].title }
+      });
+    } catch (error) {
+      console.error('Reset submission error:', error);
+      res.status(500).json({ error: 'Failed to reset submission' });
+    }
+  });
+
   // Simple auth - in a real app you'd want proper authentication
   app.post("/api/auth/signup", async (req, res) => {
     try {

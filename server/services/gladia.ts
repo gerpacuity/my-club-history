@@ -78,8 +78,20 @@ export class GladiaService {
       },
       body: JSON.stringify({
         audio_url: audioUrl,
-        detect_language: true,
-        enable_code_switching: true,
+        // Force English-only transcription to prevent multilingual output
+        language: 'en',
+        detect_language: false,
+        enable_code_switching: false,
+        // Use enhanced model for better interview transcription quality
+        transcription_model: 'enhanced',
+        // Enable speaker diarization for interviews
+        enable_speaker_diarization: true,
+        // Optimize for conversational content
+        domain: 'general',
+        // Improve punctuation and formatting
+        enable_smart_format: true,
+        // Remove filler words and false starts
+        enable_smart_verbatim: true,
       }),
     });
 
