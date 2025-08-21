@@ -44,6 +44,12 @@ export async function transcribeAudio(audioFilePathOrUrl: string): Promise<Trans
     
     for (const chunk of chunks) {
       try {
+        // Verify chunk file exists and has content
+        const stats = fs.statSync(chunk.filePath);
+        if (stats.size === 0) {
+          throw new Error(`Chunk file is empty: ${chunk.filePath}`);
+        }
+        
         const audioFile = fs.createReadStream(chunk.filePath);
         
         const transcription = await openai.audio.transcriptions.create({
@@ -64,7 +70,7 @@ export async function transcribeAudio(audioFilePathOrUrl: string): Promise<Trans
         console.error(`Error processing chunk ${chunk.chunkIndex}:`, chunkError);
         // Continue with other chunks, but note the error
         transcriptions.push({
-          text: `[Error transcribing chunk ${chunk.chunkIndex + 1}]`,
+          text: `[Error transcribing chunk ${chunk.chunkIndex + 1}: ${chunkError.message}]`,
           startTime: chunk.startTime,
           chunkIndex: chunk.chunkIndex
         });

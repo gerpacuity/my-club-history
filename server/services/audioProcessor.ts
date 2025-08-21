@@ -58,6 +58,12 @@ export class AudioProcessor {
           `-ar 16000 -ac 1 -c:a pcm_s16le -ab 64k "${chunkPath}"`
         );
 
+        // Verify chunk was created successfully
+        const stats = await fs.stat(chunkPath);
+        if (stats.size === 0) {
+          throw new Error(`Chunk ${i} created with 0 bytes`);
+        }
+
         chunks.push({
           filePath: chunkPath,
           startTime,
