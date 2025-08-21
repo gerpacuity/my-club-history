@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
 import { submissions, comments, users } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, inArray } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
 import { insertSubmissionSchema, insertCommentSchema } from "@shared/schema";
 import { startEventLoop } from "./services/eventHandler";
@@ -18,10 +18,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
       timestamp: new Date().toISOString(),
       services: {
         database: "connected",
-        openai: process.env.OPENAI_API_KEY ? "configured" : "missing",
+        gladia: process.env.GLADIA_API_KEY ? "configured" : "missing",
         object_storage: "configured"
       }
     });
+  });
+
+  // Admin endpoint to clean up test submissions
+  app.delete("/api/admin/cleanup-tests", async (req, res) => {
+    try {
+      // Delete all submissions with test-related titles (case insensitive)
+      const deleted = await db.delete(submissions)
+        .where(inArray(submissions.title, ['Test 1', 'Test 2', 'Test 3', 'test 1', 'test 2', 'test 3']))
+        .returning();
+      
+      res.json({ 
+        message: 'Test submissions cleaned up', 
+        deletedCount: deleted.length,
+        deletedTitles: deleted.map(s => s.title)
+      });
+    } catch (error) {
+      console.error('Cleanup error:', error);
+      res.status(500).json({ error: 'Failed to cleanup test submissions' });
+    }
+  });
+
+  // Admin endpoint to reset stuck submissions back to uploaded for reprocessing
+  app.post("/api/admin/reset-stuck", async (req, res) => {
+    try {
+      const reset = await db.update(submissions)
+        .set({ 
+          status: 'uploaded',
+          transcription: null,
+          updated_at: new Date()
+        })
+        .where(inArray(submissions.status, ['transcribing', 'error']))
+        .returning();
+      
+      res.json({ 
+        message: 'Stuck submissions reset for reprocessing', 
+        resetCount: reset.length,
+        resetSubmissions: reset.map(s => ({ id: s.id, title: s.title }))
+      });
+    } catch (error) {
+      console.error('Reset error:', error);
+      res.status(500).json({ error: 'Failed to reset stuck submissions' });
+    }
   });
 
   // Simple auth - in a real app you'd want proper authentication
