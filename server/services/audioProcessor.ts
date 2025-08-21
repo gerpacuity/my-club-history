@@ -28,7 +28,7 @@ export class AudioProcessor {
    */
   async splitAudioIntoChunks(
     inputPath: string,
-    chunkDurationMinutes: number = 20
+    chunkDurationMinutes: number = 5  // Reduced to 5 minutes to avoid OpenAI 25MB limit
   ): Promise<AudioChunk[]> {
     const chunkDurationSeconds = chunkDurationMinutes * 60;
     const chunks: AudioChunk[] = [];
@@ -52,10 +52,10 @@ export class AudioProcessor {
         const chunkFileName = `chunk_${i.toString().padStart(3, '0')}.wav`;
         const chunkPath = path.join(this.tempDir, chunkFileName);
 
-        // Extract chunk using ffmpeg with normalization
+        // Extract chunk using ffmpeg with normalization and compression
         await execAsync(
           `ffmpeg -y -i "${inputPath}" -ss ${startTime} -t ${endTime - startTime} ` +
-          `-ar 16000 -ac 1 -c:a pcm_s16le "${chunkPath}"`
+          `-ar 16000 -ac 1 -c:a pcm_s16le -ab 64k "${chunkPath}"`
         );
 
         chunks.push({

@@ -53,10 +53,10 @@ async function processUploadedSubmissions(): Promise<void> {
         const objectStorage = new ObjectStorageService();
         const audioFile = await objectStorage.getObjectEntityFile(submission.audio_file_path);
         
-        // For now, we'll use a simple approach - in production you'd stream the file
-        const transcription = await transcribeWithFallback(submission.audio_file_path);
+        // Transcribe the audio file
+        const { transcription } = await transcribeWithFallback(submission.audio_file_path);
 
-        // Update submission with transcription
+        // Update submission with transcription - final status is 'transcribed' (ready for manual chapter creation)
         await db.update(submissions)
           .set({ 
             transcription,
@@ -84,49 +84,7 @@ async function processUploadedSubmissions(): Promise<void> {
 }
 
 async function processTranscribedSubmissions(): Promise<void> {
-  try {
-    // Find transcribed submissions that need chapter generation
-    const transcribedSubmissions = await db.select()
-      .from(submissions)
-      .where(eq(submissions.status, 'transcribed'));
-
-    for (const submission of transcribedSubmissions) {
-      if (processingSubmissions[submission.id] || !submission.transcription) {
-        continue; // Skip if already processing or no transcription
-      }
-
-      console.log(`Starting chapter synthesis for submission ${submission.id}`);
-      processingSubmissions[submission.id] = true;
-
-      try {
-        // Update status to drafting
-        await db.update(submissions)
-          .set({ 
-            status: 'drafting',
-            updated_at: new Date()
-          })
-          .where(eq(submissions.id, submission.id));
-
-        // Create chapter draft
-        await createChapterDraft({
-          submissionId: submission.id,
-          transcription: submission.transcription,
-          metadata: {
-            title: submission.title,
-            location: submission.location || undefined,
-            timePeriod: submission.time_period || undefined,
-            notes: submission.notes || undefined,
-          }
-        });
-
-        console.log(`Chapter synthesis completed for submission ${submission.id}`);
-      } catch (error) {
-        console.error(`Error synthesizing chapter for submission ${submission.id}:`, error);
-      } finally {
-        delete processingSubmissions[submission.id];
-      }
-    }
-  } catch (error) {
-    console.error('Error processing transcribed submissions:', error);
-  }
+  // No longer automatically processing transcribed submissions into chapters
+  // Chapters will be manually created from multiple interviews when ready
+  // Transcribed interviews remain in 'transcribed' status for manual selection
 }

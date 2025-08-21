@@ -20,10 +20,21 @@ export const submissions = sqliteTable("submissions", {
   location: text("location"),
   notes: text("notes"),
   has_consent: integer("has_consent", { mode: "boolean" }).notNull().default(false),
-  status: text("status").notNull().default('uploaded'),
+  status: text("status").notNull().default('uploaded'), // uploaded -> transcribing -> transcribed
   audio_file_path: text("audio_file_path"), // Object storage path
-  transcription: text("transcription"), // Whisper result
-  chapter_draft: text("chapter_draft"), // GPT-5 result
+  transcription: text("transcription"), // Whisper result - final transcript ready for use
+  chapter_draft: text("chapter_draft"), // Will be removed - chapters handled separately
+  created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+  updated_at: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+});
+
+// New table for chapters (separate from interviews)
+export const chapters = sqliteTable("chapters", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  title: text("title").notNull(),
+  content: text("content"), // GPT-5 synthesized chapter content
+  status: text("status").notNull().default('draft'), // draft -> review -> approved
+  source_interviews: text("source_interviews"), // JSON array of submission IDs
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
   updated_at: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
@@ -61,12 +72,21 @@ export const insertCommentSchema = createInsertSchema(comments).omit({
   created_at: true,
 });
 
+export const insertChapterSchema = createInsertSchema(chapters).omit({
+  id: true,
+  created_at: true,
+  updated_at: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
 export type Submission = typeof submissions.$inferSelect;
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
+
+export type Chapter = typeof chapters.$inferSelect;
+export type InsertChapter = z.infer<typeof insertChapterSchema>;
 
 export type Comment = typeof comments.$inferSelect;
 export type InsertComment = z.infer<typeof insertCommentSchema>;

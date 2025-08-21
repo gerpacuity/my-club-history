@@ -5,25 +5,28 @@ A full-stack community history book platform that transforms volunteer uploads i
 
 ## Architecture Decisions
 - **Stack**: React frontend + Express.js backend (FULLSTACK_JS template)
-- **Database**: Supabase (PostgreSQL + Auth + Storage)
-- **AI Services**: OpenAI GPT-5 + Whisper API (real integration, no mocks)
-- **Authentication**: Supabase Auth (magic link)
-- **File Storage**: Supabase Storage with signed URLs
-- **Workflow**: Status-driven event loops (uploaded → transcribing → transcribed → drafting → pending_review)
+- **Database**: Local SQLite with Drizzle ORM for development
+- **AI Services**: OpenAI Whisper API for transcription (real integration, no mocks)
+- **Authentication**: Simplified email-based auth for development
+- **File Storage**: Replit Object Storage with signed URLs
+- **Workflow**: Separated transcription from chapter synthesis
+  - Interview Processing: uploaded → transcribing → transcribed (final state)  
+  - Chapter Creation: Manual process using multiple transcribed interviews
 
 ## Technical Specifications
 - **File Limits**: 100MB max audio files with intelligent chunking
-- **Audio Processing**: ffmpeg-based chunking (20-25min segments), normalize & downsample to mono/16kHz before Whisper
+- **Audio Processing**: ffmpeg-based chunking (5min segments), normalize to mono/16kHz before Whisper
 - **Chunked Processing**: Large files automatically split for AI processing, results recombined
 - **Mobile-First**: ≤3 screens design, Slow 3G performance target (≤15s)
-- **Fallbacks**: Local Whisper backup for OpenAI rate limits
+- **Fallbacks**: Partial transcription success (some chunks may fail but overall succeeds)
 - **Rights Management**: Standard consent checkbox + contributor attribution
+- **New Architecture**: Interviews processed to clean transcripts, chapters synthesized manually from multiple sources
 
 ## Core Modules
 1. **Volunteer Portal**: File upload + browser recording, progress tracking
-2. **Transcription Service**: Whisper API with GPT-5 cleanup for Irish accents
-3. **AI Synthesis**: GPT-5 chapter drafts with Hero Books style prompting
-4. **Review Interface**: Paragraph-level comments + approve/reject workflow
+2. **Transcription Service**: Whisper API for clean interview transcripts
+3. **Interview Management**: Track and organize transcribed interviews by topics
+4. **Chapter Synthesis**: Manual process to create chapters from multiple interviews (future)
 5. **Status Dashboard**: Real-time progress indicators for all submissions
 
 ## User Preferences
@@ -37,9 +40,13 @@ A full-stack community history book platform that transforms volunteer uploads i
 - **Current Phase**: Initial scaffold and setup
 
 ## Recent Changes
-- Project initialized with technical specifications
+- Project initialized with technical specifications (December 2024)
 - Architecture decisions finalized based on detailed requirements
-- Increased file size limit from 20MB to 100MB (December 2024)
+- Increased file size limit from 20MB to 100MB 
 - Implemented audio chunking pipeline with FFmpeg for large file processing
-- Added AudioProcessor service for intelligent audio segmentation
+- Added AudioProcessor service for intelligent audio segmentation (5min chunks)
 - Updated Whisper integration to handle chunked processing and recombination
+- **Major Architecture Change**: Separated transcription from chapter synthesis (August 2025)
+  - Interviews now stop at 'transcribed' status - ready for manual chapter creation
+  - Multiple interviews will be used per chapter, avoiding 1:1 mapping
+  - Enables better editorial control over narrative structure
