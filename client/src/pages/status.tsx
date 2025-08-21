@@ -3,11 +3,13 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge, StatusProgress } from '@/components/StatusBadge';
 import { useSubmissions } from '@/hooks/use-submissions';
 import { formatDistanceToNow } from 'date-fns';
-import { AlertTriangle, List, Inbox, Plus } from 'lucide-react';
+import { AlertTriangle, List, Inbox, Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Submission } from '@shared/schema';
+import { useState } from 'react';
 
 export default function StatusPage() {
   const { data, isLoading, error } = useSubmissions();
+  const [expandedTranscripts, setExpandedTranscripts] = useState<Set<string>>(new Set());
 
   if (isLoading) {
     return (
@@ -98,13 +100,32 @@ export default function StatusPage() {
                     </span>
                     
                     <div className="flex items-center space-x-2">
-                      {submission.status === 'transcribed' && (
+                      {submission.status === 'transcribed' && submission.transcription && (
                         <Button 
                           variant="outline" 
                           size="sm"
+                          onClick={() => {
+                            const newExpanded = new Set(expandedTranscripts);
+                            if (newExpanded.has(submission.id)) {
+                              newExpanded.delete(submission.id);
+                            } else {
+                              newExpanded.add(submission.id);
+                            }
+                            setExpandedTranscripts(newExpanded);
+                          }}
                           data-testid={`button-view-transcript-${submission.id}`}
                         >
-                          View Transcript
+                          {expandedTranscripts.has(submission.id) ? (
+                            <>
+                              <ChevronUp className="w-4 h-4 mr-1" />
+                              Hide Transcript
+                            </>
+                          ) : (
+                            <>
+                              <ChevronDown className="w-4 h-4 mr-1" />
+                              View Transcript
+                            </>
+                          )}
                         </Button>
                       )}
                       
@@ -116,6 +137,16 @@ export default function StatusPage() {
                       )}
                     </div>
                   </div>
+
+                  {/* Transcript display */}
+                  {expandedTranscripts.has(submission.id) && submission.transcription && (
+                    <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+                      <h4 className="font-medium text-gray-900 mb-2">Transcript</h4>
+                      <div className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">
+                        {submission.transcription}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Additional details */}
                   <div className="mt-3 pt-3 border-t border-gray-100">
