@@ -37,7 +37,8 @@ A full-stack community history book platform that transforms volunteer uploads i
 
 ## Build Status
 - **Started**: December 2024
-- **Current Phase**: Initial scaffold and setup
+- **Current Phase**: Architecture complete, debugging audio processing pipeline
+- **Note**: Large file transcription needs optimization to prevent API cost overruns
 
 ## Recent Changes
 - Project initialized with technical specifications (December 2024)
