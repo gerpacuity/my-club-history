@@ -1,8 +1,7 @@
 import { db } from '../db';
 import { submissions } from '@shared/schema';
 import { eq } from 'drizzle-orm';
-import { transcribeWithFallback } from './transcription';
-import { createChapterDraft } from './synthesis';
+import { transcribeAudio } from './openai';
 import { ObjectStorageService } from '../objectStorage';
 
 interface ProcessingState {
@@ -53,13 +52,13 @@ async function processUploadedSubmissions(): Promise<void> {
         const objectStorage = new ObjectStorageService();
         const audioFile = await objectStorage.getObjectEntityFile(submission.audio_file_path);
         
-        // Transcribe the audio file
-        const { transcription } = await transcribeWithFallback(submission.audio_file_path);
+        // Transcribe the audio file using OpenAI service
+        const result = await transcribeAudio(submission.audio_file_path);
 
         // Update submission with transcription - final status is 'transcribed' (ready for manual chapter creation)
         await db.update(submissions)
           .set({ 
-            transcription,
+            transcription: result.text,
             status: 'transcribed',
             updated_at: new Date()
           })
