@@ -22,15 +22,15 @@ export interface SynthesisResult {
   }>;
 }
 
-export async function transcribeAudio(audioFileUrl: string): Promise<TranscriptionResult> {
+export async function transcribeAudio(audioFilePathOrUrl: string): Promise<TranscriptionResult> {
   const { audioProcessor } = await import('./audioProcessor');
   let tempFiles: string[] = [];
   
   try {
-    console.log(`Starting transcription for: ${audioFileUrl}`);
+    console.log(`Starting transcription for: ${audioFilePathOrUrl}`);
     
-    // Download the audio file
-    const downloadedPath = await audioProcessor.downloadAudioFile(audioFileUrl);
+    // Download the audio file (handles both URLs and object paths)
+    const downloadedPath = await audioProcessor.downloadAudioFile(audioFilePathOrUrl);
     tempFiles.push(downloadedPath);
     
     // Split into chunks for processing

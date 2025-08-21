@@ -80,8 +80,21 @@ export class AudioProcessor {
   /**
    * Download audio file from object storage to temp directory
    */
-  async downloadAudioFile(fileUrl: string): Promise<string> {
+  async downloadAudioFile(objectPath: string): Promise<string> {
     try {
+      // If it's already a full URL, use it directly
+      let fileUrl = objectPath;
+      
+      // If it's an object path, convert it to a signed URL
+      if (objectPath.startsWith('/objects/')) {
+        const { ObjectStorageService } = await import('../objectStorage');
+        const objectStorageService = new ObjectStorageService();
+        const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+        
+        // Create a temporary signed URL for download
+        fileUrl = await this.createDownloadUrl(objectFile);
+      }
+      
       const response = await fetch(fileUrl);
       if (!response.ok) {
         throw new Error(`Failed to download audio file: ${response.status}`);
@@ -99,6 +112,19 @@ export class AudioProcessor {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       throw new Error(`Failed to download audio file: ${errorMessage}`);
     }
+  }
+
+  /**
+   * Create a signed download URL for an object file
+   */
+  private async createDownloadUrl(objectFile: any): Promise<string> {
+    // Generate a signed URL for downloading (15 minutes expiry)
+    const [signedUrl] = await objectFile.getSignedUrl({
+      action: 'read',
+      expires: Date.now() + 15 * 60 * 1000, // 15 minutes
+    });
+    
+    return signedUrl;
   }
 
   /**
