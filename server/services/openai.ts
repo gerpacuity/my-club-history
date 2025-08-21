@@ -22,23 +22,78 @@ export interface SynthesisResult {
   }>;
 }
 
-export async function transcribeAudio(audioFilePath: string): Promise<TranscriptionResult> {
+export async function transcribeAudio(audioFileUrl: string): Promise<TranscriptionResult> {
+  const { audioProcessor } = await import('./audioProcessor');
+  let tempFiles: string[] = [];
+  
   try {
-    const audioReadStream = fs.createReadStream(audioFilePath);
+    console.log(`Starting transcription for: ${audioFileUrl}`);
+    
+    // Download the audio file
+    const downloadedPath = await audioProcessor.downloadAudioFile(audioFileUrl);
+    tempFiles.push(downloadedPath);
+    
+    // Split into chunks for processing
+    const chunks = await audioProcessor.splitAudioIntoChunks(downloadedPath);
+    tempFiles.push(...chunks.map(chunk => chunk.filePath));
+    
+    console.log(`Processing ${chunks.length} audio chunks`);
+    
+    // Transcribe each chunk
+    const transcriptions: Array<{ text: string; startTime: number; chunkIndex: number }> = [];
+    
+    for (const chunk of chunks) {
+      try {
+        const audioFile = fs.createReadStream(chunk.filePath);
+        
+        const transcription = await openai.audio.transcriptions.create({
+          file: audioFile,
+          model: 'whisper-1',
+          response_format: 'json'
+        });
 
-    const transcription = await openai.audio.transcriptions.create({
-      file: audioReadStream,
-      model: "whisper-1",
-      response_format: "json",
-    });
+        transcriptions.push({
+          text: transcription.text.trim(),
+          startTime: chunk.startTime,
+          chunkIndex: chunk.chunkIndex
+        });
 
+        console.log(`Completed chunk ${chunk.chunkIndex + 1}/${chunks.length}`);
+        
+      } catch (chunkError) {
+        console.error(`Error processing chunk ${chunk.chunkIndex}:`, chunkError);
+        // Continue with other chunks, but note the error
+        transcriptions.push({
+          text: `[Error transcribing chunk ${chunk.chunkIndex + 1}]`,
+          startTime: chunk.startTime,
+          chunkIndex: chunk.chunkIndex
+        });
+      }
+    }
+    
+    // Combine transcriptions in order
+    const combinedTranscription = transcriptions
+      .sort((a, b) => a.chunkIndex - b.chunkIndex)
+      .map(t => t.text)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    console.log('Transcription completed successfully');
     return {
-      text: transcription.text,
-      duration: transcription.duration || 0,
+      text: combinedTranscription,
+      duration: chunks.reduce((total, chunk) => total + (chunk.endTime - chunk.startTime), 0)
     };
+    
   } catch (error) {
-    console.error("Transcription error:", error);
-    throw new Error(`Failed to transcribe audio: ${error.message}`);
+    console.error('Transcription error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    throw new Error(`Failed to transcribe audio: ${errorMessage}`);
+  } finally {
+    // Clean up temporary files
+    if (tempFiles.length > 0) {
+      await audioProcessor.cleanup(tempFiles);
+    }
   }
 }
 
@@ -123,6 +178,7 @@ Requirements:
     return response.choices[0].message.content || '';
   } catch (error) {
     console.error("Chapter synthesis error:", error);
-    throw new Error(`Failed to synthesize chapter: ${error.message}`);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    throw new Error(`Failed to synthesize chapter: ${errorMessage}`);
   }
 }

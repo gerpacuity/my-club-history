@@ -12,8 +12,9 @@ A full-stack community history book platform that transforms volunteer uploads i
 - **Workflow**: Status-driven event loops (uploaded → transcribing → transcribed → drafting → pending_review)
 
 ## Technical Specifications
-- **File Limits**: 20MB max audio files
-- **Audio Processing**: ffmpeg normalize & downsample to mono/16kHz before Whisper
+- **File Limits**: 100MB max audio files with intelligent chunking
+- **Audio Processing**: ffmpeg-based chunking (20-25min segments), normalize & downsample to mono/16kHz before Whisper
+- **Chunked Processing**: Large files automatically split for AI processing, results recombined
 - **Mobile-First**: ≤3 screens design, Slow 3G performance target (≤15s)
 - **Fallbacks**: Local Whisper backup for OpenAI rate limits
 - **Rights Management**: Standard consent checkbox + contributor attribution
@@ -38,3 +39,7 @@ A full-stack community history book platform that transforms volunteer uploads i
 ## Recent Changes
 - Project initialized with technical specifications
 - Architecture decisions finalized based on detailed requirements
+- Increased file size limit from 20MB to 100MB (December 2024)
+- Implemented audio chunking pipeline with FFmpeg for large file processing
+- Added AudioProcessor service for intelligent audio segmentation
+- Updated Whisper integration to handle chunked processing and recombination

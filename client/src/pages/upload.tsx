@@ -216,7 +216,7 @@ export default function UploadPage() {
             <CardContent>
               <ObjectUploader
                 maxNumberOfFiles={5}
-                maxFileSize={20 * 1024 * 1024} // 20MB
+                maxFileSize={100 * 1024 * 1024} // 100MB
                 onGetUploadParameters={handleFileUpload}
                 onComplete={handleUploadComplete}
                 buttonClassName="w-full h-32 border-2 border-dashed border-gray-300 hover:border-primary transition-colors"
@@ -224,7 +224,7 @@ export default function UploadPage() {
                 <div className="text-center">
                   <CloudUpload className="h-12 w-12 text-gray-400 mb-4 mx-auto" />
                   <p className="text-lg font-medium text-gray-900 mb-2">Drop your audio file here</p>
-                  <p className="text-sm text-gray-500 mb-4">or click to browse (max 20MB)</p>
+                  <p className="text-sm text-gray-500 mb-4">or click to browse (max 100MB)</p>
                 </div>
               </ObjectUploader>
               <div className="mt-4 text-xs text-gray-500 flex items-center">
