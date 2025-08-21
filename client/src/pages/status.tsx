@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge, StatusProgress } from '@/components/StatusBadge';
 import { useSubmissions } from '@/hooks/use-submissions';
 import { formatDistanceToNow } from 'date-fns';
+import { AlertTriangle, List, Inbox, Plus } from 'lucide-react';
 
 export default function StatusPage() {
   const { data, isLoading, error } = useSubmissions();
@@ -22,7 +23,7 @@ export default function StatusPage() {
     return (
       <div className="text-center py-12">
         <div className="text-red-600 mb-4">
-          <i className="fas fa-exclamation-triangle text-4xl"></i>
+          <AlertTriangle className="w-16 h-16 mx-auto" />
         </div>
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Error Loading Submissions</h2>
         <p className="text-gray-600">Please try refreshing the page.</p>
@@ -43,7 +44,7 @@ export default function StatusPage() {
     <div className="space-y-6">
       <div className="flex items-center space-x-3 mb-6">
         <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-          <i className="fas fa-list text-white text-lg"></i>
+          <List className="w-5 h-5 text-white" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Your Submissions</h1>
@@ -54,7 +55,7 @@ export default function StatusPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center">
-            <i className="fas fa-list mr-3 text-primary"></i>
+            <List className="mr-3 w-5 h-5 text-primary" />
             Submission Status
           </CardTitle>
         </CardHeader>
@@ -62,13 +63,13 @@ export default function StatusPage() {
           {submissions.length === 0 ? (
             <div className="text-center py-8">
               <div className="text-gray-400 mb-4">
-                <i className="fas fa-inbox text-6xl"></i>
+                <Inbox className="w-16 h-16 mx-auto" />
               </div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">No Submissions Yet</h3>
               <p className="text-gray-600 mb-4">Start by uploading your first story or recording.</p>
               <Button asChild>
                 <a href="/upload">
-                  <i className="fas fa-plus mr-2"></i>
+                  <Plus className="mr-2 w-4 h-4" />
                   Create First Submission
                 </a>
               </Button>
