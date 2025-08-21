@@ -23,7 +23,6 @@ export const submissions = sqliteTable("submissions", {
   status: text("status").notNull().default('uploaded'), // uploaded -> transcribing -> transcribed
   audio_file_path: text("audio_file_path"), // Object storage path
   transcription: text("transcription"), // Whisper result - final transcript ready for use
-  chapter_draft: text("chapter_draft"), // Will be removed - chapters handled separately
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
   updated_at: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
@@ -61,7 +60,6 @@ export const insertSubmissionSchema = createInsertSchema(submissions).omit({
   status: true,
   audio_file_path: true,
   transcription: true,
-  chapter_draft: true,
   created_at: true,
   updated_at: true,
 });

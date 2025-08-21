@@ -20,7 +20,7 @@ A full-stack community history book platform that transforms volunteer uploads i
 - **Mobile-First**: ≤3 screens design, Slow 3G performance target (≤15s)
 - **Fallbacks**: Partial transcription success (some chunks may fail but overall succeeds)
 - **Rights Management**: Standard consent checkbox + contributor attribution
-- **New Architecture**: Interviews processed to clean transcripts, chapters synthesized manually from multiple sources
+- **Simple Status Flow**: uploaded → transcribing → transcribed (final state for interviews)
 
 ## Core Modules
 1. **Volunteer Portal**: File upload + browser recording, progress tracking
@@ -51,3 +51,7 @@ A full-stack community history book platform that transforms volunteer uploads i
   - Interviews now stop at 'transcribed' status - ready for manual chapter creation
   - Multiple interviews will be used per chapter, avoiding 1:1 mapping
   - Enables better editorial control over narrative structure
+- **Status Flow Cleanup**: Removed obsolete statuses (August 2025)
+  - Eliminated 'drafting', 'pending_review', 'approved', 'rejected' from UI
+  - Simplified to core workflow: uploaded → transcribing → transcribed
+  - Fixed chunking validation to prevent empty file hangs

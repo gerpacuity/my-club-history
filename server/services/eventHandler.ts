@@ -83,7 +83,6 @@ async function processUploadedSubmissions(): Promise<void> {
 }
 
 async function processTranscribedSubmissions(): Promise<void> {
-  // No longer automatically processing transcribed submissions into chapters
-  // Chapters will be manually created from multiple interviews when ready
-  // Transcribed interviews remain in 'transcribed' status for manual selection
+  // Removed: No automatic chapter synthesis
+  // Interviews remain in 'transcribed' status as source material for manual chapter creation
 }

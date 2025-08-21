@@ -35,9 +35,9 @@ export default function StatusPage() {
 
   const stats = {
     total_uploads: submissions.length,
-    approved: submissions.filter(s => s.status === 'approved').length,
-    pending: submissions.filter(s => s.status === 'pending_review').length,
-    processing: submissions.filter(s => ['transcribing', 'drafting'].includes(s.status)).length
+    transcribed: submissions.filter(s => s.status === 'transcribed').length,
+    pending: 0, // Removed obsolete pending_review status
+    processing: submissions.filter(s => s.status === 'transcribing').length
   };
 
   return (
@@ -97,20 +97,17 @@ export default function StatusPage() {
                     </span>
                     
                     <div className="flex items-center space-x-2">
-                      {submission.status === 'pending_review' && (
+                      {submission.status === 'transcribed' && (
                         <Button 
                           variant="outline" 
                           size="sm"
-                          asChild
-                          data-testid={`button-view-chapter-${submission.id}`}
+                          data-testid={`button-view-transcript-${submission.id}`}
                         >
-                          <a href={`/review?submission=${submission.id}`}>
-                            View Chapter
-                          </a>
+                          View Transcript
                         </Button>
                       )}
                       
-                      {['transcribing', 'drafting'].includes(submission.status) && (
+                      {submission.status === 'transcribing' && (
                         <div className="flex items-center space-x-2">
                           <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                           <span className="text-blue-500 font-medium">Processing...</span>

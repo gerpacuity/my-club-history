@@ -42,31 +42,7 @@ const statusConfig: Record<string, {
     variant: 'secondary',
     color: 'bg-green-500'
   },
-  drafting: {
-    label: 'Drafting',
-    Icon: Sparkles,
-    variant: 'default',
-    color: 'bg-orange-500',
-    animated: true
-  },
-  pending_review: {
-    label: 'Ready for Review',
-    Icon: Eye,
-    variant: 'default',
-    color: 'bg-green-500'
-  },
-  approved: {
-    label: 'Approved',
-    Icon: Check,
-    variant: 'default',
-    color: 'bg-green-600'
-  },
-  rejected: {
-    label: 'Rejected',
-    Icon: X,
-    variant: 'destructive',
-    color: 'bg-red-500'
-  },
+
   error: {
     label: 'Error',
     Icon: AlertTriangle,
@@ -92,13 +68,14 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
 }
 
 export function StatusProgress({ status }: { status: string }) {
-  const steps = ['uploaded', 'transcribing', 'transcribed', 'drafting', 'pending_review'];
+  const steps = ['uploaded', 'transcribing', 'transcribed'];
   const currentIndex = steps.indexOf(status);
   
   return (
-    <div className="grid grid-cols-5 gap-2 mb-3">
+    <div className="grid grid-cols-3 gap-2 mb-3">
       {steps.map((step, index) => {
         const config = statusConfig[step];
+        if (!config) return null;
         const { Icon } = config;
         const isActive = index <= currentIndex;
         const isCurrent = index === currentIndex;
