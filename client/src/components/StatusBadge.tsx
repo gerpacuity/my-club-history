@@ -33,7 +33,7 @@ const statusConfig: Record<string, {
     label: 'Transcribing',
     Icon: Mic,
     variant: 'default',
-    color: 'bg-blue-500',
+    color: 'bg-amber-500',
     animated: true
   },
   transcribed: {

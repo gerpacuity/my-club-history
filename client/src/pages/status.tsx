@@ -4,6 +4,7 @@ import { StatusBadge, StatusProgress } from '@/components/StatusBadge';
 import { useSubmissions } from '@/hooks/use-submissions';
 import { formatDistanceToNow } from 'date-fns';
 import { AlertTriangle, List, Inbox, Plus } from 'lucide-react';
+import type { Submission } from '@shared/schema';
 
 export default function StatusPage() {
   const { data, isLoading, error } = useSubmissions();
@@ -35,9 +36,9 @@ export default function StatusPage() {
 
   const stats = {
     total_uploads: submissions.length,
-    transcribed: submissions.filter(s => s.status === 'transcribed').length,
+    transcribed: submissions.filter((s: Submission) => s.status === 'transcribed').length,
     pending: 0, // Removed obsolete pending_review status
-    processing: submissions.filter(s => s.status === 'transcribing').length
+    processing: submissions.filter((s: Submission) => s.status === 'transcribing').length
   };
 
   return (
@@ -76,7 +77,7 @@ export default function StatusPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {submissions.map((submission) => (
+              {submissions.map((submission: Submission) => (
                 <div 
                   key={submission.id} 
                   className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
@@ -141,10 +142,10 @@ export default function StatusPage() {
                   <div className="text-sm text-gray-500">Stories Shared</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-500" data-testid="stat-approved">
-                    {stats.approved}
+                  <div className="text-2xl font-bold text-green-500" data-testid="stat-transcribed">
+                    {stats.transcribed}
                   </div>
-                  <div className="text-sm text-gray-500">Approved</div>
+                  <div className="text-sm text-gray-500">Transcribed</div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-orange-500" data-testid="stat-pending">
