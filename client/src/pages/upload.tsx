@@ -50,15 +50,26 @@ export default function UploadPage() {
 
   const handleFileUpload = async () => {
     try {
-      const { uploadUrl } = await getUploadUrl.mutateAsync({ 
+      const response = await getUploadUrl.mutateAsync({ 
         fileName: `upload-${Date.now()}`,
         fileType: 'audio/*'
       });
-      return {
+      
+      console.log('Upload URL response:', response);
+      
+      if (!response || !response.uploadUrl) {
+        throw new Error('No upload URL received from server');
+      }
+      
+      const result = {
         method: 'PUT' as const,
-        url: uploadUrl
+        url: response.uploadUrl
       };
+      
+      console.log('Returning upload parameters:', result);
+      return result;
     } catch (error) {
+      console.error('Upload URL error:', error);
       toast({
         title: "Upload Error",
         description: "Failed to get upload URL",

@@ -55,7 +55,8 @@ export function useCreateSubmission() {
   
   return useMutation({
     mutationFn: async (data: any): Promise<Submission> => {
-      return await apiRequest('POST', '/api/submissions', data) as unknown as Submission;
+      const response = await apiRequest('POST', '/api/submissions', data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
@@ -66,7 +67,11 @@ export function useCreateSubmission() {
 export function useUploadUrl() {
   return useMutation({
     mutationFn: async (data: { fileName: string; fileType?: string }): Promise<{ uploadUrl: string }> => {
-      return await apiRequest('POST', '/api/upload/url', data) as unknown as { uploadUrl: string };
+      console.log('Making upload URL request:', data);
+      const response = await apiRequest('POST', '/api/upload/url', data);
+      const result = await response.json();
+      console.log('Upload URL API response:', result);
+      return result;
     }
   });
 }
