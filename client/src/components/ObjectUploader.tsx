@@ -1,119 +1,69 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
+import Uppy from "@uppy/core";
+import { DashboardModal } from "@uppy/react";
+import "@uppy/core/dist/style.min.css";
+import "@uppy/dashboard/dist/style.min.css";
+import AwsS3 from "@uppy/aws-s3";
+import type { UploadResult } from "@uppy/core";
 import { Button } from "@/components/ui/button";
-import { Upload, FileAudio, Loader2 } from "lucide-react";
 
 interface ObjectUploaderProps {
+  maxNumberOfFiles?: number;
   maxFileSize?: number;
-  onUploadComplete: (uploadURL: string) => void;
-  onUploadError?: (error: string) => void;
+  onGetUploadParameters: () => Promise<{
+    method: "PUT";
+    url: string;
+  }>;
+  onComplete?: (
+    result: UploadResult<Record<string, unknown>, Record<string, unknown>>
+  ) => void;
   buttonClassName?: string;
-  children?: ReactNode;
-  accept?: string;
+  children: ReactNode;
 }
 
 /**
- * A file upload component for audio files using Replit Object Storage
+ * A file upload component that renders as a button and provides a modal interface for
+ * file management.
  */
 export function ObjectUploader({
-  maxFileSize = 20 * 1024 * 1024, // 20MB default
-  onUploadComplete,
-  onUploadError,
+  maxNumberOfFiles = 1,
+  maxFileSize = 10485760, // 10MB default
+  onGetUploadParameters,
+  onComplete,
   buttonClassName,
   children,
-  accept = "audio/*"
 }: ObjectUploaderProps) {
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-
-  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // Validate file size
-    if (file.size > maxFileSize) {
-      const sizeMB = Math.round(maxFileSize / 1024 / 1024);
-      onUploadError?.(`File size must be less than ${sizeMB}MB`);
-      return;
-    }
-
-    try {
-      setUploading(true);
-      setUploadProgress(0);
-
-      // Get upload URL from backend
-      const urlResponse = await fetch('/api/upload/url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({})
-      });
-
-      if (!urlResponse.ok) {
-        throw new Error('Failed to get upload URL');
-      }
-
-      const { uploadURL } = await urlResponse.json();
-
-      // Upload file directly to object storage
-      const uploadResponse = await fetch(uploadURL, {
-        method: 'PUT',
-        body: file,
-        headers: {
-          'Content-Type': file.type || 'application/octet-stream',
-        }
-      });
-
-      if (!uploadResponse.ok) {
-        throw new Error('Failed to upload file');
-      }
-
-      setUploadProgress(100);
-      onUploadComplete(uploadURL);
-    } catch (error) {
-      console.error('Upload error:', error);
-      onUploadError?.(error instanceof Error ? error.message : 'Upload failed');
-    } finally {
-      setUploading(false);
-      setUploadProgress(0);
-      // Reset file input
-      event.target.value = '';
-    }
-  };
+  const [showModal, setShowModal] = useState(false);
+  const [uppy] = useState(() =>
+    new Uppy({
+      restrictions: {
+        maxNumberOfFiles,
+        maxFileSize,
+      },
+      autoProceed: false,
+    })
+      .use(AwsS3, {
+        shouldUseMultipart: false,
+        getUploadParameters: onGetUploadParameters,
+      })
+      .on("complete", (result) => {
+        onComplete?.(result);
+      })
+  );
 
   return (
     <div>
-      <input
-        type="file"
-        accept={accept}
-        onChange={handleFileSelect}
-        style={{ display: 'none' }}
-        id="audio-file-input"
-        disabled={uploading}
+      <Button onClick={() => setShowModal(true)} className={buttonClassName}>
+        {children}
+      </Button>
+
+      <DashboardModal
+        uppy={uppy}
+        open={showModal}
+        onRequestClose={() => setShowModal(false)}
+        proudlyDisplayPoweredByUppy={false}
       />
-      <label htmlFor="audio-file-input">
-        <Button
-          type="button"
-          disabled={uploading}
-          className={buttonClassName}
-          asChild
-        >
-          <div className="cursor-pointer">
-            {uploading ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Uploading... {uploadProgress}%
-              </>
-            ) : children ? (
-              children
-            ) : (
-              <>
-                <FileAudio className="h-4 w-4 mr-2" />
-                Select Audio File
-              </>
-            )}
-          </div>
-        </Button>
-      </label>
     </div>
   );
 }

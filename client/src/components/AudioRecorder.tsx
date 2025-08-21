@@ -1,186 +1,204 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useToast } from '@/hooks/use-toast';
+import { Mic, Square, Play, Pause } from 'lucide-react';
 
 interface AudioRecorderProps {
-  onRecordingComplete: (audioBlob: Blob) => void;
+  onRecordingComplete: (audioBlob: Blob) => Promise<void>;
   maxDuration?: number; // in seconds
-  className?: string;
 }
 
-export function AudioRecorder({ 
-  onRecordingComplete, 
-  maxDuration = 1200, // 20 minutes default
-  className 
-}: AudioRecorderProps) {
+export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [duration, setDuration] = useState(0);
-  const [error, setError] = useState<string | null>(null);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const { toast } = useToast();
 
-  const startRecording = useCallback(async () => {
+  const startRecording = async () => {
     try {
-      setError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          sampleRate: 16000
-        } 
-      });
+      mediaRecorderRef.current = new MediaRecorder(stream);
+      audioChunksRef.current = [];
       
-      streamRef.current = stream;
-      chunksRef.current = [];
-
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: 'audio/webm;codecs=opus'
-      });
-      
-      mediaRecorderRef.current = mediaRecorder;
-
-      mediaRecorder.ondataavailable = (event) => {
+      mediaRecorderRef.current.ondataavailable = (event) => {
         if (event.data.size > 0) {
-          chunksRef.current.push(event.data);
+          audioChunksRef.current.push(event.data);
         }
       };
-
-      mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(chunksRef.current, { type: 'audio/webm' });
-        onRecordingComplete(audioBlob);
-        cleanup();
+      
+      mediaRecorderRef.current.onstop = () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        setRecordedBlob(audioBlob);
+        
+        // Clean up stream
+        stream.getTracks().forEach(track => track.stop());
       };
-
-      mediaRecorder.start(1000); // Collect data every second
+      
+      mediaRecorderRef.current.start();
       setIsRecording(true);
       setDuration(0);
-
-      // Start duration counter
+      
+      // Start duration timer
       intervalRef.current = setInterval(() => {
         setDuration(prev => {
-          const newDuration = prev + 1;
-          
-          // Auto-stop at max duration
-          if (newDuration >= maxDuration) {
+          if (prev >= maxDuration) {
             stopRecording();
-            return maxDuration;
+            return prev;
           }
-          
-          return newDuration;
+          return prev + 1;
         });
       }, 1000);
-
-    } catch (err) {
-      console.error('Error accessing microphone:', err);
-      setError('Unable to access microphone. Please check permissions.');
+      
+    } catch (error) {
+      toast({
+        title: "Recording Error",
+        description: "Unable to access microphone. Please check permissions.",
+        variant: "destructive"
+      });
     }
-  }, [maxDuration, onRecordingComplete]);
+  };
 
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && isRecording) {
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
       mediaRecorderRef.current.stop();
-      setIsRecording(false);
     }
-  }, [isRecording]);
-
-  const cleanup = useCallback(() => {
+    
+    setIsRecording(false);
+    
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
-    
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    
-    mediaRecorderRef.current = null;
-    setDuration(0);
-  }, []);
+  };
 
-  const formatDuration = (seconds: number): string => {
+  const playRecording = () => {
+    if (recordedBlob && !isPlaying) {
+      const audioURL = URL.createObjectURL(recordedBlob);
+      audioRef.current = new Audio(audioURL);
+      
+      audioRef.current.onended = () => {
+        setIsPlaying(false);
+        URL.revokeObjectURL(audioURL);
+      };
+      
+      audioRef.current.play();
+      setIsPlaying(true);
+    } else if (audioRef.current && isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const uploadRecording = async () => {
+    if (recordedBlob) {
+      try {
+        await onRecordingComplete(recordedBlob);
+        setRecordedBlob(null);
+        setDuration(0);
+        
+        toast({
+          title: "Recording Uploaded",
+          description: "Your audio recording has been uploaded successfully"
+        });
+      } catch (error) {
+        toast({
+          title: "Upload Error",
+          description: "Failed to upload recording",
+          variant: "destructive"
+        });
+      }
+    }
+  };
+
+  const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const progressPercentage = (duration / maxDuration) * 100;
-
   return (
-    <Card className={className}>
-      <CardContent className="pt-6">
-        <div className="text-center space-y-4">
-          {error && (
-            <div className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-              {error}
-            </div>
-          )}
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center">
+          <Mic className="mr-3 h-5 w-5 text-primary" />
+          Record Audio Story
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="text-center">
+          <div className="text-3xl font-mono text-primary mb-4">
+            {formatDuration(duration)}
+          </div>
           
-          <div className="flex flex-col items-center space-y-4">
-            <div 
-              className={`w-24 h-24 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 ${
-                isRecording 
-                  ? 'bg-red-500 hover:bg-red-600 animate-pulse' 
-                  : 'bg-gray-100 hover:bg-gray-200'
-              }`}
-              onClick={isRecording ? stopRecording : startRecording}
-              data-testid={isRecording ? "button-stop-recording" : "button-start-recording"}
-            >
-              <i className={`fas ${isRecording ? 'fa-stop' : 'fa-microphone'} text-3xl ${
-                isRecording ? 'text-white' : 'text-gray-600'
-              }`}></i>
-            </div>
-
-            {isRecording ? (
-              <div className="space-y-3 w-full">
-                <div className="flex items-center justify-center space-x-4">
-                  <div className="flex space-x-1">
-                    {[...Array(4)].map((_, i) => (
-                      <div 
-                        key={i}
-                        className="w-1 bg-red-500 rounded animate-pulse"
-                        style={{
-                          height: `${12 + Math.random() * 16}px`,
-                          animationDelay: `${i * 0.1}s`
-                        }}
-                      />
-                    ))}
-                  </div>
-                  <span className="text-lg font-medium text-gray-700" data-testid="text-recording-duration">
-                    {formatDuration(duration)}
-                  </span>
-                </div>
-                
-                <Progress value={progressPercentage} className="w-full" />
-                
-                <p className="text-sm text-gray-600">
-                  Recording... Click to stop
-                </p>
-                
-                {duration > maxDuration * 0.9 && (
-                  <p className="text-sm text-amber-600">
-                    ⚠️ Approaching maximum duration
-                  </p>
-                )}
-              </div>
+          <div className="flex items-center justify-center space-x-4">
+            {!isRecording ? (
+              <Button
+                onClick={startRecording}
+                className="bg-red-600 hover:bg-red-700"
+                data-testid="button-start-recording"
+              >
+                <Mic className="mr-2 h-4 w-4" />
+                Start Recording
+              </Button>
             ) : (
-              <div className="space-y-2">
-                <p className="text-sm text-gray-600">
-                  Click to start recording
-                </p>
-                <div className="text-xs text-gray-500 bg-yellow-50 p-3 rounded-lg">
-                  <i className="fas fa-lightbulb mr-1"></i>
-                  <strong>Tip:</strong> Quiet room, phone 6–10 inches from mouth, speak steadily
-                </div>
-              </div>
+              <Button
+                onClick={stopRecording}
+                variant="outline"
+                data-testid="button-stop-recording"
+              >
+                <Square className="mr-2 h-4 w-4" />
+                Stop Recording
+              </Button>
             )}
           </div>
+          
+          {isRecording && (
+            <div className="mt-2 text-sm text-gray-500">
+              Max duration: {Math.floor(maxDuration / 60)} minutes
+            </div>
+          )}
         </div>
+
+        {recordedBlob && (
+          <div className="border-t pt-4">
+            <div className="flex items-center justify-center space-x-4">
+              <Button
+                onClick={playRecording}
+                variant="outline"
+                data-testid="button-play-recording"
+              >
+                {isPlaying ? (
+                  <>
+                    <Pause className="mr-2 h-4 w-4" />
+                    Pause
+                  </>
+                ) : (
+                  <>
+                    <Play className="mr-2 h-4 w-4" />
+                    Play
+                  </>
+                )}
+              </Button>
+              
+              <Button
+                onClick={uploadRecording}
+                className="bg-green-600 hover:bg-green-700"
+                data-testid="button-upload-recording"
+              >
+                Upload Recording
+              </Button>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

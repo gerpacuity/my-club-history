@@ -13,11 +13,15 @@ import { ObjectUploader } from '@/components/ObjectUploader';
 import { AudioRecorder } from '@/components/AudioRecorder';
 import { useCreateSubmission, useCreateItem, useUploadUrl } from '@/hooks/use-submissions';
 import { insertSubmissionSchema } from '@shared/schema';
+import { Upload, Music, Info, Camera, FileText, Shield, X, CloudUpload } from 'lucide-react';
 
 const uploadFormSchema = insertSubmissionSchema.extend({
   has_consent: z.boolean().refine(val => val === true, {
     message: "You must provide consent to continue"
-  })
+  }),
+  time_period: z.string().optional(),
+  location: z.string().optional(),
+  notes: z.string().optional()
 });
 
 type UploadFormData = z.infer<typeof uploadFormSchema>;
@@ -44,9 +48,12 @@ export default function UploadPage() {
     }
   });
 
-  const handleFileUpload = async (fileName: string) => {
+  const handleFileUpload = async () => {
     try {
-      const { uploadUrl } = await getUploadUrl.mutateAsync({ fileName });
+      const { uploadUrl } = await getUploadUrl.mutateAsync({ 
+        fileName: `upload-${Date.now()}`,
+        fileType: 'audio/*'
+      });
       return {
         method: 'PUT' as const,
         url: uploadUrl
@@ -187,7 +194,7 @@ export default function UploadPage() {
     <div className="space-y-6">
       <div className="flex items-center space-x-3 mb-6">
         <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-          <i className="fas fa-upload text-white text-lg"></i>
+          <Upload className="h-5 w-5 text-white" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Upload Your Story</h1>
@@ -202,7 +209,7 @@ export default function UploadPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <i className="fas fa-file-audio mr-3 text-primary"></i>
+                <Music className="mr-3 h-5 w-5 text-primary" />
                 Upload Audio Recording
               </CardTitle>
             </CardHeader>
@@ -210,18 +217,18 @@ export default function UploadPage() {
               <ObjectUploader
                 maxNumberOfFiles={5}
                 maxFileSize={20 * 1024 * 1024} // 20MB
-                onGetUploadParameters={() => handleFileUpload('audio-upload')}
+                onGetUploadParameters={handleFileUpload}
                 onComplete={handleUploadComplete}
                 buttonClassName="w-full h-32 border-2 border-dashed border-gray-300 hover:border-primary transition-colors"
               >
                 <div className="text-center">
-                  <i className="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                  <CloudUpload className="h-12 w-12 text-gray-400 mb-4 mx-auto" />
                   <p className="text-lg font-medium text-gray-900 mb-2">Drop your audio file here</p>
                   <p className="text-sm text-gray-500 mb-4">or click to browse (max 20MB)</p>
                 </div>
               </ObjectUploader>
-              <div className="mt-4 text-xs text-gray-500">
-                <i className="fas fa-info-circle mr-1"></i>
+              <div className="mt-4 text-xs text-gray-500 flex items-center">
+                <Info className="mr-1 h-3 w-3" />
                 Supported formats: MP3, WAV, M4A, FLAC, WebM
               </div>
             </CardContent>
@@ -237,18 +244,18 @@ export default function UploadPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <i className="fas fa-images mr-3 text-accent"></i>
+                <Camera className="mr-3 h-5 w-5 text-accent" />
                 Photos & Documents
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-4">
                 <Button variant="outline" className="h-16 flex flex-col" data-testid="button-upload-photos">
-                  <i className="fas fa-camera text-2xl text-gray-400 mb-2"></i>
+                  <Camera className="h-8 w-8 text-gray-400 mb-2" />
                   <span className="text-sm font-medium">Upload Photos</span>
                 </Button>
                 <Button variant="outline" className="h-16 flex flex-col" data-testid="button-upload-documents">
-                  <i className="fas fa-file-alt text-2xl text-gray-400 mb-2"></i>
+                  <FileText className="h-8 w-8 text-gray-400 mb-2" />
                   <span className="text-sm font-medium">Upload Documents</span>
                 </Button>
               </div>
@@ -266,7 +273,7 @@ export default function UploadPage() {
                   {uploadedFiles.map((file, index) => (
                     <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                       <div className="flex items-center space-x-3">
-                        <i className="fas fa-file-audio text-primary"></i>
+                        <Music className="h-4 w-4 text-primary" />
                         <span className="text-sm font-medium">{file.name}</span>
                       </div>
                       <Button 
@@ -275,7 +282,7 @@ export default function UploadPage() {
                         onClick={() => setUploadedFiles(prev => prev.filter((_, i) => i !== index))}
                         data-testid={`button-remove-file-${index}`}
                       >
-                        <i className="fas fa-times"></i>
+                        <X className="h-4 w-4" />
                       </Button>
                     </div>
                   ))}
@@ -293,7 +300,7 @@ export default function UploadPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center">
-                    <i className="fas fa-info-circle mr-3 text-primary"></i>
+                    <Info className="mr-3 h-5 w-5 text-primary" />
                     Story Details
                   </CardTitle>
                 </CardHeader>
@@ -395,7 +402,7 @@ export default function UploadPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center">
-                    <i className="fas fa-shield-alt mr-3 text-secondary"></i>
+                    <Shield className="mr-3 h-5 w-5 text-secondary" />
                     Rights & Attribution
                   </CardTitle>
                 </CardHeader>
