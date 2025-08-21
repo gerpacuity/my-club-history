@@ -83,11 +83,20 @@ export default function UploadPage() {
     try {
       const file = result.successful[0];
       if (file) {
+        // Extract the clean URL from the signed URL (remove query parameters for storage)
+        const signedUrl = result.successful[0]?.response?.uploadURL;
+        const cleanUrl = signedUrl ? signedUrl.split('?')[0] : '';
+        
+        // Create object entity path format: /objects/uploads/[uuid]
+        const objectPath = cleanUrl.replace(/.*\.private\//, '/objects/');
+        
         const fileInfo = {
-          url: file.uploadURL,
+          url: objectPath,
           type: 'audio',
           name: file.name
         };
+        
+        console.log('Processed upload:', { signedUrl, cleanUrl, objectPath, fileInfo });
         
         setUploadedFiles(prev => [...prev, fileInfo]);
         
@@ -97,6 +106,7 @@ export default function UploadPage() {
         });
       }
     } catch (error) {
+      console.error('Upload completion error:', error);
       toast({
         title: "Upload Error",
         description: "Failed to process uploaded file",
@@ -163,23 +173,18 @@ export default function UploadPage() {
     setIsSubmitting(true);
 
     try {
-      // Create submission
-      const submission = await createSubmission.mutateAsync(data);
+      // Create submission with required fields
+      const submissionData = {
+        ...data,
+        userEmail: `${data.contributor_name.toLowerCase().replace(/\s+/g, '.')}@herobooks.local`, // Create a valid email format
+        audioFileURL: uploadedFiles[0]?.url, // Primary audio file
+        audio_file_path: uploadedFiles[0]?.url // For the database schema
+      };
       
-      // Create items for each uploaded file
-      for (const file of uploadedFiles) {
-        await createItem.mutateAsync({
-          kind: 'audio',
-          payload: {
-            file_url: file.url,
-            file_name: file.name,
-            file_type: file.type,
-            contributor: data.contributor_name,
-            submission_id: submission.id
-          }
-        });
-      }
-
+      console.log('Creating submission with data:', submissionData);
+      
+      const submission = await createSubmission.mutateAsync(submissionData);
+      
       toast({
         title: "Submission Created",
         description: `"${data.title}" has been submitted and will be processed shortly.`
