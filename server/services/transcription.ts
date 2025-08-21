@@ -106,11 +106,11 @@ export async function transcribeWithFallback(
     
     try {
       // Attempt local whisper fallback (if whisper-node is available)
-      const { transcript } = await transcribeAudio(audioPath);
-      const cleanedTranscript = await cleanupTranscript(transcript);
+      const { text } = await transcribeAudio(audioPath);
+      const cleanedTranscript = await cleanupTranscript(text);
       
       return {
-        transcript,
+        transcript: text,
         cleanedTranscript,
         provider: 'local-whisper'
       };
