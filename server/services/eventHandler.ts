@@ -1,7 +1,7 @@
 import { db } from '../db';
 import { submissions } from '@shared/schema';
 import { eq } from 'drizzle-orm';
-import { transcribeAudio } from './openai';
+import { gladiaService } from './gladia';
 import { ObjectStorageService } from '../objectStorage';
 
 interface ProcessingState {
@@ -52,19 +52,29 @@ async function processUploadedSubmissions(): Promise<void> {
         const objectStorage = new ObjectStorageService();
         const audioFile = await objectStorage.getObjectEntityFile(submission.audio_file_path);
         
-        // Transcribe the audio file using OpenAI service
-        const result = await transcribeAudio(submission.audio_file_path);
+        // Get audio file content for Gladia transcription
+        const stream = audioFile.createReadStream();
+        const chunks: Buffer[] = [];
+        
+        for await (const chunk of stream) {
+          chunks.push(chunk);
+        }
+        
+        const audioBuffer = Buffer.concat(chunks);
+        
+        // Transcribe using Gladia (no chunking needed - handles large files directly)
+        const transcript = await gladiaService.transcribeAudio(audioBuffer, `submission-${submission.id}.audio`);
 
         // Update submission with transcription - final status is 'transcribed' (ready for manual chapter creation)
         await db.update(submissions)
           .set({ 
-            transcription: result.text,
+            transcription: transcript,
             status: 'transcribed',
             updated_at: new Date()
           })
           .where(eq(submissions.id, submission.id));
 
-        console.log(`Transcription completed for submission ${submission.id}`);
+        console.log(`Gladia transcription completed for submission ${submission.id}`);
       } catch (error) {
         console.error(`Error processing submission ${submission.id}:`, error);
         await db.update(submissions)

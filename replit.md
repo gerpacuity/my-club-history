@@ -6,19 +6,17 @@ A full-stack community history book platform that transforms volunteer uploads i
 ## Architecture Decisions
 - **Stack**: React frontend + Express.js backend (FULLSTACK_JS template)
 - **Database**: Local SQLite with Drizzle ORM for development
-- **AI Services**: OpenAI Whisper API for transcription (real integration, no mocks)
+- **AI Services**: Gladia transcription API (no file size limitations)
 - **Authentication**: Simplified email-based auth for development
 - **File Storage**: Replit Object Storage with signed URLs
 - **Workflow**: Separated transcription from chapter synthesis
   - Interview Processing: uploaded → transcribing → transcribed (final state)  
   - Chapter Creation: Manual process using multiple transcribed interviews
 
-## Technical Specifications
-- **File Limits**: 100MB max audio files with intelligent chunking
-- **Audio Processing**: ffmpeg-based chunking (5min segments), normalize to mono/16kHz before Whisper
-- **Chunked Processing**: Large files automatically split for AI processing, results recombined
+## Technical Specifications  
+- **File Processing**: Direct upload to Gladia (no size limitations, no chunking needed)
+- **Audio Processing**: Gladia handles all audio formats and processing automatically
 - **Mobile-First**: ≤3 screens design, Slow 3G performance target (≤15s)
-- **Fallbacks**: Partial transcription success (some chunks may fail but overall succeeds)
 - **Rights Management**: Standard consent checkbox + contributor attribution
 - **Simple Status Flow**: uploaded → transcribing → transcribed (final state for interviews)
 
@@ -55,3 +53,7 @@ A full-stack community history book platform that transforms volunteer uploads i
   - Eliminated 'drafting', 'pending_review', 'approved', 'rejected' from UI
   - Simplified to core workflow: uploaded → transcribing → transcribed
   - Fixed chunking validation to prevent empty file hangs
+- **Transcription Service Migration**: Switched from OpenAI Whisper to Gladia (August 2025)
+  - Eliminated complex chunking system (no file size limits with Gladia)
+  - Direct audio upload and processing without intermediate files
+  - Simplified architecture with single transcription service
