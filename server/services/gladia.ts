@@ -80,7 +80,6 @@ export class GladiaService {
         audio_url: audioUrl,
         detect_language: true,
         enable_code_switching: true,
-        transcription_hint: 'This is a community history interview or personal story',
       }),
     });
 
