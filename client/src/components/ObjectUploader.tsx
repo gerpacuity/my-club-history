@@ -35,8 +35,8 @@ export function ObjectUploader({
   children,
 }: ObjectUploaderProps) {
   const [showModal, setShowModal] = useState(false);
-  const [uppy] = useState(() =>
-    new Uppy({
+  const [uppy] = useState(() => {
+    const uppyInstance = new Uppy({
       restrictions: {
         maxNumberOfFiles,
         maxFileSize,
@@ -45,12 +45,28 @@ export function ObjectUploader({
     })
       .use(AwsS3, {
         shouldUseMultipart: false,
-        getUploadParameters: onGetUploadParameters,
+        getUploadParameters: async (file) => {
+          console.log('Getting upload parameters for file:', file.name);
+          try {
+            const result = await onGetUploadParameters();
+            console.log('Upload parameters received:', result);
+            return result;
+          } catch (error) {
+            console.error('Error getting upload parameters:', error);
+            throw error;
+          }
+        },
       })
       .on("complete", (result) => {
+        console.log('Upload complete:', result);
         onComplete?.(result);
       })
-  );
+      .on("error", (error) => {
+        console.error('Uppy error:', error);
+      });
+    
+    return uppyInstance;
+  });
 
   return (
     <div>
