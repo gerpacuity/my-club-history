@@ -139,13 +139,13 @@ export class GladiaService {
 
     // Step 3: Poll for completion
     let attempts = 0;
-    const maxAttempts = 60; // 5 minutes max with 5-second intervals
+    const maxAttempts = 30; // Reduce to 2.5 minutes max with 5-second intervals
     
     while (attempts < maxAttempts) {
       await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
       
       const result = await this.getTranscriptionResult(jobId);
-      console.log(`Transcription status: ${result.status}`);
+      console.log(`Transcription status: ${result.status} (attempt ${attempts + 1}/${maxAttempts})`);
 
       if (result.status === 'done') {
         if (!result.result?.transcription?.full_transcript) {
@@ -163,7 +163,7 @@ export class GladiaService {
       attempts++;
     }
 
-    throw new Error('Transcription timeout - job did not complete within 5 minutes');
+    throw new Error(`Transcription timeout - job ${jobId} did not complete within ${(maxAttempts * 5) / 60} minutes`);
   }
 }
 
