@@ -70,7 +70,7 @@ export class GladiaService {
    * @returns Job ID for polling
    */
   async startTranscription(audioUrl: string): Promise<string> {
-    const response = await fetch(`${GLADIA_BASE_URL}/transcription`, {
+    const response = await fetch(`${GLADIA_BASE_URL}/pre-recorded`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -78,20 +78,15 @@ export class GladiaService {
       },
       body: JSON.stringify({
         audio_url: audioUrl,
-        // Force English-only transcription to prevent multilingual output
-        language: 'en',
-        detect_language: false,
+        // Use language detection but disable code switching for English-focused transcription
+        detect_language: true,
         enable_code_switching: false,
-        // Use enhanced model for better interview transcription quality
-        transcription_model: 'enhanced',
         // Enable speaker diarization for interviews
-        enable_speaker_diarization: true,
-        // Optimize for conversational content
-        domain: 'general',
-        // Improve punctuation and formatting
-        enable_smart_format: true,
-        // Remove filler words and false starts
-        enable_smart_verbatim: true,
+        diarization: true,
+        diarization_config: {
+          min_speakers: 1,
+          max_speakers: 5
+        }
       }),
     });
 
@@ -110,7 +105,7 @@ export class GladiaService {
    * @returns Transcription response with status and result
    */
   async getTranscriptionResult(jobId: string): Promise<GladiaTranscriptionResponse> {
-    const response = await fetch(`${GLADIA_BASE_URL}/transcription/${jobId}`, {
+    const response = await fetch(`${GLADIA_BASE_URL}/pre-recorded/${jobId}`, {
       method: 'GET',
       headers: {
         'x-gladia-key': this.apiKey,
