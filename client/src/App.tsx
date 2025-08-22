@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 // Pages
 import UploadPage from "@/pages/upload";
 import StatusPage from "@/pages/status";
-import ReviewPage from "@/pages/review";
+
 import NotFound from "@/pages/not-found";
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -183,17 +183,7 @@ function MainNavigation() {
             Status
           </a>
         </Button>
-        <Button 
-          variant="ghost" 
-          className="flex-1 justify-center hover:bg-gray-50"
-          asChild
-          data-testid="nav-review"
-        >
-          <a href="/review">
-            <i className="fas fa-eye mr-2"></i>
-            Review
-          </a>
-        </Button>
+
       </div>
     </nav>
   );
@@ -236,7 +226,7 @@ function Router() {
             <Route path="/" component={UploadPage} />
             <Route path="/upload" component={UploadPage} />
             <Route path="/status" component={StatusPage} />
-            <Route path="/review" component={ReviewPage} />
+
             <Route component={NotFound} />
           </Switch>
         </div>
