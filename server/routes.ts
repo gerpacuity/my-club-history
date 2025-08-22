@@ -303,7 +303,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/book-projects", async (req, res) => {
     try {
       const data = insertBookProjectSchema.parse(req.body);
-      const userId = req.headers['user-id'] as string || 'anonymous'; // Simple auth placeholder
+      let userId = req.headers['user-id'] as string;
+      
+      // If no user-id provided, get the first available user or create a default one
+      if (!userId) {
+        const existingUsers = await db.select().from(users).limit(1);
+        if (existingUsers.length > 0) {
+          userId = existingUsers[0].id;
+        } else {
+          // Create a default user if none exists
+          const [defaultUser] = await db.insert(users).values({
+            email: 'admin@herobooks.local',
+            name: 'System Admin'
+          }).returning();
+          userId = defaultUser.id;
+        }
+      }
+      
+
       
       const project = await bookProjectService.createProject(data, userId);
       res.status(201).json({ project });

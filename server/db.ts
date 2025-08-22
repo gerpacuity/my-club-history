@@ -4,6 +4,8 @@ import * as schema from "@shared/schema";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
 const sqlite = new Database("hero-books.db");
+// Enable foreign key constraints
+sqlite.pragma('foreign_keys = ON');
 export const db = drizzle(sqlite, { schema });
 
 // Initialize database tables
