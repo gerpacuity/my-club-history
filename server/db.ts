@@ -18,9 +18,21 @@ export async function initializeDatabase() {
         created_at INTEGER DEFAULT (unixepoch() * 1000)
       );
 
+      CREATE TABLE IF NOT EXISTS book_projects (
+        id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+        title TEXT NOT NULL,
+        description TEXT,
+        status TEXT NOT NULL DEFAULT 'active',
+        cover_image_url TEXT,
+        created_by TEXT NOT NULL REFERENCES users(id),
+        created_at INTEGER DEFAULT (unixepoch() * 1000),
+        updated_at INTEGER DEFAULT (unixepoch() * 1000)
+      );
+
       CREATE TABLE IF NOT EXISTS submissions (
         id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
         user_id TEXT NOT NULL REFERENCES users(id),
+        book_project_id TEXT REFERENCES book_projects(id),
         title TEXT NOT NULL,
         contributor_name TEXT NOT NULL,
         credit_name TEXT NOT NULL,
@@ -30,8 +42,19 @@ export async function initializeDatabase() {
         has_consent INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'uploaded',
         audio_file_path TEXT,
-        transcription TEXT,
-        chapter_draft TEXT,
+        transcript TEXT,
+        created_at INTEGER DEFAULT (unixepoch() * 1000),
+        updated_at INTEGER DEFAULT (unixepoch() * 1000)
+      );
+
+      CREATE TABLE IF NOT EXISTS chapters (
+        id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+        book_project_id TEXT NOT NULL REFERENCES book_projects(id),
+        title TEXT NOT NULL,
+        content TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        source_interviews TEXT,
+        chapter_order INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER DEFAULT (unixepoch() * 1000),
         updated_at INTEGER DEFAULT (unixepoch() * 1000)
       );

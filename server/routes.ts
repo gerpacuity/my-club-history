@@ -1,10 +1,11 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
-import { submissions, comments, users } from "@shared/schema";
+import { submissions, comments, users, bookProjects } from "@shared/schema";
 import { eq, desc, inArray } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
-import { insertSubmissionSchema, insertCommentSchema } from "@shared/schema";
+import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema } from "@shared/schema";
+import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 
 // Start the event processing loop
@@ -49,7 +50,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const reset = await db.update(submissions)
         .set({ 
           status: 'uploaded',
-          transcription: null,
+          transcript: null,
           updated_at: new Date()
         })
         .where(inArray(submissions.status, ['transcribing', 'error']))
@@ -73,7 +74,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const reset = await db.update(submissions)
         .set({ 
           status: 'uploaded',
-          transcription: null,
+          transcript: null,
           updated_at: new Date()
         })
         .where(eq(submissions.id, id))
@@ -245,6 +246,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error serving object:", error);
       res.status(404).json({ error: "Object not found" });
+    }
+  });
+
+  // Book project routes
+  app.get("/api/book-projects", async (req, res) => {
+    try {
+      const projects = await bookProjectService.getAllProjects();
+      res.json({ projects });
+    } catch (error) {
+      console.error('Error fetching book projects:', error);
+      res.status(500).json({ error: 'Failed to fetch book projects' });
+    }
+  });
+
+  app.post("/api/book-projects", async (req, res) => {
+    try {
+      const data = insertBookProjectSchema.parse(req.body);
+      const userId = req.headers['user-id'] as string || 'anonymous'; // Simple auth placeholder
+      
+      const project = await bookProjectService.createProject(data, userId);
+      res.status(201).json({ project });
+    } catch (error) {
+      console.error('Error creating book project:', error);
+      res.status(500).json({ error: 'Failed to create book project' });
+    }
+  });
+
+  app.get("/api/book-projects/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const project = await bookProjectService.getProjectById(id);
+      
+      if (!project) {
+        return res.status(404).json({ error: 'Book project not found' });
+      }
+
+      const stats = await bookProjectService.getProjectStats(id);
+      res.json({ project, stats });
+    } catch (error) {
+      console.error('Error fetching book project:', error);
+      res.status(500).json({ error: 'Failed to fetch book project' });
+    }
+  });
+
+  app.put("/api/book-projects/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertBookProjectSchema.partial().parse(req.body);
+      
+      const project = await bookProjectService.updateProject(id, data);
+      
+      if (!project) {
+        return res.status(404).json({ error: 'Book project not found' });
+      }
+
+      res.json({ project });
+    } catch (error) {
+      console.error('Error updating book project:', error);
+      res.status(500).json({ error: 'Failed to update book project' });
+    }
+  });
+
+  app.delete("/api/book-projects/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await bookProjectService.deleteProject(id);
+      res.json({ message: 'Book project deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting book project:', error);
+      res.status(500).json({ error: 'Failed to delete book project' });
     }
   });
 

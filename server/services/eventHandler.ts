@@ -68,7 +68,7 @@ async function processUploadedSubmissions(): Promise<void> {
         // Update submission with transcription - final status is 'transcribed' (ready for manual chapter creation)
         await db.update(submissions)
           .set({ 
-            transcription: transcript,
+            transcript: transcript,
             status: 'transcribed',
             updated_at: new Date()
           })

@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 // Pages
 import UploadPage from "@/pages/upload";
 import StatusPage from "@/pages/status";
-
+import BookProjectsPage from "@/pages/book-projects";
 import NotFound from "@/pages/not-found";
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -162,6 +162,18 @@ function AppHeader() {
                   Status
                 </a>
               </Button>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2"
+                asChild
+                data-testid="nav-projects"
+              >
+                <a href="/book-projects" className="flex items-center">
+                  <i className="fas fa-book text-xs mr-2"></i>
+                  Projects
+                </a>
+              </Button>
             </nav>
           </div>
           
@@ -194,27 +206,38 @@ function AppHeader() {
 function MobileNavigation() {
   return (
     <nav className="md:hidden mb-6">
-      <div className="flex space-x-1 bg-white p-1 rounded-lg shadow-sm border">
+      <div className="grid grid-cols-3 gap-1 bg-white p-1 rounded-lg shadow-sm border">
         <Button 
           variant="ghost" 
-          className="flex-1 justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
+          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
           asChild
           data-testid="nav-upload-mobile"
         >
-          <a href="/" className="flex items-center">
-            <i className="fas fa-plus text-sm mr-2"></i>
-            Upload
+          <a href="/" className="flex flex-col items-center py-2">
+            <i className="fas fa-plus text-sm mb-1"></i>
+            <span className="text-xs">Upload</span>
           </a>
         </Button>
         <Button 
           variant="ghost" 
-          className="flex-1 justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
+          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
           asChild
           data-testid="nav-status-mobile"
         >
-          <a href="/status" className="flex items-center">
-            <i className="fas fa-list text-sm mr-2"></i>
-            Status
+          <a href="/status" className="flex flex-col items-center py-2">
+            <i className="fas fa-list text-sm mb-1"></i>
+            <span className="text-xs">Status</span>
+          </a>
+        </Button>
+        <Button 
+          variant="ghost" 
+          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
+          asChild
+          data-testid="nav-projects-mobile"
+        >
+          <a href="/book-projects" className="flex flex-col items-center py-2">
+            <i className="fas fa-book text-sm mb-1"></i>
+            <span className="text-xs">Projects</span>
           </a>
         </Button>
       </div>
@@ -259,7 +282,7 @@ function Router() {
             <Route path="/" component={UploadPage} />
             <Route path="/upload" component={UploadPage} />
             <Route path="/status" component={StatusPage} />
-
+            <Route path="/book-projects" component={BookProjectsPage} />
             <Route component={NotFound} />
           </Switch>
         </div>
