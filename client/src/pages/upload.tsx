@@ -454,12 +454,12 @@ export default function UploadPage() {
                 </CardContent>
               </Card>
 
-              {/* Supporting Materials */}
+              {/* Photos, Clippings & Documents */}
               <Card>
                 <CardHeader className="pb-4">
                   <CardTitle className="flex items-center">
                     <Upload className="mr-3 h-6 w-6 text-gray-600" />
-                    Supporting Materials
+                    Photos, Clippings & Documents
                     <Badge variant="outline" className="ml-auto">Optional</Badge>
                   </CardTitle>
                   <p className="text-sm text-gray-600">Photos, documents, and other files</p>
