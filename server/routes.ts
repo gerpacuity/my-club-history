@@ -375,8 +375,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Test endpoint to reset one submission for testing
-  app.post("/api/test/reset-one-submission", async (req, res) => {
+  // Test endpoint to reset the new submission for testing
+  app.post("/api/test/reset-latest-submission", async (req, res) => {
     try {
       const [updatedSubmission] = await db
         .update(submissions)
@@ -385,11 +385,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           transcript: null,
           updated_at: new Date()
         })
-        .where(eq(submissions.id, '815ca0cd-5453-4977-9fe0-648e51ec6326'))
+        .where(eq(submissions.id, '93126a34-b3d0-4697-b66e-41035e2ab8da'))
         .returning();
 
       res.json({ 
-        message: 'Reset one submission for testing',
+        message: 'Reset latest submission for testing transcription fix',
         submission: updatedSubmission
       });
     } catch (error) {

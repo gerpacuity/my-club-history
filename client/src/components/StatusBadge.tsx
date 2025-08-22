@@ -72,33 +72,51 @@ export function StatusProgress({ status }: { status: string }) {
   const currentIndex = steps.indexOf(status);
   
   return (
-    <div className="grid grid-cols-3 gap-2 mb-3">
-      {steps.map((step, index) => {
-        const config = statusConfig[step];
-        if (!config) return null;
-        const { Icon } = config;
-        const isActive = index <= currentIndex;
-        const isCurrent = index === currentIndex;
+    <div className="mb-3">
+      {/* Progress bar */}
+      <div className="relative">
+        <div className="flex items-center justify-between mb-2">
+          {steps.map((step, index) => {
+            const config = statusConfig[step];
+            if (!config) return null;
+            const { Icon } = config;
+            const isActive = index <= currentIndex;
+            const isCurrent = index === currentIndex;
+            
+            return (
+              <div key={step} className="flex flex-col items-center relative z-10">
+                <div 
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                    isActive 
+                      ? `${config.color} border-transparent text-white ${isCurrent && config.animated ? 'animate-pulse shadow-lg' : ''}` 
+                      : 'bg-white border-gray-300 text-gray-400'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </div>
+                <span className={`text-xs mt-2 font-medium transition-colors ${
+                  isActive ? 'text-gray-900' : 'text-gray-500'
+                }`}>
+                  {config.label}
+                </span>
+                {isCurrent && status === 'transcribing' && (
+                  <div className="text-xs text-amber-600 mt-1 animate-pulse">
+                    Processing...
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
         
-        return (
-          <div key={step} className="flex flex-col items-center">
-            <div 
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                isActive 
-                  ? `${config.color} text-white ${isCurrent && config.animated ? 'animate-pulse' : ''}` 
-                  : 'bg-gray-300 text-gray-500'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-            </div>
-            <span className={`text-xs mt-1 font-medium ${
-              isActive ? 'text-gray-900' : 'text-gray-500'
-            }`}>
-              {config.label}
-            </span>
-          </div>
-        );
-      })}
+        {/* Progress line */}
+        <div className="absolute top-5 left-5 right-5 h-0.5 bg-gray-200 -z-0">
+          <div 
+            className="h-full bg-gradient-to-r from-blue-500 via-amber-500 to-green-500 transition-all duration-1000 ease-out"
+            style={{ width: `${(currentIndex / (steps.length - 1)) * 100}%` }}
+          />
+        </div>
+      </div>
     </div>
   );
 }

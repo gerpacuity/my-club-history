@@ -68,8 +68,13 @@ async function processUploadedSubmissions(): Promise<void> {
 
         // For non-audio files, perform attribution analysis
         // Try to detect file type from filename or content
-        const fileExtension = submission.title?.split('.').pop()?.toLowerCase() || submission.audio_file_path?.split('.').pop()?.toLowerCase();
-        console.log(`Processing file: ${submission.title}, path: ${submission.audio_file_path}, detected extension: ${fileExtension}`);
+        const getFileExtension = (filename: string | null | undefined): string | undefined => {
+          if (!filename || !filename.includes('.')) return undefined;
+          return filename.split('.').pop()?.toLowerCase();
+        };
+        
+        const fileExtension = getFileExtension(submission.title) || getFileExtension(submission.audio_file_path);
+        console.log(`Processing file: ${submission.title}, path: ${submission.audio_file_path}, detected extension: ${fileExtension || 'none'}`);
         
         const isImageFile = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(fileExtension || '');
         const isDocumentFile = ['pdf', 'doc', 'docx', 'txt', 'rtf'].includes(fileExtension || '');
