@@ -77,8 +77,8 @@ export function ObjectUploader({
       })
       .on('file-added', (file) => {
         // Detect file type immediately when file is added
-        const detectedType = determineFileType(file.name, file.type);
-        console.log(`File added: ${file.name}, detected type: ${detectedType}`);
+        const detectedType = determineFileType(file.name || '', file.type);
+        console.log(`File added: ${file.name || 'unknown'}, detected type: ${detectedType}`);
         
         // Store detected type in file metadata
         uppyInstance.setFileMeta(file.id, {
@@ -89,10 +89,10 @@ export function ObjectUploader({
         // Notify parent component
         if (onFileSelected) {
           const allFiles = Object.values(uppyInstance.getFiles()).map(f => ({
-            name: f.name,
+            name: f.name || 'unknown',
             type: f.type || '',
-            size: f.size,
-            detectedType: (f.meta as any).detectedType || determineFileType(f.name, f.type || '')
+            size: f.size || 0,
+            detectedType: (f.meta as any).detectedType || determineFileType(f.name || '', f.type || '')
           }));
           onFileSelected(allFiles);
         }

@@ -148,9 +148,25 @@ export default function UploadPage() {
       const newFiles: FileWithMetadata[] = [];
       
       result.successful.forEach((file: any, index: number) => {
-        const signedUrl = file?.response?.uploadURL;
-        const cleanUrl = signedUrl ? signedUrl.split('?')[0] : '';
-        const objectPath = cleanUrl.replace(/.*\.private\//, '/objects/');
+        // Debug: log the actual response structure
+        console.log('Processing uploaded file:', file.name, 'Response keys:', Object.keys(file.response || {}));
+        
+        // For Uppy AWS S3, we need to reconstruct the URL from the upload location
+        // The file was uploaded successfully, so we can use the S3 response location
+        let objectPath = '';
+        
+        if (file.response && file.response.responseURL) {
+          // Extract path from the response URL
+          const url = new URL(file.response.responseURL);
+          objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
+        } else if (file.s3Multipart && file.s3Multipart.key) {
+          // Use the S3 key if available
+          objectPath = `/objects/${file.s3Multipart.key.replace(/.*uploads\//, '')}`;
+        } else {
+          // Fallback: generate object path from file ID
+          console.warn('Could not determine object path, using fallback');
+          objectPath = `/objects/uploads/${file.id}`;
+        }
         const fileType = file.meta?.detectedType || determineFileType(file.name, file.meta?.type);
         
         const fileInfo: FileWithMetadata = {
