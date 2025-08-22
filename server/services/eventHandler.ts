@@ -67,26 +67,42 @@ async function processUploadedSubmissions(): Promise<void> {
         let attributionSummary: string | null = null;
 
         // For non-audio files, perform attribution analysis
-        const fileExtension = submission.audio_file_path?.split('.').pop()?.toLowerCase();
+        // Try to detect file type from filename or content
+        const fileExtension = submission.title?.split('.').pop()?.toLowerCase() || submission.audio_file_path?.split('.').pop()?.toLowerCase();
+        console.log(`Processing file: ${submission.title}, path: ${submission.audio_file_path}, detected extension: ${fileExtension}`);
+        
         const isImageFile = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(fileExtension || '');
         const isDocumentFile = ['pdf', 'doc', 'docx', 'txt', 'rtf'].includes(fileExtension || '');
         
-        if (isImageFile) {
-          console.log(`Analyzing image for attribution: ${submission.id}`);
-          attributionMetadata = await attributionService.analyzeImage(audioBuffer, submission.audio_file_path || '');
+        // Also try to detect from file content (magic bytes)
+        const isImageByContent = audioBuffer.length > 4 && (
+          // JPEG
+          (audioBuffer[0] === 0xFF && audioBuffer[1] === 0xD8) ||
+          // PNG
+          (audioBuffer[0] === 0x89 && audioBuffer[1] === 0x50 && audioBuffer[2] === 0x4E && audioBuffer[3] === 0x47) ||
+          // GIF
+          (audioBuffer[0] === 0x47 && audioBuffer[1] === 0x49 && audioBuffer[2] === 0x46)
+        );
+        
+        const shouldAnalyzeAsImage = isImageFile || isImageByContent;
+        
+        if (shouldAnalyzeAsImage) {
+          console.log(`Analyzing image for attribution: ${submission.id} (detected as image)`);
+          attributionMetadata = await attributionService.analyzeImage(audioBuffer, submission.title || submission.audio_file_path || '');
           attributionSummary = attributionService.generateAttributionSummary(attributionMetadata);
         } else if (isDocumentFile) {
           console.log(`Analyzing document for attribution: ${submission.id}`);
           // For documents, we'd need to extract text first - simplified for now
           const textContent = audioBuffer.toString('utf8'); // This is a simplification
-          attributionMetadata = await attributionService.analyzeDocument(textContent, submission.audio_file_path || '');
+          attributionMetadata = await attributionService.analyzeDocument(textContent, submission.title || submission.audio_file_path || '');
           attributionSummary = attributionService.generateAttributionSummary(attributionMetadata);
         }
 
         let transcript = '';
-        // Only transcribe audio files
+        // Only transcribe audio files (not images or documents)
         const isAudioFile = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(fileExtension || '');
-        if (isAudioFile) {
+        if (isAudioFile && !shouldAnalyzeAsImage && !isDocumentFile) {
+          console.log(`Transcribing audio file: ${submission.id}`);
           // Transcribe using Gladia (no chunking needed - handles large files directly)
           transcript = await gladiaService.transcribeAudio(audioBuffer, `submission-${submission.id}.audio`);
         }
