@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,16 +10,16 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ObjectUploader } from '@/components/ObjectUploader';
-import { useCreateSubmission, useCreateItem, useUploadUrl } from '@/hooks/use-submissions';
+import { useCreateSubmission, useUploadUrl } from '@/hooks/use-submissions';
 import { insertSubmissionSchema } from '@shared/schema';
 import { 
-  Upload, Info, Shield, X, CloudUpload, Music2, Camera, FileText, 
-  CheckCircle, ArrowRight, Plus, Edit3, Users, MapPin, Calendar
+  Upload, Shield, X, CloudUpload, Music2, Camera, FileText, 
+  CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft
 } from 'lucide-react';
 
 const uploadFormSchema = insertSubmissionSchema.extend({
@@ -74,7 +74,6 @@ export default function UploadPage() {
   
   const { toast } = useToast();
   const createSubmission = useCreateSubmission();
-  const createItem = useCreateItem();
   const getUploadUrl = useUploadUrl();
 
   const form = useForm<UploadFormData>({
@@ -177,6 +176,15 @@ export default function UploadPage() {
       return;
     }
 
+    if (!selectedProject) {
+      toast({
+        title: "No Project Selected",
+        description: "Please select a project",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -185,7 +193,8 @@ export default function UploadPage() {
           ...data,
           audioFileURL: file.url,
           audio_file_path: file.url,
-          userEmail: 'user@herobooks.local'
+          userEmail: 'user@herobooks.local',
+          book_project_id: selectedProject
         };
 
         await createSubmission.mutateAsync(submissionData);
@@ -200,6 +209,7 @@ export default function UploadPage() {
       form.reset();
       setUploadedFiles([]);
       setCurrentStep(1);
+      setSelectedProject('');
     } catch (error) {
       console.error('Submission error:', error);
       toast({
@@ -219,12 +229,6 @@ export default function UploadPage() {
     }
   };
 
-  const updateFileMetadata = (index: number, metadata: FileWithMetadata['metadata']) => {
-    setUploadedFiles(prev => prev.map((file, i) => 
-      i === index ? { ...file, metadata } : file
-    ));
-  };
-
   const getFileIcon = (type: string) => {
     switch (type) {
       case 'audio': return <Music2 className="h-5 w-5 text-indigo-600" />;
@@ -234,7 +238,7 @@ export default function UploadPage() {
     }
   };
 
-  const stepProgress = Math.round((currentStep / 3) * 100);
+  const stepProgress = Math.round((currentStep / 4) * 100);
   const hasAudioFiles = uploadedFiles.some(f => f.type === 'audio');
 
   return (
@@ -263,8 +267,8 @@ export default function UploadPage() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center space-x-2">
               <h2 className="text-lg font-semibold text-gray-900">Upload Progress</h2>
-              <Badge variant={currentStep === 3 ? "default" : "secondary"}>
-                Step {currentStep} of 3
+              <Badge variant={currentStep === 4 ? "default" : "secondary"}>
+                Step {currentStep} of 4
               </Badge>
             </div>
             <div className="text-sm text-gray-500">
@@ -276,248 +280,299 @@ export default function UploadPage() {
           <div className="flex justify-between mt-3 text-sm">
             <div className={`flex items-center ${currentStep >= 1 ? 'text-indigo-600' : 'text-gray-400'}`}>
               {currentStep > 1 ? <CheckCircle className="h-4 w-4 mr-1" /> : <div className="w-4 h-4 rounded-full border-2 border-current mr-1" />}
-              Upload Files
+              Select Project
             </div>
             <div className={`flex items-center ${currentStep >= 2 ? 'text-indigo-600' : 'text-gray-400'}`}>
               {currentStep > 2 ? <CheckCircle className="h-4 w-4 mr-1" /> : <div className="w-4 h-4 rounded-full border-2 border-current mr-1" />}
-              Story Details
+              Upload Files
             </div>
             <div className={`flex items-center ${currentStep >= 3 ? 'text-indigo-600' : 'text-gray-400'}`}>
+              {currentStep > 3 ? <CheckCircle className="h-4 w-4 mr-1" /> : <div className="w-4 h-4 rounded-full border-2 border-current mr-1" />}
+              Story Details
+            </div>
+            <div className={`flex items-center ${currentStep >= 4 ? 'text-indigo-600' : 'text-gray-400'}`}>
               <div className="w-4 h-4 rounded-full border-2 border-current mr-1" />
               Review & Submit
             </div>
           </div>
         </div>
 
-        {/* Step 1: File Upload */}
+        {/* Step 1: Project Selection */}
         {currentStep === 1 && (
-          <div className="grid md:grid-cols-2 gap-6">
-            {/* Primary Audio Upload */}
-            <Card className="border-2 border-indigo-200 bg-indigo-50/30">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center text-indigo-900">
-                  <Music2 className="mr-3 h-6 w-6 text-indigo-600" />
-                  Audio Recording
-                  <Badge className="ml-auto bg-indigo-600">Required</Badge>
-                </CardTitle>
-                <p className="text-sm text-indigo-700">Upload your main story recording</p>
-              </CardHeader>
-              <CardContent>
-                <ObjectUploader
-                  maxNumberOfFiles={3}
-                  maxFileSize={100 * 1024 * 1024}
-                  onGetUploadParameters={handleFileUpload}
-                  onComplete={handleUploadComplete}
-                  buttonClassName="w-full h-40 border-2 border-dashed border-indigo-300 hover:border-indigo-400 bg-white hover:bg-indigo-50/50 transition-all duration-200 rounded-xl"
-                >
-                  <div className="text-center">
-                    <CloudUpload className="h-16 w-16 text-indigo-400 mb-4 mx-auto" />
-                    <p className="text-lg font-semibold text-indigo-900 mb-2">Drop audio files here</p>
-                    <p className="text-sm text-indigo-600">or click to browse • Max 100MB</p>
-                    <div className="mt-3 text-xs text-indigo-500">
-                      MP3, WAV, M4A, FLAC, WebM supported
-                    </div>
-                  </div>
-                </ObjectUploader>
-              </CardContent>
-            </Card>
-
-            {/* Supporting Materials */}
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center">
-                  <Upload className="mr-3 h-6 w-6 text-gray-600" />
-                  Supporting Materials
-                  <Badge variant="outline" className="ml-auto">Optional</Badge>
-                </CardTitle>
-                <p className="text-sm text-gray-600">Photos, documents, and other files</p>
-              </CardHeader>
-              <CardContent>
-                <ObjectUploader
-                  maxNumberOfFiles={10}
-                  maxFileSize={50 * 1024 * 1024}
-                  onGetUploadParameters={handleFileUpload}
-                  onComplete={handleUploadComplete}
-                  buttonClassName="w-full h-32 border-2 border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100 transition-all duration-200 rounded-xl"
-                >
-                  <div className="text-center">
-                    <Plus className="h-12 w-12 text-gray-400 mb-3 mx-auto" />
-                    <p className="text-sm font-medium text-gray-700 mb-1">Add supporting files</p>
-                    <p className="text-xs text-gray-500">Photos, PDFs, documents • Max 50MB each</p>
-                  </div>
-                </ObjectUploader>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
-        {/* Uploaded Files Preview */}
-        {uploadedFiles.length > 0 && (
-          <Card className="mt-6">
+          <Card className="max-w-2xl mx-auto">
             <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span>Uploaded Files ({uploadedFiles.length})</span>
-                <Badge variant={hasAudioFiles ? "default" : "destructive"}>
-                  {hasAudioFiles ? "Ready to proceed" : "Audio required"}
-                </Badge>
-              </CardTitle>
+              <CardTitle className="text-center">Choose Your Book Project</CardTitle>
+              <p className="text-center text-muted-foreground">
+                Select which book project this content belongs to, or create a new one
+              </p>
             </CardHeader>
-            <CardContent>
-              <div className="grid gap-3">
-                {uploadedFiles.map((file, index) => (
-                  <div key={index}>
-                    <div className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200 hover:border-gray-300 transition-colors">
-                      <div className="flex items-center space-x-4">
-                        <div className="flex-shrink-0">
-                          {getFileIcon(file.type)}
-                        </div>
-                        <div className="flex-grow min-w-0">
-                          <p className="font-medium text-gray-900 truncate">{file.name}</p>
-                          <div className="flex items-center mt-1 text-sm text-gray-500">
-                            <Badge variant="outline" className="text-xs capitalize">
-                              {file.type}
-                            </Badge>
-                            {file.metadata && (
-                              <Badge variant="secondary" className="ml-2 text-xs">
-                                Details added
-                              </Badge>
-                            )}
+            <CardContent className="space-y-6">
+              {projectsData?.projects && projectsData.projects.length > 0 ? (
+                <div className="space-y-3">
+                  <Label>Select an existing project:</Label>
+                  <div className="grid gap-3">
+                    {projectsData.projects.map((project: any) => (
+                      <div
+                        key={project.id}
+                        className={`p-4 border-2 rounded-lg cursor-pointer transition-colors ${
+                          selectedProject === project.id
+                            ? 'border-indigo-500 bg-indigo-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                        onClick={() => setSelectedProject(project.id)}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h3 className="font-medium">{project.title}</h3>
+                            <p className="text-sm text-gray-600">{project.description}</p>
                           </div>
+                          <div className={`w-4 h-4 rounded-full border-2 ${
+                            selectedProject === project.id
+                              ? 'border-indigo-500 bg-indigo-500'
+                              : 'border-gray-300'
+                          }`} />
                         </div>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        {(file.type === 'photo' || file.type === 'document') && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => setSelectedFileForMetadata(
-                              selectedFileForMetadata === index ? null : index
-                            )}
-                            data-testid={`button-metadata-file-${index}`}
-                          >
-                            <Edit3 className="h-4 w-4" />
-                          </Button>
-                        )}
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          onClick={() => removeFile(index)}
-                          data-testid={`button-remove-file-${index}`}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    {selectedFileForMetadata === index && (
-                      <div className="mt-3 ml-4">
-                        <FileMetadataForm 
-                          file={file}
-                          onSave={(metadata) => {
-                            updateFileMetadata(index, metadata);
-                            setSelectedFileForMetadata(null);
-                          }}
-                          onCancel={() => setSelectedFileForMetadata(null)}
-                        />
-                      </div>
-                    )}
+                    ))}
                   </div>
-                ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <BookOpen className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-600">No projects found. Create your first project to get started.</p>
+                </div>
+              )}
+              
+              <div className="flex justify-between">
+                <Button variant="outline" asChild>
+                  <a href="/">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Projects
+                  </a>
+                </Button>
+                <div className="space-x-3">
+                  <Button variant="outline" asChild>
+                    <a href="/" className="flex items-center">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create New Project
+                    </a>
+                  </Button>
+                  <Button 
+                    onClick={() => setCurrentStep(2)}
+                    disabled={!selectedProject}
+                    className="bg-indigo-600 hover:bg-indigo-700"
+                  >
+                    Continue to Upload
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
         )}
 
-        {/* Step Navigation */}
-        <div className="flex justify-between items-center mt-8">
-          <div>
-            {currentStep > 1 && (
-              <Button variant="outline" onClick={() => setCurrentStep(currentStep - 1)}>
-                Back
-              </Button>
-            )}
-          </div>
-          <div>
-            {currentStep === 1 && hasAudioFiles && (
-              <Button onClick={() => setCurrentStep(2)} className="bg-indigo-600 hover:bg-indigo-700">
-                Continue to Details
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Step 2: Story Details Form */}
+        {/* Step 2: File Upload */}
         {currentStep === 2 && (
-          <Card>
+          <>
+            {/* Project Context */}
+            <div className="bg-indigo-50 p-4 rounded-lg mb-6 border border-indigo-200">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-medium text-indigo-900">Uploading to Project:</h3>
+                  <p className="text-indigo-800">{projectData?.project?.title}</p>
+                  <p className="text-sm text-indigo-600">{projectData?.project?.description}</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => setCurrentStep(1)}>
+                  Change Project
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* Primary Audio Upload */}
+              <Card className="border-2 border-indigo-200 bg-indigo-50/30">
+                <CardHeader className="pb-4">
+                  <CardTitle className="flex items-center text-indigo-900">
+                    <Music2 className="mr-3 h-6 w-6 text-indigo-600" />
+                    Audio Recording
+                    <Badge className="ml-auto bg-indigo-600">Required</Badge>
+                  </CardTitle>
+                  <p className="text-sm text-indigo-700">Upload your main story recording</p>
+                </CardHeader>
+                <CardContent>
+                  <ObjectUploader
+                    maxNumberOfFiles={3}
+                    maxFileSize={100 * 1024 * 1024}
+                    onGetUploadParameters={handleFileUpload}
+                    onComplete={handleUploadComplete}
+                    buttonClassName="w-full h-40 border-2 border-dashed border-indigo-300 hover:border-indigo-400 bg-white hover:bg-indigo-50/50 transition-all duration-200 rounded-xl"
+                  >
+                    <div className="text-center">
+                      <CloudUpload className="h-16 w-16 text-indigo-400 mb-4 mx-auto" />
+                      <p className="text-lg font-semibold text-indigo-900 mb-2">Drop audio files here</p>
+                      <p className="text-sm text-indigo-600">or click to browse • Max 100MB</p>
+                      <div className="mt-3 text-xs text-indigo-500">
+                        MP3, WAV, M4A, FLAC, WebM supported
+                      </div>
+                    </div>
+                  </ObjectUploader>
+                </CardContent>
+              </Card>
+
+              {/* Supporting Materials */}
+              <Card>
+                <CardHeader className="pb-4">
+                  <CardTitle className="flex items-center">
+                    <Upload className="mr-3 h-6 w-6 text-gray-600" />
+                    Supporting Materials
+                    <Badge variant="outline" className="ml-auto">Optional</Badge>
+                  </CardTitle>
+                  <p className="text-sm text-gray-600">Photos, documents, and other files</p>
+                </CardHeader>
+                <CardContent>
+                  <ObjectUploader
+                    maxNumberOfFiles={10}
+                    maxFileSize={50 * 1024 * 1024}
+                    onGetUploadParameters={handleFileUpload}
+                    onComplete={handleUploadComplete}
+                    buttonClassName="w-full h-32 border-2 border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100 transition-all duration-200 rounded-xl"
+                  >
+                    <div className="text-center">
+                      <Plus className="h-12 w-12 text-gray-400 mb-3 mx-auto" />
+                      <p className="text-sm font-medium text-gray-700 mb-1">Add supporting files</p>
+                      <p className="text-xs text-gray-500">Photos, PDFs, documents • Max 50MB each</p>
+                    </div>
+                  </ObjectUploader>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Uploaded Files Preview */}
+            {uploadedFiles.length > 0 && (
+              <Card className="mt-6">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <span>Uploaded Files ({uploadedFiles.length})</span>
+                    <Badge variant={hasAudioFiles ? "default" : "destructive"}>
+                      {hasAudioFiles ? "Ready to proceed" : "Audio required"}
+                    </Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-3">
+                    {uploadedFiles.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200 hover:border-gray-300 transition-colors">
+                        <div className="flex items-center space-x-4">
+                          <div className="flex-shrink-0">
+                            {getFileIcon(file.type)}
+                          </div>
+                          <div className="flex-grow min-w-0">
+                            <p className="font-medium text-gray-900 truncate">{file.name}</p>
+                            <div className="flex items-center mt-1 text-sm text-gray-500">
+                              <Badge variant="outline" className="text-xs capitalize">
+                                {file.type}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => removeFile(index)}
+                            data-testid={`button-remove-file-${index}`}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Step Navigation for File Upload Step */}
+            <div className="flex justify-between items-center mt-8">
+              <Button variant="outline" onClick={() => setCurrentStep(1)}>
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Project Selection
+              </Button>
+              <div>
+                {hasAudioFiles && (
+                  <Button onClick={() => setCurrentStep(3)} className="bg-indigo-600 hover:bg-indigo-700">
+                    Continue to Details
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Step 3: Story Details */}
+        {currentStep === 3 && (
+          <Card className="max-w-2xl mx-auto">
             <CardHeader>
-              <CardTitle className="flex items-center">
-                <Edit3 className="mr-3 h-6 w-6 text-indigo-600" />
-                Story Details
-              </CardTitle>
-              <p className="text-sm text-gray-600">Tell us about your story and the people involved</p>
+              <CardTitle>Story Details</CardTitle>
+              <p className="text-muted-foreground">
+                Provide information about your story contribution
+              </p>
             </CardHeader>
             <CardContent>
               <Form {...form}>
-                <form className="space-y-6">
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="title"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-base font-semibold">Story Title *</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="What is this story about?" 
-                              {...field} 
-                              className="h-12"
-                              data-testid="input-story-title"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                <div className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Story Title</FormLabel>
+                        <FormControl>
+                          <Input placeholder="A descriptive title for your story" {...field} data-testid="input-title" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="contributor_name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-base font-semibold flex items-center">
-                            <Users className="h-4 w-4 mr-2" />
-                            Contributors *
-                          </FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="Who told this story?" 
-                              {...field} 
-                              className="h-12"
-                              data-testid="input-contributor-name"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="contributor_name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Your Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Your full name" {...field} data-testid="input-contributor-name" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
+                  <FormField
+                    control={form.control}
+                    name="credit_name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Credit Name (if different)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="How you'd like to be credited" {...field} data-testid="input-credit-name" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
                       name="time_period"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-base font-semibold flex items-center">
-                            <Calendar className="h-4 w-4 mr-2" />
-                            Time Period
-                          </FormLabel>
+                          <FormLabel>Time Period</FormLabel>
                           <FormControl>
-                            <Input 
-                              placeholder="When did this take place?" 
-                              {...field} 
-                              className="h-12"
-                              data-testid="input-time-period"
-                            />
+                            <Input placeholder="e.g., 1960s, Early 2000s" {...field} data-testid="input-time-period" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -529,17 +584,9 @@ export default function UploadPage() {
                       name="location"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-base font-semibold flex items-center">
-                            <MapPin className="h-4 w-4 mr-2" />
-                            Location
-                          </FormLabel>
+                          <FormLabel>Location</FormLabel>
                           <FormControl>
-                            <Input 
-                              placeholder="Where did this happen?" 
-                              {...field} 
-                              className="h-12"
-                              data-testid="input-location"
-                            />
+                            <Input placeholder="Where the story takes place" {...field} data-testid="input-location" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -549,17 +596,12 @@ export default function UploadPage() {
 
                   <FormField
                     control={form.control}
-                    name="credit_name"
+                    name="notes"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-base font-semibold">Credit As</FormLabel>
+                        <FormLabel>Additional Notes</FormLabel>
                         <FormControl>
-                          <Input 
-                            placeholder="How should we credit you? (optional)" 
-                            {...field} 
-                            className="h-12"
-                            data-testid="input-credit-name"
-                          />
+                          <Textarea placeholder="Any additional context or notes" {...field} data-testid="textarea-notes" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -568,309 +610,106 @@ export default function UploadPage() {
 
                   <FormField
                     control={form.control}
-                    name="notes"
+                    name="has_consent"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-base font-semibold">Additional Notes</FormLabel>
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                         <FormControl>
-                          <Textarea 
-                            placeholder="Any additional context, background information, or notes about this story..." 
-                            className="min-h-32 resize-none"
-                            {...field} 
-                            data-testid="textarea-notes"
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-consent"
                           />
                         </FormControl>
-                        <FormMessage />
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>
+                            I consent to sharing this story
+                          </FormLabel>
+                          <p className="text-sm text-muted-foreground">
+                            I have the right to share this content and consent to its inclusion in community history projects.
+                          </p>
+                        </div>
                       </FormItem>
                     )}
                   />
-                </form>
+                </div>
+
+                <div className="flex justify-between mt-8">
+                  <Button variant="outline" onClick={() => setCurrentStep(2)}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Upload
+                  </Button>
+                  <Button onClick={() => setCurrentStep(4)} className="bg-indigo-600 hover:bg-indigo-700">
+                    Review Submission
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
               </Form>
             </CardContent>
-            <div className="flex justify-between items-center p-6 bg-gray-50 border-t">
-              <Button variant="outline" onClick={() => setCurrentStep(1)}>
-                Back to Files
-              </Button>
-              <Button onClick={() => setCurrentStep(3)} className="bg-indigo-600 hover:bg-indigo-700">
-                Review Submission
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
           </Card>
         )}
 
-        {/* Step 3: Review & Submit */}
-        {currentStep === 3 && (
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Shield className="mr-3 h-6 w-6 text-green-600" />
-                  Rights & Consent
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <FormField
-                      control={form.control}
-                      name="has_consent"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border border-green-200 bg-green-50/50 p-6">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              data-testid="checkbox-consent"
-                              className="border-green-600 data-[state=checked]:bg-green-600"
-                            />
-                          </FormControl>
-                          <div className="space-y-2">
-                            <FormLabel className="text-base font-semibold text-green-900">
-                              I have permission to share this story *
-                            </FormLabel>
-                            <p className="text-sm text-green-800 leading-relaxed">
-                              I confirm that I have the right to share this content and that all contributors 
-                              have given consent for their stories to be transcribed and included in the community history project.
-                              This content will be processed using AI transcription services and may be reviewed by community moderators.
-                            </p>
-                            <FormMessage />
-                          </div>
-                        </FormItem>
-                      )}
-                    />
+        {/* Step 4: Review & Submit */}
+        {currentStep === 4 && (
+          <Card className="max-w-2xl mx-auto">
+            <CardHeader>
+              <CardTitle>Review & Submit</CardTitle>
+              <p className="text-muted-foreground">
+                Review your submission before adding it to {projectData?.project?.title}
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                {/* Project Info */}
+                <div className="bg-indigo-50 p-4 rounded-lg">
+                  <h3 className="font-medium text-indigo-900 mb-2">Project</h3>
+                  <p className="text-indigo-800">{projectData?.project?.title}</p>
+                  <p className="text-sm text-indigo-600">{projectData?.project?.description}</p>
+                </div>
 
-                    <div className="bg-white rounded-lg border p-6">
-                      <h3 className="text-lg font-semibold mb-4">Submission Summary</h3>
-                      <div className="space-y-3 text-sm">
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Files to upload:</span>
-                          <span className="font-medium">{uploadedFiles.length}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Audio recordings:</span>
-                          <span className="font-medium">{uploadedFiles.filter(f => f.type === 'audio').length}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Supporting materials:</span>
-                          <span className="font-medium">{uploadedFiles.filter(f => f.type !== 'audio').length}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Story title:</span>
-                          <span className="font-medium">{form.watch('title') || 'Not provided'}</span>
-                        </div>
+                {/* Story Info */}
+                <div>
+                  <h3 className="font-medium mb-3">Story Details</h3>
+                  <div className="grid gap-3 text-sm">
+                    <div><span className="font-medium">Title:</span> {form.watch('title')}</div>
+                    <div><span className="font-medium">Contributor:</span> {form.watch('contributor_name')}</div>
+                    {form.watch('time_period') && <div><span className="font-medium">Time Period:</span> {form.watch('time_period')}</div>}
+                    {form.watch('location') && <div><span className="font-medium">Location:</span> {form.watch('location')}</div>}
+                  </div>
+                </div>
+
+                {/* Files Summary */}
+                <div>
+                  <h3 className="font-medium mb-3">Uploaded Files ({uploadedFiles.length})</h3>
+                  <div className="space-y-2">
+                    {uploadedFiles.map((file, index) => (
+                      <div key={index} className="flex items-center space-x-3 p-2 bg-gray-50 rounded">
+                        {getFileIcon(file.type)}
+                        <span className="text-sm">{file.name}</span>
+                        <Badge variant="outline" className="text-xs capitalize">{file.type}</Badge>
                       </div>
-                    </div>
+                    ))}
+                  </div>
+                </div>
 
-                    <div className="flex space-x-4">
-                      <Button 
-                        type="button"
-                        variant="outline" 
-                        onClick={() => setCurrentStep(2)}
-                        className="flex-1"
-                      >
-                        Back to Details
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        size="lg" 
-                        className="flex-1 bg-green-600 hover:bg-green-700"
-                        disabled={isSubmitting || !form.watch('has_consent')}
-                        data-testid="button-submit-story"
-                      >
-                        {isSubmitting ? (
-                          <>
-                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                            Submitting...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle className="mr-2 h-5 w-5" />
-                            Submit Story
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          </div>
+                <div className="flex justify-between">
+                  <Button variant="outline" onClick={() => setCurrentStep(3)}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Details
+                  </Button>
+                  <Button 
+                    onClick={form.handleSubmit(onSubmit)}
+                    disabled={isSubmitting}
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    {isSubmitting ? 'Submitting...' : 'Submit Story'}
+                    <CheckCircle className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>
   );
-}
-
-// Metadata form component (same as before but with updated styling)
-interface FileMetadataFormProps {
-  file: FileWithMetadata;
-  onSave: (metadata: FileWithMetadata['metadata']) => void;
-  onCancel: () => void;
-}
-
-function FileMetadataForm({ file, onSave, onCancel }: FileMetadataFormProps) {
-  const [metadata, setMetadata] = useState(file.metadata || {});
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave(metadata);
-  };
-
-  if (file.type === 'photo') {
-    return (
-      <Card className="bg-emerald-50 border-emerald-200">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm flex items-center">
-            <Camera className="h-4 w-4 mr-2 text-emerald-600" />
-            Photo Details
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="text-sm font-medium text-gray-700">Caption/Description</label>
-              <Input
-                placeholder="What does this photo show?"
-                value={metadata.caption || ''}
-                onChange={(e) => setMetadata(prev => ({ ...prev, caption: e.target.value }))}
-                className="mt-1"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-sm font-medium text-gray-700">Date Taken</label>
-                <Input
-                  placeholder="When was this taken?"
-                  value={metadata.dateTaken || ''}
-                  onChange={(e) => setMetadata(prev => ({ ...prev, dateTaken: e.target.value }))}
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700">Location</label>
-                <Input
-                  placeholder="Where was this taken?"
-                  value={metadata.location || ''}
-                  onChange={(e) => setMetadata(prev => ({ ...prev, location: e.target.value }))}
-                  className="mt-1"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700">People in Photo</label>
-              <Input
-                placeholder="Names of people shown (if any)"
-                value={metadata.peopleInPhoto || ''}
-                onChange={(e) => setMetadata(prev => ({ ...prev, peopleInPhoto: e.target.value }))}
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700">Connection to Story</label>
-              <Textarea
-                placeholder="How does this photo relate to the main story?"
-                value={metadata.relationToStory || ''}
-                onChange={(e) => setMetadata(prev => ({ ...prev, relationToStory: e.target.value }))}
-                className="mt-1 min-h-20 resize-none"
-              />
-            </div>
-            <div className="flex space-x-2 pt-2">
-              <Button type="submit" size="sm" className="flex-1 bg-emerald-600 hover:bg-emerald-700">
-                Save Details
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (file.type === 'document') {
-    return (
-      <Card className="bg-blue-50 border-blue-200">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm flex items-center">
-            <FileText className="h-4 w-4 mr-2 text-blue-600" />
-            Document Details
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="text-sm font-medium text-gray-700">Document Type</label>
-              <Select 
-                value={metadata.documentType || ''} 
-                onValueChange={(value) => setMetadata(prev => ({ ...prev, documentType: value }))}
-              >
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select document type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="letter">Letter</SelectItem>
-                  <SelectItem value="newspaper">Newspaper Clipping</SelectItem>
-                  <SelectItem value="certificate">Certificate</SelectItem>
-                  <SelectItem value="record">Official Record</SelectItem>
-                  <SelectItem value="diary">Diary Entry</SelectItem>
-                  <SelectItem value="receipt">Receipt/Invoice</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-sm font-medium text-gray-700">Document Date</label>
-                <Input
-                  placeholder="Date of document"
-                  value={metadata.documentDate || ''}
-                  onChange={(e) => setMetadata(prev => ({ ...prev, documentDate: e.target.value }))}
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700">Author/Source</label>
-                <Input
-                  placeholder="Who wrote/created this?"
-                  value={metadata.documentAuthor || ''}
-                  onChange={(e) => setMetadata(prev => ({ ...prev, documentAuthor: e.target.value }))}
-                  className="mt-1"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700">Document Description</label>
-              <Textarea
-                placeholder="Brief description of the document contents"
-                value={metadata.documentDescription || ''}
-                onChange={(e) => setMetadata(prev => ({ ...prev, documentDescription: e.target.value }))}
-                className="mt-1 min-h-20 resize-none"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700">Connection to Story</label>
-              <Textarea
-                placeholder="How does this document relate to the main story?"
-                value={metadata.relationToStory || ''}
-                onChange={(e) => setMetadata(prev => ({ ...prev, relationToStory: e.target.value }))}
-                className="mt-1 min-h-20 resize-none"
-              />
-            </div>
-            <div className="flex space-x-2 pt-2">
-              <Button type="submit" size="sm" className="flex-1 bg-blue-600 hover:bg-blue-700">
-                Save Details
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return null;
 }
