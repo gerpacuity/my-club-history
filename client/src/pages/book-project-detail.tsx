@@ -199,7 +199,7 @@ export default function BookProjectDetail() {
               Upload audio interviews, photos, or documents to add to this book project.
             </p>
             <Button asChild className="w-full" data-testid="button-upload-to-project">
-              <a href={`/?project=${projectId}`}>
+              <a href={`/upload?project=${projectId}`}>
                 <Upload className="h-4 w-4 mr-2" />
                 Upload Content
               </a>
