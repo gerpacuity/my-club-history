@@ -4,7 +4,7 @@ import { useBookProjects, useCreateBookProject, useDeleteBookProject } from '@/h
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, BookOpen, Users, FileText, Trash2, Settings } from 'lucide-react';
+import { Plus, BookOpen, Users, FileText, Trash2, Settings, Upload, FileAudio } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -92,12 +92,57 @@ export default function BookProjectsPage() {
 
   return (
     <div className="max-w-6xl mx-auto p-6">
+      {/* Hero Section - Hero Books Concept */}
+      <div className="bg-gradient-to-br from-indigo-50 via-white to-blue-50 rounded-2xl p-8 mb-8 border border-indigo-100">
+        <div className="flex flex-col lg:flex-row items-center gap-8">
+          <div className="flex-1">
+            <div className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-sm font-medium mb-4">
+              <BookOpen className="h-4 w-4 mr-2" />
+              Community History Platform
+            </div>
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              Transform Stories into <span className="text-indigo-600">Hero Books</span>
+            </h1>
+            <p className="text-lg text-gray-600 mb-6 leading-relaxed">
+              Hero Books turns your community's audio stories, photos, and documents into professionally curated historical narratives. 
+              Our AI-powered platform transcribes interviews, analyzes historical content, and helps organize memories into 
+              lasting book collections that preserve your community's legacy.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              <div className="flex items-center">
+                <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center mr-3">
+                  <FileAudio className="h-4 w-4 text-indigo-600" />
+                </div>
+                <span className="text-sm text-gray-700">AI Transcription</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center mr-3">
+                  <Users className="h-4 w-4 text-emerald-600" />
+                </div>
+                <span className="text-sm text-gray-700">Community Driven</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center mr-3">
+                  <BookOpen className="h-4 w-4 text-amber-600" />
+                </div>
+                <span className="text-sm text-gray-700">Professional Books</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex-shrink-0">
+            <div className="w-64 h-48 bg-gradient-to-br from-indigo-400 to-blue-500 rounded-xl flex items-center justify-center shadow-lg">
+              <BookOpen className="h-16 w-16 text-white opacity-80" />
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">Book Projects</h1>
+          <h2 className="text-2xl font-bold text-foreground mb-2">Your Book Projects</h2>
           <p className="text-muted-foreground">
-            Organize community stories into different book collections
+            Each project organizes stories around a specific theme, location, or time period
           </p>
         </div>
         
@@ -163,17 +208,28 @@ export default function BookProjectsPage() {
 
       {/* Projects Grid */}
       {projects.length === 0 ? (
-        <Card className="p-12 text-center">
+        <Card className="p-12 text-center border-dashed">
           <div className="flex flex-col items-center">
-            <BookOpen className="h-16 w-16 text-muted-foreground mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No Book Projects Yet</h3>
-            <p className="text-muted-foreground mb-6 max-w-md">
-              Create your first book project to start organizing community stories into themed collections.
+            <div className="w-20 h-20 bg-gradient-to-br from-indigo-100 to-blue-100 rounded-2xl flex items-center justify-center mb-6">
+              <BookOpen className="h-10 w-10 text-indigo-600" />
+            </div>
+            <h3 className="text-2xl font-semibold mb-3 text-gray-900">Start Your First Hero Book</h3>
+            <p className="text-gray-600 mb-8 max-w-lg leading-relaxed">
+              Begin by creating a book project - a collection focused on specific stories, themes, or time periods. 
+              Examples: "Downtown Heritage", "Family Stories", "Local Business Histories", or "WWII Veterans".
             </p>
-            <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-first-project">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Your First Project
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button onClick={() => setShowCreateDialog(true)} className="bg-indigo-600 hover:bg-indigo-700" data-testid="button-create-first-project">
+                <Plus className="h-4 w-4 mr-2" />
+                Create Your First Project
+              </Button>
+              <Button variant="outline" asChild>
+                <a href="/upload">
+                  <Upload className="h-4 w-4 mr-2" />
+                  Quick Upload
+                </a>
+              </Button>
+            </div>
           </div>
         </Card>
       ) : (

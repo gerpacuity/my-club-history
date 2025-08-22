@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useLocation } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -49,10 +51,26 @@ interface FileWithMetadata {
 }
 
 export default function UploadPage() {
+  const [location] = useLocation();
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const projectParam = urlParams.get('project');
+  
   const [uploadedFiles, setUploadedFiles] = useState<FileWithMetadata[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFileForMetadata, setSelectedFileForMetadata] = useState<number | null>(null);
-  const [currentStep, setCurrentStep] = useState(1); // 1: Upload, 2: Details, 3: Review
+  const [currentStep, setCurrentStep] = useState(projectParam ? 2 : 1); // 1: Select Project, 2: Upload, 3: Details, 4: Review
+  const [selectedProject, setSelectedProject] = useState<string>(projectParam || '');
+  
+  // Fetch project details if project is pre-selected
+  const { data: projectData } = useQuery({
+    queryKey: ['/api/book-projects', selectedProject],
+    enabled: !!selectedProject
+  });
+  
+  // Fetch all projects for selection
+  const { data: projectsData } = useQuery({
+    queryKey: ['/api/book-projects']
+  });
   
   const { toast } = useToast();
   const createSubmission = useCreateSubmission();
