@@ -80,3 +80,12 @@ A full-stack community history book platform that transforms volunteer uploads i
   - Added submission moderation with approve/reject/flag capabilities
   - Comprehensive moderation notes and audit trail
   - Admin session management with automatic expiration
+- **AI-Powered Attribution System**: Automatic metadata detection for documents and images (August 2025)
+  - GPT-4o vision analysis for photographs, documents, and historical images
+  - Automatic detection of potential authors, dates, locations, and sources
+  - Text extraction from documents and images with OCR capabilities
+  - Historical context analysis and time period estimation
+  - Entity extraction (people, places, organizations, dates)
+  - Confidence scoring for attribution accuracy assessment
+  - Human-readable attribution summaries for quick review
+  - Detailed metadata display with expandable information panels

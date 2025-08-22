@@ -32,6 +32,8 @@ export const submissions = sqliteTable("submissions", {
   time_period: text("time_period"),
   location: text("location"),
   notes: text("notes"),
+  attribution_metadata: text("attribution_metadata"), // JSON string of detected attribution info
+  attribution_summary: text("attribution_summary"), // Human-readable attribution summary
   has_consent: integer("has_consent", { mode: "boolean" }).notNull().default(false),
   status: text("status").notNull().default('uploaded'), // uploaded -> transcribing -> transcribed -> approved/rejected
   moderation_status: text("moderation_status").default('pending'), // pending -> approved -> rejected -> flagged

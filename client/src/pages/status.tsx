@@ -16,6 +16,7 @@ import type { Submission } from '@shared/schema';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { ModerationActions } from '@/components/ModerationActions';
+import { AttributionDisplay } from '@/components/AttributionDisplay';
 
 function StatusPageContent() {
   const { data, isLoading, error } = useSubmissions();
@@ -393,6 +394,9 @@ ${submission.transcript}`;
                       </div>
                     </div>
                   </div>
+
+                  {/* Attribution Analysis */}
+                  <AttributionDisplay submission={submission} />
 
                   {/* Expanded Transcript */}
                   {expandedTranscripts.has(submission.id) && submission.transcript && (

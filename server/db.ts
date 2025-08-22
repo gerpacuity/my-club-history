@@ -39,6 +39,8 @@ export async function initializeDatabase() {
         time_period TEXT,
         location TEXT,
         notes TEXT,
+        attribution_metadata TEXT,
+        attribution_summary TEXT,
         has_consent INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'uploaded',
         moderation_status TEXT DEFAULT 'pending',
