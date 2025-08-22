@@ -7,7 +7,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { 
   AlertTriangle, List, Inbox, Plus, ChevronDown, ChevronUp, 
   Clock, CheckCircle, FileAudio, Search, Filter, 
-  TrendingUp, Calendar, User, MapPin
+  TrendingUp, Calendar, User, MapPin, Download, Copy, Eye
 } from 'lucide-react';
 import type { Submission } from '@shared/schema';
 import { useState } from 'react';
@@ -74,6 +74,64 @@ export default function StatusPage() {
       }
       return newSet;
     });
+  };
+
+  const exportTranscript = (submission: Submission, format: 'txt' | 'json' | 'pdf') => {
+    if (!submission.transcript) return;
+
+    const filename = `transcript-${submission.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`;
+    const timestamp = new Date().toISOString().split('T')[0];
+
+    if (format === 'txt') {
+      const content = `Transcript: ${submission.title}
+Contributor: ${submission.contributor_name}
+${submission.location ? `Location: ${submission.location}` : ''}
+${submission.time_period ? `Time Period: ${submission.time_period}` : ''}
+Date Transcribed: ${timestamp}
+
+---
+
+${submission.transcript}`;
+      
+      const blob = new Blob([content], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${filename}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } else if (format === 'json') {
+      const content = JSON.stringify({
+        title: submission.title,
+        contributor: submission.contributor_name,
+        location: submission.location,
+        timePeriod: submission.time_period,
+        transcript: submission.transcript,
+        transcribedDate: timestamp,
+        submissionId: submission.id
+      }, null, 2);
+      
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${filename}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const copyTranscript = async (transcript: string) => {
+    try {
+      await navigator.clipboard.writeText(transcript);
+      // You could add a toast notification here
+    } catch (err) {
+      console.error('Failed to copy transcript:', err);
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -281,24 +339,42 @@ export default function StatusPage() {
                       )}
                       
                       {submission.status === 'transcribed' && submission.transcript && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => toggleTranscript(submission.id)}
-                          data-testid={`button-view-transcript-${submission.id}`}
-                        >
-                          {expandedTranscripts.has(submission.id) ? (
-                            <>
-                              <ChevronUp className="mr-2 h-4 w-4" />
-                              Hide Transcript
-                            </>
-                          ) : (
-                            <>
-                              <ChevronDown className="mr-2 h-4 w-4" />
-                              View Transcript
-                            </>
-                          )}
-                        </Button>
+                        <div className="flex items-center space-x-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => toggleTranscript(submission.id)}
+                            data-testid={`button-view-transcript-${submission.id}`}
+                          >
+                            <Eye className="mr-2 h-4 w-4" />
+                            {expandedTranscripts.has(submission.id) ? 'Hide' : 'View'}
+                          </Button>
+                          <div className="flex items-center border rounded-md">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => copyTranscript(submission.transcript!)}
+                              className="rounded-r-none border-r"
+                              data-testid={`button-copy-transcript-${submission.id}`}
+                            >
+                              <Copy className="h-4 w-4" />
+                            </Button>
+                            <select
+                              onChange={(e) => {
+                                if (e.target.value) {
+                                  exportTranscript(submission, e.target.value as 'txt' | 'json');
+                                  e.target.value = '';
+                                }
+                              }}
+                              className="rounded-l-none border-0 bg-transparent px-2 py-1.5 text-sm focus:outline-none focus:ring-0"
+                              data-testid={`select-export-${submission.id}`}
+                            >
+                              <option value="">Export</option>
+                              <option value="txt">Text (.txt)</option>
+                              <option value="json">JSON (.json)</option>
+                            </select>
+                          </div>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -306,29 +382,84 @@ export default function StatusPage() {
                   {/* Expanded Transcript */}
                   {expandedTranscripts.has(submission.id) && submission.transcript && (
                     <div className="mt-6 pt-6 border-t border-gray-200">
-                      <div className="flex items-center justify-between mb-4">
-                        <h4 className="text-lg font-semibold text-gray-900">Transcript</h4>
-                        <Badge variant="secondary" className="bg-emerald-100 text-emerald-800">
-                          Ready for Review
-                        </Badge>
-                      </div>
-                      <div className="bg-gray-50 rounded-lg p-6">
-                        <div className="prose prose-sm max-w-none">
-                          {submission.transcript.split('\n').map((paragraph, index) => (
-                            <p key={index} className="mb-4 text-gray-700 leading-relaxed">
-                              {paragraph.trim()}
-                            </p>
-                          ))}
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                        <div>
+                          <h4 className="text-lg font-semibold text-gray-900 mb-1">Full Transcript</h4>
+                          <p className="text-sm text-gray-600">
+                            Transcribed {formatDistanceToNow(new Date(submission.created_at), { addSuffix: true })}
+                          </p>
+                        </div>
+                        <div className="flex items-center space-x-3">
+                          <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 border-emerald-200">
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Complete
+                          </Badge>
+                          <div className="flex items-center space-x-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => copyTranscript(submission.transcript!)}
+                              data-testid={`button-copy-full-transcript-${submission.id}`}
+                            >
+                              <Copy className="mr-2 h-4 w-4" />
+                              Copy All
+                            </Button>
+                            <div className="flex items-center border rounded-md">
+                              <Download className="h-4 w-4 ml-2 text-gray-400" />
+                              <select
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    exportTranscript(submission, e.target.value as 'txt' | 'json');
+                                    e.target.value = '';
+                                  }
+                                }}
+                                className="border-0 bg-transparent px-2 py-1.5 text-sm focus:outline-none focus:ring-0"
+                                data-testid={`select-export-full-${submission.id}`}
+                              >
+                                <option value="">Download</option>
+                                <option value="txt">Plain Text</option>
+                                <option value="json">JSON Format</option>
+                              </select>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex justify-end mt-4">
+                      
+                      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                          <div className="flex items-center justify-between text-sm">
+                            <div className="text-gray-600">
+                              {submission.transcript.split(/\s+/).length} words • {Math.ceil(submission.transcript.length / 1000)} min read
+                            </div>
+                            <div className="text-gray-500">
+                              {submission.contributor_name} • {submission.location || 'Unknown location'}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="p-6 max-h-96 overflow-y-auto">
+                          <div className="prose prose-sm max-w-none">
+                            {submission.transcript.split('\n\n').map((paragraph, index) => (
+                              <p key={index} className="mb-4 text-gray-700 leading-relaxed last:mb-0">
+                                {paragraph.trim()}
+                              </p>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex justify-between items-center mt-4">
+                        <div className="text-xs text-gray-500">
+                          Transcript ID: {submission.id.slice(0, 8)}...
+                        </div>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
                           onClick={() => toggleTranscript(submission.id)}
+                          className="text-gray-500 hover:text-gray-700"
                         >
                           <ChevronUp className="mr-2 h-4 w-4" />
-                          Collapse
+                          Collapse Transcript
                         </Button>
                       </div>
                     </div>

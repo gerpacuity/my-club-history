@@ -63,3 +63,9 @@ A full-stack community history book platform that transforms volunteer uploads i
   - Dashboard-style status page with filtering and search
   - Improved navigation with header-based menu and mobile-responsive design
   - Automatic transcription trigger on upload for seamless workflow
+- **Transcript Management**: Added comprehensive viewing and export capabilities (August 2025)
+  - Enhanced transcript viewer with search, highlighting, and word count
+  - Multiple export formats (TXT, JSON) with proper formatting
+  - Copy-to-clipboard functionality for easy sharing
+  - Inline editing capabilities for transcript corrections
+  - Rich metadata display with reading time and contributor information
