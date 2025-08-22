@@ -155,9 +155,9 @@ export default function UploadPage() {
         // The file was uploaded successfully, so we can use the S3 response location
         let objectPath = '';
         
-        if (file.response && file.response.responseURL) {
-          // Extract path from the response URL
-          const url = new URL(file.response.responseURL);
+        if (file.response && file.response.uploadURL) {
+          // Extract path from the upload URL  
+          const url = new URL(file.response.uploadURL);
           objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
         } else if (file.s3Multipart && file.s3Multipart.key) {
           // Use the S3 key if available
@@ -489,8 +489,8 @@ export default function UploadPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
                     <span>Uploaded Files ({uploadedFiles.length})</span>
-                    <Badge variant={hasAudioFiles ? "default" : "destructive"}>
-                      {hasAudioFiles ? "Ready to proceed" : "Audio required"}
+                    <Badge variant="default">
+                      Ready to proceed
                     </Badge>
                   </CardTitle>
                 </CardHeader>
@@ -535,7 +535,7 @@ export default function UploadPage() {
                 Back to Project Selection
               </Button>
               <div>
-                {hasAudioFiles && (
+                {uploadedFiles.length > 0 && (
                   <Button onClick={() => setCurrentStep(3)} className="bg-indigo-600 hover:bg-indigo-700">
                     Continue to Details
                     <ArrowRight className="ml-2 h-4 w-4" />
