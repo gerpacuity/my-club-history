@@ -375,6 +375,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Fix photo submissions stuck in error status
+  app.post("/api/fix-photo-errors", async (req, res) => {
+    try {
+      const updatedSubmissions = await db
+        .update(submissions)
+        .set({ 
+          status: 'uploaded',
+          updated_at: new Date()
+        })
+        .where(eq(submissions.status, 'error'))
+        .returning();
+
+      res.json({ 
+        message: `Fixed ${updatedSubmissions.length} error submissions - they will be reprocessed`,
+        fixedCount: updatedSubmissions.length
+      });
+    } catch (error) {
+      console.error('Error fixing photo submissions:', error);
+      res.status(500).json({ error: 'Failed to fix photo submissions' });
+    }
+  });
+
   // Test endpoint to reset the new submission for testing
   app.post("/api/test/reset-latest-submission", async (req, res) => {
     try {

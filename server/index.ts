@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { initializeDatabase } from "./db";
 import { setupVite, serveStatic, log } from "./vite";
+import { startEventLoop } from "./services/eventHandler";
 
 const app = express();
 app.use(express.json());
@@ -40,6 +41,9 @@ app.use((req, res, next) => {
 (async () => {
   // Initialize database
   await initializeDatabase();
+  
+  // Start event handler for processing submissions
+  startEventLoop();
   
   const server = await registerRoutes(app);
 
