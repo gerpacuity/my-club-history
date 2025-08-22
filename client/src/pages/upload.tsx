@@ -187,7 +187,7 @@ export default function UploadPage() {
     if (uploadedFiles.length === 0) {
       toast({
         title: "No Files",
-        description: "Please upload at least one audio file",
+        description: "Please upload at least one file",
         variant: "destructive"
       });
       return;
@@ -325,7 +325,7 @@ export default function UploadPage() {
               </p>
             </CardHeader>
             <CardContent className="space-y-6">
-              {projectsData?.projects && projectsData.projects.length > 0 ? (
+              {projectsData && projectsData.projects && projectsData.projects.length > 0 ? (
                 <div className="space-y-3">
                   <Label>Select an existing project:</Label>
                   <div className="grid gap-3">
@@ -397,8 +397,8 @@ export default function UploadPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium text-indigo-900">Uploading to Project:</h3>
-                  <p className="text-indigo-800">{projectData?.project?.title}</p>
-                  <p className="text-sm text-indigo-600">{projectData?.project?.description}</p>
+                  <p className="text-indigo-800">{projectData && projectData.project ? projectData.project.title : 'Loading...'}</p>
+                  <p className="text-sm text-indigo-600">{projectData && projectData.project ? projectData.project.description : ''}</p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setCurrentStep(1)}>
                   Change Project
@@ -674,7 +674,7 @@ export default function UploadPage() {
             <CardHeader>
               <CardTitle>Review & Submit</CardTitle>
               <p className="text-muted-foreground">
-                Review your submission before adding it to {projectData?.project?.title}
+                Review your submission before adding it to {projectData && projectData.project ? projectData.project.title : 'the selected project'}
               </p>
             </CardHeader>
             <CardContent>
@@ -682,8 +682,8 @@ export default function UploadPage() {
                 {/* Project Info */}
                 <div className="bg-indigo-50 p-4 rounded-lg">
                   <h3 className="font-medium text-indigo-900 mb-2">Project</h3>
-                  <p className="text-indigo-800">{projectData?.project?.title}</p>
-                  <p className="text-sm text-indigo-600">{projectData?.project?.description}</p>
+                  <p className="text-indigo-800">{projectData && projectData.project ? projectData.project.title : 'Loading...'}</p>
+                  <p className="text-sm text-indigo-600">{projectData && projectData.project ? projectData.project.description : ''}</p>
                 </div>
 
                 {/* Story Info */}
