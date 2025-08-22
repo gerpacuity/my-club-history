@@ -1,22 +1,30 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { StatusBadge, StatusProgress } from '@/components/StatusBadge';
 import { useSubmissions } from '@/hooks/use-submissions';
 import { formatDistanceToNow } from 'date-fns';
-import { AlertTriangle, List, Inbox, Plus, ChevronDown, ChevronUp } from 'lucide-react';
+import { 
+  AlertTriangle, List, Inbox, Plus, ChevronDown, ChevronUp, 
+  Clock, CheckCircle, FileAudio, Search, Filter, 
+  TrendingUp, Calendar, User, MapPin
+} from 'lucide-react';
 import type { Submission } from '@shared/schema';
 import { useState } from 'react';
 
 export default function StatusPage() {
   const { data, isLoading, error } = useSubmissions();
   const [expandedTranscripts, setExpandedTranscripts] = useState<Set<string>>(new Set());
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <span>Loading submissions...</span>
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Loading Your Stories</h3>
+          <p className="text-gray-600">Gathering your submissions...</p>
         </div>
       </div>
     );
@@ -24,177 +32,313 @@ export default function StatusPage() {
 
   if (error) {
     return (
-      <div className="text-center py-12">
-        <div className="text-red-600 mb-4">
-          <AlertTriangle className="w-16 h-16 mx-auto" />
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center">
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-8 h-8 text-red-600" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">Unable to Load Submissions</h3>
+          <p className="text-gray-600 mb-4">We're having trouble connecting to our servers. Please try refreshing the page.</p>
+          <Button onClick={() => window.location.reload()} className="bg-indigo-600 hover:bg-indigo-700">
+            Refresh Page
+          </Button>
         </div>
-        <h2 className="text-xl font-semibold text-gray-900 mb-2">Error Loading Submissions</h2>
-        <p className="text-gray-600">Please try refreshing the page.</p>
       </div>
     );
   }
 
   const submissions = data?.submissions || [];
-
+  
   const stats = {
     total_uploads: submissions.length,
     transcribed: submissions.filter((s: Submission) => s.status === 'transcribed').length,
-    pending: 0, // Removed obsolete pending_review status
-    processing: submissions.filter((s: Submission) => s.status === 'transcribing').length
+    processing: submissions.filter((s: Submission) => s.status === 'transcribing').length,
+    uploaded: submissions.filter((s: Submission) => s.status === 'uploaded').length
+  };
+
+  const filteredSubmissions = submissions.filter((submission: Submission) => {
+    const matchesFilter = filterStatus === 'all' || submission.status === filterStatus;
+    const matchesSearch = searchQuery === '' || 
+      submission.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      submission.contributor_name.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesFilter && matchesSearch;
+  });
+
+  const toggleTranscript = (submissionId: string) => {
+    setExpandedTranscripts(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(submissionId)) {
+        newSet.delete(submissionId);
+      } else {
+        newSet.add(submissionId);
+      }
+      return newSet;
+    });
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'transcribed': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      case 'transcribing': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'uploaded': return 'bg-amber-100 text-amber-800 border-amber-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'transcribed': return <CheckCircle className="h-4 w-4" />;
+      case 'transcribing': return <Clock className="h-4 w-4 animate-pulse" />;
+      case 'uploaded': return <FileAudio className="h-4 w-4" />;
+      default: return <Clock className="h-4 w-4" />;
+    }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center space-x-3 mb-6">
-        <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-          <List className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Your Submissions</h1>
-          <p className="text-sm text-gray-600">Track the progress of your story submissions</p>
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <List className="mr-3 w-5 h-5 text-primary" />
-            Submission Status
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {submissions.length === 0 ? (
-            <div className="text-center py-8">
-              <div className="text-gray-400 mb-4">
-                <Inbox className="w-16 h-16 mx-auto" />
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+      {/* Hero Section */}
+      <div className="bg-white border-b border-gray-200 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-sm font-medium mb-3">
+                <TrendingUp className="h-4 w-4 mr-1" />
+                Your Progress
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No Submissions Yet</h3>
-              <p className="text-gray-600 mb-4">Start by uploading your first story or recording.</p>
-              <Button asChild>
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+                Story Submissions
+              </h1>
+              <p className="text-lg text-gray-600">
+                Track your community history contributions and view transcribed interviews
+              </p>
+            </div>
+            <div className="mt-4 md:mt-0">
+              <Button asChild className="bg-indigo-600 hover:bg-indigo-700">
                 <a href="/upload">
-                  <Plus className="mr-2 w-4 h-4" />
-                  Create First Submission
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add New Story
                 </a>
               </Button>
             </div>
-          ) : (
-            <div className="space-y-4">
-              {submissions.map((submission: Submission) => (
-                <div 
-                  key={submission.id} 
-                  className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-                  data-testid={`submission-${submission.id}`}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Statistics Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white border-0">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-indigo-100 text-sm font-medium">Total Stories</p>
+                  <p className="text-2xl font-bold">{stats.total_uploads}</p>
+                </div>
+                <List className="h-8 w-8 text-indigo-200" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-0">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-emerald-100 text-sm font-medium">Completed</p>
+                  <p className="text-2xl font-bold">{stats.transcribed}</p>
+                </div>
+                <CheckCircle className="h-8 w-8 text-emerald-200" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-0">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-blue-100 text-sm font-medium">Processing</p>
+                  <p className="text-2xl font-bold">{stats.processing}</p>
+                </div>
+                <Clock className="h-8 w-8 text-blue-200" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-amber-500 to-amber-600 text-white border-0">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-amber-100 text-sm font-medium">Pending</p>
+                  <p className="text-2xl font-bold">{stats.uploaded}</p>
+                </div>
+                <FileAudio className="h-8 w-8 text-amber-200" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Search and Filter */}
+        <Card className="mb-6">
+          <CardContent className="p-4">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Search stories by title or contributor..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Filter className="h-4 w-4 text-gray-500" />
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium text-gray-900" data-testid={`text-submission-title-${submission.id}`}>
-                      {submission.title}
-                    </h3>
-                    <StatusBadge status={submission.status} />
-                  </div>
+                  <option value="all">All Status</option>
+                  <option value="uploaded">Pending</option>
+                  <option value="transcribing">Processing</option>
+                  <option value="transcribed">Completed</option>
+                </select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-                  <StatusProgress status={submission.status} />
+        {/* Submissions List */}
+        {filteredSubmissions.length === 0 ? (
+          <Card>
+            <CardContent className="text-center py-12">
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Inbox className="w-8 h-8 text-gray-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                {searchQuery || filterStatus !== 'all' ? 'No Matching Stories' : 'No Stories Yet'}
+              </h3>
+              <p className="text-gray-600 mb-4">
+                {searchQuery || filterStatus !== 'all' ? 
+                  'Try adjusting your search or filter criteria.' : 
+                  'Start by uploading your first story or recording.'
+                }
+              </p>
+              <Button asChild className="bg-indigo-600 hover:bg-indigo-700">
+                <a href="/upload">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Upload First Story
+                </a>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-4">
+            {filteredSubmissions.map((submission: Submission) => (
+              <Card key={submission.id} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-lg font-semibold text-gray-900 truncate">
+                            {submission.title}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-gray-600">
+                            <div className="flex items-center">
+                              <User className="h-4 w-4 mr-1" />
+                              {submission.contributor_name}
+                            </div>
+                            {submission.location && (
+                              <div className="flex items-center">
+                                <MapPin className="h-4 w-4 mr-1" />
+                                {submission.location}
+                              </div>
+                            )}
+                            <div className="flex items-center">
+                              <Calendar className="h-4 w-4 mr-1" />
+                              {formatDistanceToNow(new Date(submission.created_at), { addSuffix: true })}
+                            </div>
+                          </div>
+                        </div>
+                        <Badge className={`ml-4 border ${getStatusColor(submission.status)}`}>
+                          <div className="flex items-center space-x-1">
+                            {getStatusIcon(submission.status)}
+                            <span className="capitalize font-medium">
+                              {submission.status === 'transcribing' ? 'Processing' : submission.status}
+                            </span>
+                          </div>
+                        </Badge>
+                      </div>
+                      
+                      {submission.notes && (
+                        <p className="text-gray-600 text-sm mt-2 line-clamp-2">{submission.notes}</p>
+                      )}
+                    </div>
 
-                  <div className="flex items-center justify-between text-sm text-gray-500">
-                    <span data-testid={`text-upload-date-${submission.id}`}>
-                      Uploaded {formatDistanceToNow(new Date(submission.created_at))} ago
-                    </span>
-                    
-                    <div className="flex items-center space-x-2">
-                      {submission.status === 'transcribed' && submission.transcription && (
-                        <Button 
-                          variant="outline" 
+                    <div className="flex items-center space-x-3 mt-4 lg:mt-0 lg:ml-6">
+                      {submission.status === 'transcribing' && (
+                        <StatusProgress submissionId={submission.id} className="w-32" />
+                      )}
+                      
+                      {submission.status === 'transcribed' && submission.transcript && (
+                        <Button
+                          variant="outline"
                           size="sm"
-                          onClick={() => {
-                            const newExpanded = new Set(expandedTranscripts);
-                            if (newExpanded.has(submission.id)) {
-                              newExpanded.delete(submission.id);
-                            } else {
-                              newExpanded.add(submission.id);
-                            }
-                            setExpandedTranscripts(newExpanded);
-                          }}
+                          onClick={() => toggleTranscript(submission.id)}
                           data-testid={`button-view-transcript-${submission.id}`}
                         >
                           {expandedTranscripts.has(submission.id) ? (
                             <>
-                              <ChevronUp className="w-4 h-4 mr-1" />
+                              <ChevronUp className="mr-2 h-4 w-4" />
                               Hide Transcript
                             </>
                           ) : (
                             <>
-                              <ChevronDown className="w-4 h-4 mr-1" />
+                              <ChevronDown className="mr-2 h-4 w-4" />
                               View Transcript
                             </>
                           )}
                         </Button>
                       )}
-                      
-                      {submission.status === 'transcribing' && (
-                        <div className="flex items-center space-x-2">
-                          <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                          <span className="text-blue-500 font-medium">Processing...</span>
-                        </div>
-                      )}
                     </div>
                   </div>
 
-                  {/* Transcript display */}
-                  {expandedTranscripts.has(submission.id) && submission.transcription && (
-                    <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                      <h4 className="font-medium text-gray-900 mb-2">Transcript</h4>
-                      <div className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">
-                        {submission.transcription}
+                  {/* Expanded Transcript */}
+                  {expandedTranscripts.has(submission.id) && submission.transcript && (
+                    <div className="mt-6 pt-6 border-t border-gray-200">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="text-lg font-semibold text-gray-900">Transcript</h4>
+                        <Badge variant="secondary" className="bg-emerald-100 text-emerald-800">
+                          Ready for Review
+                        </Badge>
+                      </div>
+                      <div className="bg-gray-50 rounded-lg p-6">
+                        <div className="prose prose-sm max-w-none">
+                          {submission.transcript.split('\n').map((paragraph, index) => (
+                            <p key={index} className="mb-4 text-gray-700 leading-relaxed">
+                              {paragraph.trim()}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex justify-end mt-4">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleTranscript(submission.id)}
+                        >
+                          <ChevronUp className="mr-2 h-4 w-4" />
+                          Collapse
+                        </Button>
                       </div>
                     </div>
                   )}
-
-                  {/* Additional details */}
-                  <div className="mt-3 pt-3 border-t border-gray-100">
-                    <div className="flex items-center justify-between text-xs text-gray-500">
-                      <span>Contributor: {submission.contributor_name}</span>
-                      {submission.location && <span>Location: {submission.location}</span>}
-                      {submission.time_period && <span>Period: {submission.time_period}</span>}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Stats Summary */}
-          {submissions.length > 0 && (
-            <div className="mt-8 pt-6 border-t border-gray-200">
-              <h3 className="text-lg font-semibold mb-4">Your Contributions</h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-primary" data-testid="stat-total-uploads">
-                    {stats.total_uploads}
-                  </div>
-                  <div className="text-sm text-gray-500">Stories Shared</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-500" data-testid="stat-transcribed">
-                    {stats.transcribed}
-                  </div>
-                  <div className="text-sm text-gray-500">Transcribed</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-orange-500" data-testid="stat-pending">
-                    {stats.pending}
-                  </div>
-                  <div className="text-sm text-gray-500">In Review</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-500" data-testid="stat-processing">
-                    {stats.processing}
-                  </div>
-                  <div className="text-sm text-gray-500">Processing</div>
-                </div>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
