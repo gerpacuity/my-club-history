@@ -37,6 +37,43 @@ async function processUploadedSubmissions(): Promise<void> {
         continue; // Skip if already processing or no audio file
       }
 
+      // Use frontend-detected file type if available, otherwise fall back to extension detection
+      let fileType = submission.file_type;
+      
+      if (!fileType) {
+        // Fallback to extension-based detection for backward compatibility
+        const getFileExtension = (filename: string | null | undefined): string | undefined => {
+          if (!filename || !filename.includes('.')) return undefined;
+          return filename.split('.').pop()?.toLowerCase();
+        };
+        
+        const fileExtension = getFileExtension(submission.title) || getFileExtension(submission.audio_file_path);
+        console.log(`No frontend file type, detecting from extension: ${fileExtension || 'none'}`);
+        
+        if (['mp3', 'wav', 'm4a', 'flac', 'webm', 'aac', 'ogg'].includes(fileExtension || '')) {
+          fileType = 'audio';
+        } else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp'].includes(fileExtension || '')) {
+          fileType = 'photo';
+        } else if (fileExtension) {
+          fileType = 'document';
+        } else {
+          fileType = 'audio'; // Default assumption for files without extension
+        }
+      }
+
+      // Only process audio files for transcription
+      if (fileType !== 'audio') {
+        console.log(`Skipping transcription for ${submission.id} - file type: ${fileType}`);
+        // For non-audio files, mark as transcribed immediately (no transcription needed)
+        await db.update(submissions)
+          .set({ 
+            status: 'transcribed',
+            updated_at: new Date()
+          })
+          .where(eq(submissions.id, submission.id));
+        continue;
+      }
+
       console.log(`Starting transcription for submission ${submission.id}`);
       processingSubmissions[submission.id] = true;
 
@@ -65,30 +102,6 @@ async function processUploadedSubmissions(): Promise<void> {
         
         let attributionMetadata: AttributionMetadata | null = null;
         let attributionSummary: string | null = null;
-
-        // Use frontend-detected file type if available, otherwise fall back to extension detection
-        let fileType = submission.file_type;
-        
-        if (!fileType) {
-          // Fallback to extension-based detection for backward compatibility
-          const getFileExtension = (filename: string | null | undefined): string | undefined => {
-            if (!filename || !filename.includes('.')) return undefined;
-            return filename.split('.').pop()?.toLowerCase();
-          };
-          
-          const fileExtension = getFileExtension(submission.title) || getFileExtension(submission.audio_file_path);
-          console.log(`No frontend file type, detecting from extension: ${fileExtension || 'none'}`);
-          
-          if (['mp3', 'wav', 'm4a', 'flac', 'webm', 'aac', 'ogg'].includes(fileExtension || '')) {
-            fileType = 'audio';
-          } else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp'].includes(fileExtension || '')) {
-            fileType = 'photo';
-          } else if (fileExtension) {
-            fileType = 'document';
-          } else {
-            fileType = 'audio'; // Default assumption for files without extension
-          }
-        }
         
         console.log(`Processing file: ${submission.title}, detected type: ${fileType}`);
         
