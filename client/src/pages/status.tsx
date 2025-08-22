@@ -67,13 +67,17 @@ function StatusPageContent() {
 
   const submissions = data?.submissions || [];
   
+  // Calculate stats from project-filtered submissions (not search/status filtered)
+  const projectSubmissions = !projectFilter ? submissions : submissions.filter((s: Submission) => s.book_project_id === projectFilter);
+  
   const stats = {
-    total_uploads: submissions.length,
-    transcribed: submissions.filter((s: Submission) => s.status === 'transcribed').length,
-    processing: submissions.filter((s: Submission) => s.status === 'transcribing').length,
-    uploaded: submissions.filter((s: Submission) => s.status === 'uploaded').length
+    total_uploads: projectSubmissions.length,
+    transcribed: projectSubmissions.filter((s: Submission) => s.status === 'transcribed').length,
+    processing: projectSubmissions.filter((s: Submission) => s.status === 'transcribing').length,
+    uploaded: projectSubmissions.filter((s: Submission) => s.status === 'uploaded').length
   };
 
+  // Filter submissions by project, search, and status
   const filteredSubmissions = submissions.filter((submission: Submission) => {
     const matchesFilter = filterStatus === 'all' || submission.status === filterStatus;
     const matchesSearch = searchQuery === '' || 
@@ -184,14 +188,14 @@ ${submission.transcript}`;
               </div>
               <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
                 {projectFilter && projectData?.project ? (
-                  <>Story Submissions - {projectData.project.title}</>
+                  <>Story Submissions - {(projectData as any).project.title}</>
                 ) : (
                   'Story Submissions'
                 )}
               </h1>
               <p className="text-lg text-gray-600">
                 {projectFilter && projectData?.project ? (
-                  <>Viewing submissions for the "{projectData.project.title}" project</>
+                  <>Viewing submissions for the "{(projectData as any).project.title}" project</>
                 ) : (
                   'Track your community history contributions and view transcribed interviews'
                 )}
