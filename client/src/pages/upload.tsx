@@ -144,9 +144,11 @@ export default function UploadPage() {
 
   const handleUploadComplete = async (result: any) => {
     try {
-      const file = result.successful[0];
-      if (file) {
-        const signedUrl = result.successful[0]?.response?.uploadURL;
+      // Process ALL successful uploads, not just the first one
+      const newFiles: FileWithMetadata[] = [];
+      
+      result.successful.forEach((file: any, index: number) => {
+        const signedUrl = file?.response?.uploadURL;
         const cleanUrl = signedUrl ? signedUrl.split('?')[0] : '';
         const objectPath = cleanUrl.replace(/.*\.private\//, '/objects/');
         const fileType = file.meta?.detectedType || determineFileType(file.name, file.meta?.type);
@@ -157,22 +159,25 @@ export default function UploadPage() {
           name: file.name
         };
         
-        setUploadedFiles(prev => [...prev, fileInfo]);
-        
-        if (fileType !== 'audio') {
-          setSelectedFileForMetadata(uploadedFiles.length);
-        }
-        
-        toast({
-          title: "File Uploaded",
-          description: `${file.name} uploaded successfully as ${fileType}`
-        });
-      }
+        newFiles.push(fileInfo);
+      });
+      
+      // Add all new files at once
+      setUploadedFiles(prev => [...prev, ...newFiles]);
+      
+      // Show success message for multiple files
+      const fileCount = newFiles.length;
+      toast({
+        title: `${fileCount} File${fileCount > 1 ? 's' : ''} Uploaded`,
+        description: `${newFiles.map(f => f.name).join(', ')} uploaded successfully`,
+        variant: "default"
+      });
+      
     } catch (error) {
       console.error('Upload completion error:', error);
       toast({
         title: "Upload Error",
-        description: "Failed to process uploaded file",
+        description: "Failed to process uploaded files",
         variant: "destructive"
       });
     }
