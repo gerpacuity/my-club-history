@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
 import { submissions, comments, users, bookProjects } from "@shared/schema";
-import { eq, desc, inArray } from "drizzle-orm";
+import { eq, desc, inArray, and, isNull, sql } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
 import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema } from "@shared/schema";
 import { bookProjectService } from "./bookProjects";
@@ -372,6 +372,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error deleting book project:', error);
       res.status(500).json({ error: 'Failed to delete book project' });
+    }
+  });
+
+  // Test endpoint to reset one submission for testing
+  app.post("/api/test/reset-one-submission", async (req, res) => {
+    try {
+      const [updatedSubmission] = await db
+        .update(submissions)
+        .set({ 
+          status: 'uploaded',
+          transcript: null,
+          updated_at: new Date()
+        })
+        .where(eq(submissions.id, '815ca0cd-5453-4977-9fe0-648e51ec6326'))
+        .returning();
+
+      res.json({ 
+        message: 'Reset one submission for testing',
+        submission: updatedSubmission
+      });
+    } catch (error) {
+      console.error('Error resetting test submission:', error);
+      res.status(500).json({ error: 'Failed to reset test submission' });
     }
   });
 

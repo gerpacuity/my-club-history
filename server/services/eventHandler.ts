@@ -101,8 +101,12 @@ async function processUploadedSubmissions(): Promise<void> {
         let transcript = '';
         // Only transcribe audio files (not images or documents)
         const isAudioFile = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(fileExtension || '');
-        if (isAudioFile && !shouldAnalyzeAsImage && !isDocumentFile) {
-          console.log(`Transcribing audio file: ${submission.id}`);
+        
+        // If no clear file type detected from extension and it's not an image/document, assume it's audio
+        const assumeAudio = !fileExtension && !shouldAnalyzeAsImage && !isDocumentFile;
+        
+        if ((isAudioFile || assumeAudio) && !shouldAnalyzeAsImage && !isDocumentFile) {
+          console.log(`Transcribing ${isAudioFile ? 'audio' : 'unknown type (assuming audio)'} file: ${submission.id}`);
           // Transcribe using Gladia (no chunking needed - handles large files directly)
           transcript = await gladiaService.transcribeAudio(audioBuffer, `submission-${submission.id}.audio`);
         }
