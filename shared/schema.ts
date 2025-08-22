@@ -33,7 +33,11 @@ export const submissions = sqliteTable("submissions", {
   location: text("location"),
   notes: text("notes"),
   has_consent: integer("has_consent", { mode: "boolean" }).notNull().default(false),
-  status: text("status").notNull().default('uploaded'), // uploaded -> transcribing -> transcribed
+  status: text("status").notNull().default('uploaded'), // uploaded -> transcribing -> transcribed -> approved/rejected
+  moderation_status: text("moderation_status").default('pending'), // pending -> approved -> rejected -> flagged
+  moderation_notes: text("moderation_notes"),
+  moderated_by: text("moderated_by").references(() => users.id),
+  moderated_at: integer("moderated_at", { mode: "timestamp" }),
   audio_file_path: text("audio_file_path"), // Object storage path
   transcript: text("transcript"), // Final transcript ready for use (renamed from transcription)
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),

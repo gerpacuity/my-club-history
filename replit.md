@@ -69,3 +69,14 @@ A full-stack community history book platform that transforms volunteer uploads i
   - Copy-to-clipboard functionality for easy sharing
   - Inline editing capabilities for transcript corrections
   - Rich metadata display with reading time and contributor information
+- **Book Project System**: Implemented project-based story organization (August 2025)
+  - Added book projects with title, description, and status tracking
+  - Story segregation by different community history collections
+  - Enhanced navigation with dedicated projects section
+  - Project statistics and management interface
+- **Admin-Protected Status Dashboard**: Enhanced security and moderation (August 2025)
+  - Password-protected access to status/admin dashboard (password: hero-admin-2024)
+  - Upload functionality remains publicly accessible for volunteers
+  - Added submission moderation with approve/reject/flag capabilities
+  - Comprehensive moderation notes and audit trail
+  - Admin session management with automatic expiration

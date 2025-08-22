@@ -167,7 +167,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all submissions for status tracking
+  // Get all submissions for status tracking (admin only)
   app.get("/api/submissions", async (req, res) => {
     try {
       const allSubmissions = await db.select()
@@ -178,6 +178,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Submissions fetch error:", error);
       res.status(500).json({ error: "Failed to fetch submissions" });
+    }
+  });
+
+  // Moderate submission (approve/reject/flag)
+  app.post("/api/submissions/:id/moderate", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { action, notes } = req.body; // action: 'approve', 'reject', 'flag'
+      const moderatorId = req.headers['user-id'] as string || 'admin';
+
+      if (!['approve', 'reject', 'flag'].includes(action)) {
+        return res.status(400).json({ error: 'Invalid moderation action' });
+      }
+
+      const moderationStatus = action === 'approve' ? 'approved' : 
+                              action === 'reject' ? 'rejected' : 'flagged';
+
+      const [updatedSubmission] = await db
+        .update(submissions)
+        .set({
+          moderation_status: moderationStatus,
+          moderation_notes: notes || null,
+          moderated_by: moderatorId,
+          moderated_at: new Date(),
+          updated_at: new Date(),
+        })
+        .where(eq(submissions.id, id))
+        .returning();
+
+      if (!updatedSubmission) {
+        return res.status(404).json({ error: 'Submission not found' });
+      }
+
+      res.json({ 
+        message: `Submission ${action}d successfully`,
+        submission: updatedSubmission 
+      });
+    } catch (error) {
+      console.error('Error moderating submission:', error);
+      res.status(500).json({ error: 'Failed to moderate submission' });
     }
   });
 

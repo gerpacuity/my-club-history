@@ -3,16 +3,21 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge, StatusProgress } from '@/components/StatusBadge';
 import { useSubmissions } from '@/hooks/use-submissions';
+import { useModerateSubmission } from '@/hooks/use-moderation';
+import { AdminGuard } from '@/components/AdminGuard';
 import { formatDistanceToNow } from 'date-fns';
 import { 
   AlertTriangle, List, Inbox, Plus, ChevronDown, ChevronUp, 
   Clock, CheckCircle, FileAudio, Search, Filter, 
-  TrendingUp, Calendar, User, MapPin, Download, Copy, Eye
+  TrendingUp, Calendar, User, MapPin, Download, Copy, Eye,
+  CheckCircle2, XCircle, Flag, MessageSquare
 } from 'lucide-react';
 import type { Submission } from '@shared/schema';
 import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { ModerationActions } from '@/components/ModerationActions';
 
-export default function StatusPage() {
+function StatusPageContent() {
   const { data, isLoading, error } = useSubmissions();
   const [expandedTranscripts, setExpandedTranscripts] = useState<Set<string>>(new Set());
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -333,13 +338,22 @@ ${submission.transcript}`;
                       )}
                     </div>
 
-                    <div className="flex items-center space-x-3 mt-4 lg:mt-0 lg:ml-6">
-                      {submission.status === 'transcribing' && (
-                        <StatusProgress submissionId={submission.id} className="w-32" />
-                      )}
+                    <div className="flex flex-col gap-3">
+                      {/* Moderation Section */}
+                      <div className="flex items-center justify-between py-2 border-t border-gray-100">
+                        <div className="text-sm text-gray-600">
+                          Moderation Status:
+                        </div>
+                        <ModerationActions submission={submission} />
+                      </div>
                       
-                      {submission.status === 'transcribed' && submission.transcript && (
-                        <div className="flex items-center space-x-2">
+                      <div className="flex items-center space-x-3">
+                        {submission.status === 'transcribing' && (
+                          <StatusProgress submissionId={submission.id} className="w-32" />
+                        )}
+                        
+                        {submission.status === 'transcribed' && submission.transcript && (
+                          <div className="flex items-center space-x-2">
                           <Button
                             variant="outline"
                             size="sm"
@@ -375,7 +389,8 @@ ${submission.transcript}`;
                             </select>
                           </div>
                         </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -471,5 +486,13 @@ ${submission.transcript}`;
         )}
       </div>
     </div>
+  );
+}
+
+export default function StatusPage() {
+  return (
+    <AdminGuard>
+      <StatusPageContent />
+    </AdminGuard>
   );
 }
