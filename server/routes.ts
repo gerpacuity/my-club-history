@@ -186,7 +186,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const { action, notes } = req.body; // action: 'approve', 'reject', 'flag'
-      const moderatorId = req.headers['user-id'] as string || 'admin';
 
       if (!['approve', 'reject', 'flag'].includes(action)) {
         return res.status(400).json({ error: 'Invalid moderation action' });
@@ -195,12 +194,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const moderationStatus = action === 'approve' ? 'approved' : 
                               action === 'reject' ? 'rejected' : 'flagged';
 
+      // Update moderation status (don't set moderated_by to avoid foreign key constraint)
       const [updatedSubmission] = await db
         .update(submissions)
         .set({
           moderation_status: moderationStatus,
           moderation_notes: notes || null,
-          moderated_by: moderatorId,
           moderated_at: new Date(),
           updated_at: new Date(),
         })
