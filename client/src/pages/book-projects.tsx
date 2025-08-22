@@ -302,11 +302,17 @@ export default function BookProjectsPage() {
                     </span>
                   </div>
                   
-                  <div className="pt-3">
-                    <Link href={`/book-projects/${project.id}`}>
-                      <Button variant="outline" className="w-full" data-testid={`link-view-project-${project.id}`}>
-                        <BookOpen className="h-4 w-4 mr-2" />
-                        View Project
+                  <div className="pt-3 space-y-2">
+                    <Link href={`/upload?project=${project.id}`}>
+                      <Button className="w-full bg-indigo-600 hover:bg-indigo-700" data-testid={`link-upload-${project.id}`}>
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload Content
+                      </Button>
+                    </Link>
+                    <Link href={`/status?project=${project.id}`}>
+                      <Button variant="outline" className="w-full" data-testid={`link-view-stories-${project.id}`}>
+                        <FileText className="h-4 w-4 mr-2" />
+                        View Stories
                       </Button>
                     </Link>
                   </div>
