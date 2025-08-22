@@ -187,15 +187,15 @@ ${submission.transcript}`;
                 Your Progress
               </div>
               <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-                {projectFilter && projectData?.project ? (
-                  <>Story Submissions - {(projectData as any).project.title}</>
+                {projectFilter && projectData ? (
+                  <>Story Submissions - {(projectData as any).title}</>
                 ) : (
                   'Story Submissions'
                 )}
               </h1>
               <p className="text-lg text-gray-600">
-                {projectFilter && projectData?.project ? (
-                  <>Viewing submissions for the "{(projectData as any).project.title}" project</>
+                {projectFilter && projectData ? (
+                  <>Viewing submissions for the "{(projectData as any).title}" project</>
                 ) : (
                   'Track your community history contributions and view transcribed interviews'
                 )}
