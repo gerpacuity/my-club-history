@@ -5,6 +5,7 @@ import { apiRequest } from "@/lib/queryClient";
 export interface BookProjectWithStats extends BookProject {
   stats?: {
     totalStories: number;
+    contributors: number;
     transcribed: number;
     processing: number;
     uploaded: number;
@@ -17,7 +18,7 @@ export function useBookProjects() {
     queryFn: async () => {
       const response = await fetch('/api/book-projects');
       if (!response.ok) throw new Error('Failed to fetch book projects');
-      return response.json() as Promise<{ projects: BookProject[] }>;
+      return response.json() as Promise<{ projects: BookProjectWithStats[] }>;
     },
   });
 }

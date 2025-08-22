@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import { useBookProjects, useCreateBookProject, useDeleteBookProject } from '@/hooks/use-book-projects';
+import { useBookProjects, useCreateBookProject, useDeleteBookProject, type BookProjectWithStats } from '@/hooks/use-book-projects';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -75,7 +75,7 @@ export default function BookProjectsPage() {
     }
   };
 
-  const projects = projectsData?.projects || [];
+  const projects = projectsData?.projects || [] as BookProjectWithStats[];
 
   if (isLoading) {
     return (
@@ -281,14 +281,14 @@ export default function BookProjectsPage() {
               
               <CardContent className="pt-0">
                 <div className="space-y-3">
-                  {/* Placeholder stats - will be populated when we add the backend integration */}
+                  {/* Real project statistics */}
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center">
                       <FileText className="h-4 w-4 mr-2 text-muted-foreground" />
                       <span className="text-muted-foreground">Stories</span>
                     </div>
                     <span className="font-medium" data-testid={`text-stories-count-${project.id}`}>
-                      0
+                      {project.stats?.totalStories || 0}
                     </span>
                   </div>
                   
@@ -298,7 +298,7 @@ export default function BookProjectsPage() {
                       <span className="text-muted-foreground">Contributors</span>
                     </div>
                     <span className="font-medium" data-testid={`text-contributors-count-${project.id}`}>
-                      0
+                      {project.stats?.contributors || 0}
                     </span>
                   </div>
                   

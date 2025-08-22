@@ -56,8 +56,19 @@ export class BookProjectService {
       .from(submissions)
       .where(eq(submissions.book_project_id, id));
 
+    // Count unique contributors (by email or name)
+    const uniqueContributors = new Set();
+    projectSubmissions.forEach(submission => {
+      if (submission.contributor_email) {
+        uniqueContributors.add(submission.contributor_email);
+      } else if (submission.contributor_name) {
+        uniqueContributors.add(submission.contributor_name);
+      }
+    });
+
     return {
       totalStories: projectSubmissions.length,
+      contributors: uniqueContributors.size,
       transcribed: projectSubmissions.filter(s => s.status === 'transcribed').length,
       processing: projectSubmissions.filter(s => s.status === 'transcribing').length,
       uploaded: projectSubmissions.filter(s => s.status === 'uploaded').length,

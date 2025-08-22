@@ -292,7 +292,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/book-projects", async (req, res) => {
     try {
       const projects = await bookProjectService.getAllProjects();
-      res.json({ projects });
+      
+      // Add stats to each project
+      const projectsWithStats = await Promise.all(
+        projects.map(async (project) => {
+          const stats = await bookProjectService.getProjectStats(project.id);
+          return { ...project, stats };
+        })
+      );
+      
+      res.json({ projects: projectsWithStats });
     } catch (error) {
       console.error('Error fetching book projects:', error);
       res.status(500).json({ error: 'Failed to fetch book projects' });
