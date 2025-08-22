@@ -143,6 +143,18 @@ function AppHeader() {
                 size="sm"
                 className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2"
                 asChild
+                data-testid="nav-projects"
+              >
+                <a href="/book-projects" className="flex items-center">
+                  <i className="fas fa-book text-xs mr-2"></i>
+                  Projects
+                </a>
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2"
+                asChild
                 data-testid="nav-upload"
               >
                 <a href="/" className="flex items-center">
@@ -160,18 +172,6 @@ function AppHeader() {
                 <a href="/status" className="flex items-center">
                   <i className="fas fa-list text-xs mr-2"></i>
                   Status
-                </a>
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2"
-                asChild
-                data-testid="nav-projects"
-              >
-                <a href="/book-projects" className="flex items-center">
-                  <i className="fas fa-book text-xs mr-2"></i>
-                  Projects
                 </a>
               </Button>
             </nav>
@@ -211,6 +211,17 @@ function MobileNavigation() {
           variant="ghost" 
           className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
           asChild
+          data-testid="nav-projects-mobile"
+        >
+          <a href="/book-projects" className="flex flex-col items-center py-2">
+            <i className="fas fa-book text-sm mb-1"></i>
+            <span className="text-xs">Projects</span>
+          </a>
+        </Button>
+        <Button 
+          variant="ghost" 
+          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
+          asChild
           data-testid="nav-upload-mobile"
         >
           <a href="/" className="flex flex-col items-center py-2">
@@ -227,17 +238,6 @@ function MobileNavigation() {
           <a href="/status" className="flex flex-col items-center py-2">
             <i className="fas fa-list text-sm mb-1"></i>
             <span className="text-xs">Status</span>
-          </a>
-        </Button>
-        <Button 
-          variant="ghost" 
-          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
-          asChild
-          data-testid="nav-projects-mobile"
-        >
-          <a href="/book-projects" className="flex flex-col items-center py-2">
-            <i className="fas fa-book text-sm mb-1"></i>
-            <span className="text-xs">Projects</span>
           </a>
         </Button>
       </div>
