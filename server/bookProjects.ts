@@ -43,6 +43,10 @@ export class BookProjectService {
   }
 
   async deleteProject(id: string): Promise<void> {
+    // First delete all associated submissions to avoid foreign key constraint
+    await db.delete(submissions).where(eq(submissions.book_project_id, id));
+    
+    // Then delete the project
     await db.delete(bookProjects).where(eq(bookProjects.id, id));
   }
 
