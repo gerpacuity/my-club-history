@@ -18,6 +18,7 @@ interface ObjectUploaderProps {
   onComplete?: (
     result: UploadResult<Record<string, unknown>, Record<string, unknown>>
   ) => void;
+  onFileSelected?: (files: Array<{name: string, type: string, size: number, detectedType: 'audio' | 'photo' | 'document'}>) => void;
   buttonClassName?: string;
   children: ReactNode;
 }
@@ -31,10 +32,27 @@ export function ObjectUploader({
   maxFileSize = 104857600, // 100MB default
   onGetUploadParameters,
   onComplete,
+  onFileSelected,
   buttonClassName,
   children,
 }: ObjectUploaderProps) {
   const [showModal, setShowModal] = useState(false);
+  // File type detection function
+  const determineFileType = (fileName: string, mimeType?: string): 'audio' | 'photo' | 'document' => {
+    const ext = fileName.toLowerCase().split('.').pop() || '';
+    const mime = mimeType?.toLowerCase() || '';
+    
+    if (['mp3', 'wav', 'm4a', 'flac', 'webm', 'aac', 'ogg'].includes(ext) || mime.startsWith('audio/')) {
+      return 'audio';
+    }
+    
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp'].includes(ext) || mime.startsWith('image/')) {
+      return 'photo';
+    }
+    
+    return 'document';
+  };
+
   const [uppy] = useState(() => {
     const uppyInstance = new Uppy({
       restrictions: {
@@ -56,6 +74,28 @@ export function ObjectUploader({
             throw error;
           }
         },
+      })
+      .on('file-added', (file) => {
+        // Detect file type immediately when file is added
+        const detectedType = determineFileType(file.name, file.type);
+        console.log(`File added: ${file.name}, detected type: ${detectedType}`);
+        
+        // Store detected type in file metadata
+        uppyInstance.setFileMeta(file.id, {
+          ...file.meta,
+          detectedType: detectedType
+        });
+        
+        // Notify parent component
+        if (onFileSelected) {
+          const allFiles = Object.values(uppyInstance.getFiles()).map(f => ({
+            name: f.name,
+            type: f.type || '',
+            size: f.size,
+            detectedType: (f.meta as any).detectedType || determineFileType(f.name, f.type || '')
+          }));
+          onFileSelected(allFiles);
+        }
       })
       .on("complete", (result) => {
         console.log('Upload complete:', result);

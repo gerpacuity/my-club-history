@@ -66,36 +66,39 @@ async function processUploadedSubmissions(): Promise<void> {
         let attributionMetadata: AttributionMetadata | null = null;
         let attributionSummary: string | null = null;
 
-        // For non-audio files, perform attribution analysis
-        // Try to detect file type from filename or content
-        const getFileExtension = (filename: string | null | undefined): string | undefined => {
-          if (!filename || !filename.includes('.')) return undefined;
-          return filename.split('.').pop()?.toLowerCase();
-        };
+        // Use frontend-detected file type if available, otherwise fall back to extension detection
+        let fileType = submission.file_type;
         
-        const fileExtension = getFileExtension(submission.title) || getFileExtension(submission.audio_file_path);
-        console.log(`Processing file: ${submission.title}, path: ${submission.audio_file_path}, detected extension: ${fileExtension || 'none'}`);
+        if (!fileType) {
+          // Fallback to extension-based detection for backward compatibility
+          const getFileExtension = (filename: string | null | undefined): string | undefined => {
+            if (!filename || !filename.includes('.')) return undefined;
+            return filename.split('.').pop()?.toLowerCase();
+          };
+          
+          const fileExtension = getFileExtension(submission.title) || getFileExtension(submission.audio_file_path);
+          console.log(`No frontend file type, detecting from extension: ${fileExtension || 'none'}`);
+          
+          if (['mp3', 'wav', 'm4a', 'flac', 'webm', 'aac', 'ogg'].includes(fileExtension || '')) {
+            fileType = 'audio';
+          } else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp'].includes(fileExtension || '')) {
+            fileType = 'photo';
+          } else if (fileExtension) {
+            fileType = 'document';
+          } else {
+            fileType = 'audio'; // Default assumption for files without extension
+          }
+        }
         
-        const isImageFile = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(fileExtension || '');
-        const isDocumentFile = ['pdf', 'doc', 'docx', 'txt', 'rtf'].includes(fileExtension || '');
+        console.log(`Processing file: ${submission.title}, detected type: ${fileType}`);
         
-        // Also try to detect from file content (magic bytes)
-        const isImageByContent = audioBuffer.length > 4 && (
-          // JPEG
-          (audioBuffer[0] === 0xFF && audioBuffer[1] === 0xD8) ||
-          // PNG
-          (audioBuffer[0] === 0x89 && audioBuffer[1] === 0x50 && audioBuffer[2] === 0x4E && audioBuffer[3] === 0x47) ||
-          // GIF
-          (audioBuffer[0] === 0x47 && audioBuffer[1] === 0x49 && audioBuffer[2] === 0x46)
-        );
-        
-        const shouldAnalyzeAsImage = isImageFile || isImageByContent;
+        const shouldAnalyzeAsImage = fileType === 'photo';
         
         if (shouldAnalyzeAsImage) {
           console.log(`Analyzing image for attribution: ${submission.id} (detected as image)`);
           attributionMetadata = await attributionService.analyzeImage(audioBuffer, submission.title || submission.audio_file_path || '');
           attributionSummary = attributionService.generateAttributionSummary(attributionMetadata);
-        } else if (isDocumentFile) {
+        } else if (fileType === 'document') {
           console.log(`Analyzing document for attribution: ${submission.id}`);
           // For documents, we'd need to extract text first - simplified for now
           const textContent = audioBuffer.toString('utf8'); // This is a simplification
@@ -105,13 +108,8 @@ async function processUploadedSubmissions(): Promise<void> {
 
         let transcript = '';
         // Only transcribe audio files (not images or documents)
-        const isAudioFile = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(fileExtension || '');
-        
-        // If no clear file type detected from extension and it's not an image/document, assume it's audio
-        const assumeAudio = !fileExtension && !shouldAnalyzeAsImage && !isDocumentFile;
-        
-        if ((isAudioFile || assumeAudio) && !shouldAnalyzeAsImage && !isDocumentFile) {
-          console.log(`Transcribing ${isAudioFile ? 'audio' : 'unknown type (assuming audio)'} file: ${submission.id}`);
+        if (fileType === 'audio') {
+          console.log(`Transcribing audio file: ${submission.id}`);
           // Transcribe using Gladia (no chunking needed - handles large files directly)
           transcript = await gladiaService.transcribeAudio(audioBuffer, `submission-${submission.id}.audio`);
         }

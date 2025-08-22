@@ -130,6 +130,18 @@ export default function UploadPage() {
     return 'document';
   };
 
+  const handleFileSelected = (files: Array<{name: string, type: string, size: number, detectedType: 'audio' | 'photo' | 'document'}>) => {
+    console.log('Files selected with types:', files);
+    // Show immediate feedback about detected file types
+    files.forEach(file => {
+      toast({
+        title: `${file.detectedType.charAt(0).toUpperCase() + file.detectedType.slice(1)} File Detected`,
+        description: `${file.name} recognized as ${file.detectedType}`,
+        variant: "default"
+      });
+    });
+  };
+
   const handleUploadComplete = async (result: any) => {
     try {
       const file = result.successful[0];
@@ -137,7 +149,7 @@ export default function UploadPage() {
         const signedUrl = result.successful[0]?.response?.uploadURL;
         const cleanUrl = signedUrl ? signedUrl.split('?')[0] : '';
         const objectPath = cleanUrl.replace(/.*\.private\//, '/objects/');
-        const fileType = determineFileType(file.name, file.meta?.type);
+        const fileType = file.meta?.detectedType || determineFileType(file.name, file.meta?.type);
         
         const fileInfo: FileWithMetadata = {
           url: objectPath,
@@ -153,7 +165,7 @@ export default function UploadPage() {
         
         toast({
           title: "File Uploaded",
-          description: `${file.name} uploaded successfully`
+          description: `${file.name} uploaded successfully as ${fileType}`
         });
       }
     } catch (error) {
@@ -193,6 +205,7 @@ export default function UploadPage() {
           ...data,
           audioFileURL: file.url,
           audio_file_path: file.url,
+          file_type: file.type, // Pass detected file type to backend
           userEmail: 'user@herobooks.local',
           book_project_id: selectedProject
         };
@@ -405,6 +418,7 @@ export default function UploadPage() {
                     maxFileSize={100 * 1024 * 1024}
                     onGetUploadParameters={handleFileUpload}
                     onComplete={handleUploadComplete}
+                    onFileSelected={handleFileSelected}
                     buttonClassName="w-full h-40 border-2 border-dashed border-indigo-300 hover:border-indigo-400 bg-white hover:bg-indigo-50/50 transition-all duration-200 rounded-xl"
                   >
                     <div className="text-center">
@@ -435,6 +449,7 @@ export default function UploadPage() {
                     maxFileSize={50 * 1024 * 1024}
                     onGetUploadParameters={handleFileUpload}
                     onComplete={handleUploadComplete}
+                    onFileSelected={handleFileSelected}
                     buttonClassName="w-full h-32 border-2 border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100 transition-all duration-200 rounded-xl"
                   >
                     <div className="text-center">
