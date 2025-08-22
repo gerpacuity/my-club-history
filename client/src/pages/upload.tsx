@@ -212,6 +212,35 @@ export default function UploadPage() {
               </CardContent>
             </Card>
 
+            {/* Photos & Documents Upload */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Upload className="mr-3 h-5 w-5 text-primary" />
+                  Photos & Documents
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ObjectUploader
+                  maxNumberOfFiles={10}
+                  maxFileSize={50 * 1024 * 1024} // 50MB
+                  onGetUploadParameters={handleFileUpload}
+                  onComplete={handleUploadComplete}
+                  buttonClassName="w-full h-24 border-2 border-dashed border-gray-300 hover:border-primary transition-colors"
+                >
+                  <div className="text-center">
+                    <Upload className="h-8 w-8 text-gray-400 mb-2 mx-auto" />
+                    <p className="text-sm font-medium text-gray-900 mb-1">Upload supporting materials</p>
+                    <p className="text-xs text-gray-500">Photos, documents, or other files</p>
+                  </div>
+                </ObjectUploader>
+                <div className="mt-3 text-xs text-gray-500 flex items-center">
+                  <Info className="mr-1 h-3 w-3" />
+                  Supported: JPG, PNG, PDF, DOC, TXT (max 50MB each)
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Uploaded Files */}
             {uploadedFiles.length > 0 && (
               <Card>
