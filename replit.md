@@ -89,3 +89,9 @@ A full-stack community history book platform that transforms volunteer uploads i
   - Confidence scoring for attribution accuracy assessment
   - Human-readable attribution summaries for quick review
   - Detailed metadata display with expandable information panels
+- **Navigation and User Experience Updates**: Enhanced project-centric workflow (August 2025)
+  - Made Projects page the default landing page for better project-first workflow
+  - Fixed "View Project" 404 errors with comprehensive project detail pages
+  - Added project filtering to status dashboard with smart navigation
+  - Increased file upload limits to 10 files and 100MB per file
+  - Project-specific submission filtering and context-aware navigation

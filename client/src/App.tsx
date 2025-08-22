@@ -146,7 +146,7 @@ function AppHeader() {
                 asChild
                 data-testid="nav-projects"
               >
-                <a href="/book-projects" className="flex items-center">
+                <a href="/" className="flex items-center">
                   <i className="fas fa-book text-xs mr-2"></i>
                   Projects
                 </a>
@@ -158,7 +158,7 @@ function AppHeader() {
                 asChild
                 data-testid="nav-upload"
               >
-                <a href="/" className="flex items-center">
+                <a href="/upload" className="flex items-center">
                   <i className="fas fa-plus text-xs mr-2"></i>
                   Upload
                 </a>
@@ -214,7 +214,7 @@ function MobileNavigation() {
           asChild
           data-testid="nav-projects-mobile"
         >
-          <a href="/book-projects" className="flex flex-col items-center py-2">
+          <a href="/" className="flex flex-col items-center py-2">
             <i className="fas fa-book text-sm mb-1"></i>
             <span className="text-xs">Projects</span>
           </a>
@@ -225,7 +225,7 @@ function MobileNavigation() {
           asChild
           data-testid="nav-upload-mobile"
         >
-          <a href="/" className="flex flex-col items-center py-2">
+          <a href="/upload" className="flex flex-col items-center py-2">
             <i className="fas fa-plus text-sm mb-1"></i>
             <span className="text-xs">Upload</span>
           </a>
@@ -280,7 +280,7 @@ function Router() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <MobileNavigation />
           <Switch>
-            <Route path="/" component={UploadPage} />
+            <Route path="/" component={BookProjectsPage} />
             <Route path="/upload" component={UploadPage} />
             <Route path="/status" component={StatusPage} />
             <Route path="/book-projects" component={BookProjectsPage} />
