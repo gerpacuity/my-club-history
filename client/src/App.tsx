@@ -124,31 +124,65 @@ function AppHeader() {
     <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <i className="fas fa-book-open text-white text-lg"></i>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">Hero Books</h1>
-              <p className="text-xs text-gray-500">Community History Platform</p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2 text-sm">
-              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                <span className="text-white font-medium">
-                  {user?.name?.charAt(0) || user?.email?.charAt(0) || 'U'}
-                </span>
+          <div className="flex items-center space-x-8">
+            {/* Logo */}
+            <div className="flex items-center space-x-3">
+              <div className="w-9 h-9 bg-indigo-600 rounded-lg flex items-center justify-center">
+                <i className="fas fa-book-open text-white text-base"></i>
               </div>
-              <span className="hidden sm:inline font-medium">{user?.name || user?.email}</span>
+              <div>
+                <h1 className="text-lg font-bold text-gray-900">Hero Books</h1>
+                <p className="text-xs text-gray-500 -mt-0.5">Community History</p>
+              </div>
+            </div>
+            
+            {/* Navigation */}
+            <nav className="hidden md:flex items-center space-x-1">
+              <Button 
+                variant="ghost" 
+                size="sm"
+                className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2"
+                asChild
+                data-testid="nav-upload"
+              >
+                <a href="/" className="flex items-center">
+                  <i className="fas fa-plus text-xs mr-2"></i>
+                  Upload
+                </a>
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2"
+                asChild
+                data-testid="nav-status"
+              >
+                <a href="/status" className="flex items-center">
+                  <i className="fas fa-list text-xs mr-2"></i>
+                  Status
+                </a>
+              </Button>
+            </nav>
+          </div>
+          
+          {/* User Menu */}
+          <div className="flex items-center space-x-3">
+            <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
+              <span className="font-medium">{user?.name || user?.email}</span>
+            </div>
+            <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
+              <span className="text-indigo-700 font-semibold text-sm">
+                {user?.name?.charAt(0) || user?.email?.charAt(0) || 'U'}
+              </span>
             </div>
             <Button 
               variant="ghost" 
               size="sm" 
               onClick={signOut}
+              className="text-gray-400 hover:text-gray-600 p-2"
               data-testid="button-sign-out"
             >
-              <i className="fas fa-sign-out-alt"></i>
+              <i className="fas fa-sign-out-alt text-sm"></i>
             </Button>
           </div>
         </div>
@@ -157,33 +191,32 @@ function AppHeader() {
   );
 }
 
-function MainNavigation() {
+function MobileNavigation() {
   return (
-    <nav className="mb-8">
-      <div className="flex space-x-1 bg-white p-1 rounded-lg shadow-sm">
+    <nav className="md:hidden mb-6">
+      <div className="flex space-x-1 bg-white p-1 rounded-lg shadow-sm border">
         <Button 
-          variant="default" 
-          className="flex-1 justify-center"
+          variant="ghost" 
+          className="flex-1 justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
           asChild
-          data-testid="nav-upload"
+          data-testid="nav-upload-mobile"
         >
-          <a href="/">
-            <i className="fas fa-upload mr-2"></i>
+          <a href="/" className="flex items-center">
+            <i className="fas fa-plus text-sm mr-2"></i>
             Upload
           </a>
         </Button>
         <Button 
           variant="ghost" 
-          className="flex-1 justify-center hover:bg-gray-50"
+          className="flex-1 justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50"
           asChild
-          data-testid="nav-status"
+          data-testid="nav-status-mobile"
         >
-          <a href="/status">
-            <i className="fas fa-list mr-2"></i>
+          <a href="/status" className="flex items-center">
+            <i className="fas fa-list text-sm mr-2"></i>
             Status
           </a>
         </Button>
-
       </div>
     </nav>
   );
@@ -221,7 +254,7 @@ function Router() {
       <div className="min-h-screen bg-background">
         <AppHeader />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <MainNavigation />
+          <MobileNavigation />
           <Switch>
             <Route path="/" component={UploadPage} />
             <Route path="/upload" component={UploadPage} />
