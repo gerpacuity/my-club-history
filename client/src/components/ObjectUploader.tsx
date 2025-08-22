@@ -27,8 +27,8 @@ interface ObjectUploaderProps {
  * file management.
  */
 export function ObjectUploader({
-  maxNumberOfFiles = 1,
-  maxFileSize = 10485760, // 10MB default
+  maxNumberOfFiles = 10, // Allow up to 10 files by default
+  maxFileSize = 104857600, // 100MB default
   onGetUploadParameters,
   onComplete,
   buttonClassName,

@@ -6,6 +6,8 @@ import { useSubmissions } from '@/hooks/use-submissions';
 import { useModerateSubmission } from '@/hooks/use-moderation';
 import { AdminGuard } from '@/components/AdminGuard';
 import { formatDistanceToNow } from 'date-fns';
+import { useLocation } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 import { 
   AlertTriangle, List, Inbox, Plus, ChevronDown, ChevronUp, 
   Clock, CheckCircle, FileAudio, Search, Filter, 
@@ -19,6 +21,16 @@ import { ModerationActions } from '@/components/ModerationActions';
 import { AttributionDisplay } from '@/components/AttributionDisplay';
 
 function StatusPageContent() {
+  const [location] = useLocation();
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const projectFilter = urlParams.get('project');
+  
+  // Fetch project details if filtering by project
+  const { data: projectData } = useQuery({
+    queryKey: ['/api/book-projects', projectFilter],
+    enabled: !!projectFilter
+  });
+  
   const { data, isLoading, error } = useSubmissions();
   const [expandedTranscripts, setExpandedTranscripts] = useState<Set<string>>(new Set());
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -67,7 +79,8 @@ function StatusPageContent() {
     const matchesSearch = searchQuery === '' || 
       submission.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       submission.contributor_name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesFilter && matchesSearch;
+    const matchesProject = !projectFilter || submission.book_project_id === projectFilter;
+    return matchesFilter && matchesSearch && matchesProject;
   });
 
   const toggleTranscript = (submissionId: string) => {
@@ -170,17 +183,33 @@ ${submission.transcript}`;
                 Your Progress
               </div>
               <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-                Story Submissions
+                {projectFilter && projectData?.project ? (
+                  <>Story Submissions - {projectData.project.title}</>
+                ) : (
+                  'Story Submissions'
+                )}
               </h1>
               <p className="text-lg text-gray-600">
-                Track your community history contributions and view transcribed interviews
+                {projectFilter && projectData?.project ? (
+                  <>Viewing submissions for the "{projectData.project.title}" project</>
+                ) : (
+                  'Track your community history contributions and view transcribed interviews'
+                )}
               </p>
             </div>
-            <div className="mt-4 md:mt-0">
+            <div className="mt-4 md:mt-0 flex gap-3">
+              {projectFilter && (
+                <Button variant="outline" asChild>
+                  <a href="/status">
+                    <List className="mr-2 h-4 w-4" />
+                    View All Stories
+                  </a>
+                </Button>
+              )}
               <Button asChild className="bg-indigo-600 hover:bg-indigo-700">
-                <a href="/upload">
+                <a href={projectFilter ? `/upload?project=${projectFilter}` : "/upload"}>
                   <Plus className="mr-2 h-4 w-4" />
-                  Add New Story
+                  {projectFilter ? 'Add to Project' : 'Add New Story'}
                 </a>
               </Button>
             </div>
@@ -320,7 +349,7 @@ ${submission.transcript}`;
                             )}
                             <div className="flex items-center">
                               <Calendar className="h-4 w-4 mr-1" />
-                              {formatDistanceToNow(new Date(submission.created_at), { addSuffix: true })}
+                              {submission.created_at ? formatDistanceToNow(new Date(submission.created_at), { addSuffix: true }) : 'Unknown'}
                             </div>
                           </div>
                         </div>
@@ -350,7 +379,7 @@ ${submission.transcript}`;
                       
                       <div className="flex items-center space-x-3">
                         {submission.status === 'transcribing' && (
-                          <StatusProgress submissionId={submission.id} className="w-32" />
+                          <StatusBadge status={submission.status} />
                         )}
                         
                         {submission.status === 'transcribed' && submission.transcript && (
@@ -405,7 +434,7 @@ ${submission.transcript}`;
                         <div>
                           <h4 className="text-lg font-semibold text-gray-900 mb-1">Full Transcript</h4>
                           <p className="text-sm text-gray-600">
-                            Transcribed {formatDistanceToNow(new Date(submission.created_at), { addSuffix: true })}
+                            Transcribed {submission.created_at ? formatDistanceToNow(new Date(submission.created_at), { addSuffix: true }) : 'Unknown'}
                           </p>
                         </div>
                         <div className="flex items-center space-x-3">
