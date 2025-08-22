@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import UploadPage from "@/pages/upload";
 import StatusPage from "@/pages/status";
 import BookProjectsPage from "@/pages/book-projects";
+import BookProjectDetail from "@/pages/book-project-detail";
 import NotFound from "@/pages/not-found";
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -283,6 +284,7 @@ function Router() {
             <Route path="/upload" component={UploadPage} />
             <Route path="/status" component={StatusPage} />
             <Route path="/book-projects" component={BookProjectsPage} />
+            <Route path="/book-projects/:id" component={BookProjectDetail} />
             <Route component={NotFound} />
           </Switch>
         </div>
