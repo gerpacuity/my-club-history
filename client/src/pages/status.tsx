@@ -43,8 +43,20 @@ export default function StatusPage() {
       if (!response.ok) throw new Error(`Failed to delete submission: ${response.status}`);
       return { success: true };
     },
-    onSuccess: () => {
+    onSuccess: (data, submissionId) => {
+      // Force refresh the query cache
       queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
+      queryClient.refetchQueries({ queryKey: ['/api/submissions'] });
+      
+      // Also update the cache optimistically
+      queryClient.setQueryData(['/api/submissions'], (oldData: any) => {
+        if (!oldData?.submissions) return oldData;
+        return {
+          ...oldData,
+          submissions: oldData.submissions.filter((sub: any) => sub.id !== submissionId)
+        };
+      });
+
       toast({
         title: "Submission Deleted",
         description: "The submission has been permanently removed.",
