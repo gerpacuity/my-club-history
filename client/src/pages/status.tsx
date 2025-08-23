@@ -113,10 +113,17 @@ export default function StatusPage() {
   };
 
   const getFileUrl = (submission: Submission) => {
-    if (submission.audio_file_path) {
-      return submission.audio_file_path;
+    // audio_file_path is used for all file types (misleading name)
+    return submission.audio_file_path || null;
+  };
+
+  const getViewButtonText = (fileType: string) => {
+    switch (fileType) {
+      case 'audio': return 'Listen';
+      case 'photo': return 'View Image';
+      case 'document': return 'View Doc';
+      default: return 'View';
     }
-    return null;
   };
 
   const truncateText = (text: string, maxLength: number = 100) => {
@@ -281,12 +288,69 @@ export default function StatusPage() {
                             <Button 
                               variant="outline" 
                               size="sm"
-                              asChild
+                              onClick={() => {
+                                const fileUrl = getFileUrl(submission)!;
+                                if (submission.file_type === 'photo') {
+                                  // For images, open in a new window with proper image display
+                                  const newWindow = window.open('', '_blank');
+                                  if (newWindow) {
+                                    newWindow.document.write(`
+                                      <html>
+                                        <head>
+                                          <title>${submission.title}</title>
+                                          <style>
+                                            body { 
+                                              margin: 0; 
+                                              padding: 20px; 
+                                              font-family: system-ui, sans-serif; 
+                                              background: #000; 
+                                              display: flex; 
+                                              flex-direction: column;
+                                              align-items: center;
+                                              min-height: 100vh;
+                                            }
+                                            .header { 
+                                              color: white; 
+                                              text-align: center; 
+                                              margin-bottom: 20px; 
+                                            }
+                                            img { 
+                                              max-width: 90vw; 
+                                              max-height: 80vh; 
+                                              object-fit: contain; 
+                                              border-radius: 8px;
+                                              box-shadow: 0 4px 20px rgba(255,255,255,0.1);
+                                            }
+                                            .meta { 
+                                              color: #ccc; 
+                                              margin-top: 15px; 
+                                              text-align: center; 
+                                            }
+                                          </style>
+                                        </head>
+                                        <body>
+                                          <div class="header">
+                                            <h2>${submission.title}</h2>
+                                            <p>Contributor: ${submission.contributor_name}</p>
+                                          </div>
+                                          <img src="${fileUrl}" alt="${submission.title}" onload="console.log('Image loaded successfully')" onerror="document.body.innerHTML='<div style=\\'color:white;text-align:center;\\'><h2>Error loading image</h2><p>Unable to display: ${fileUrl}</p></div>'">
+                                          <div class="meta">
+                                            ${submission.location ? `<p>Location: ${submission.location}</p>` : ''}
+                                            <p><a href="${fileUrl}" style="color: #60a5fa;" target="_blank">Open original file</a></p>
+                                          </div>
+                                        </body>
+                                      </html>
+                                    `);
+                                    newWindow.document.close();
+                                  }
+                                } else {
+                                  // For audio and documents, open directly
+                                  window.open(fileUrl, '_blank', 'noopener,noreferrer');
+                                }
+                              }}
                             >
-                              <a href={getFileUrl(submission)!} target="_blank" rel="noopener noreferrer">
-                                {submission.file_type === 'audio' ? 'Listen' : 'View'}
-                                <ExternalLink className="ml-1 h-3 w-3" />
-                              </a>
+                              {getViewButtonText(submission.file_type)}
+                              <ExternalLink className="ml-1 h-3 w-3" />
                             </Button>
                           )}
                           
