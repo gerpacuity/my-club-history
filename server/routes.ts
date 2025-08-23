@@ -182,6 +182,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete a submission
+  app.delete("/api/submissions/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      // Check if submission exists
+      const [existingSubmission] = await db.select()
+        .from(submissions)
+        .where(eq(submissions.id, id));
+
+      if (!existingSubmission) {
+        return res.status(404).json({ error: 'Submission not found' });
+      }
+
+      // Delete the submission
+      await db.delete(submissions).where(eq(submissions.id, id));
+
+      // Note: We're not deleting the actual file from object storage 
+      // to avoid accidental data loss. Files can be cleaned up separately if needed.
+
+      res.json({ message: 'Submission deleted successfully' });
+    } catch (error) {
+      console.error("Submission deletion error:", error);
+      res.status(500).json({ error: "Failed to delete submission" });
+    }
+  });
+
   // Moderate submission (approve/reject/flag)
   app.post("/api/submissions/:id/moderate", async (req, res) => {
     try {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -15,9 +15,11 @@ import {
   Eye,
   Download,
   ExternalLink,
-  Upload
+  Upload,
+  Trash2
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 import type { Submission } from '@shared/schema';
 
 export default function StatusPage() {
@@ -28,6 +30,35 @@ export default function StatusPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Delete submission mutation
+  const deleteSubmission = useMutation({
+    mutationFn: async (submissionId: string) => {
+      const response = await fetch(`/api/submissions/${submissionId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete submission');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
+      toast({
+        title: "Submission Deleted",
+        description: "The submission has been permanently removed.",
+        variant: "default"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete the submission. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
 
   // Fetch submissions
   const { data, isLoading, error } = useQuery({
@@ -437,6 +468,21 @@ ${submission.transcript}`;
                               Download
                             </Button>
                           )}
+                          
+                          {/* Delete Submission */}
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => {
+                              if (window.confirm(`Are you sure you want to delete "${submission.title || submission.original_filename || 'this submission'}"? This action cannot be undone.`)) {
+                                deleteSubmission.mutate(submission.id);
+                              }
+                            }}
+                            disabled={deleteSubmission.isPending}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
                         </div>
                       </td>
                     </tr>
