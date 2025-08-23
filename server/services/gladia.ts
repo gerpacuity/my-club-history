@@ -137,12 +137,20 @@ export class GladiaService {
     const jobId = await this.startTranscription(audioUrl);
     console.log(`Transcription job started: ${jobId}`);
 
-    // Step 3: Poll for completion
+    // Step 3: Poll for completion with dynamic timeout based on file size
     let attempts = 0;
-    const maxAttempts = 30; // Reduce to 2.5 minutes max with 5-second intervals
+    const fileSizeMB = audioBuffer.length / (1024 * 1024);
+    
+    // Dynamic timeout: minimum 5 minutes, +1 minute per 10MB of audio
+    const baseTimeoutMinutes = 5;
+    const additionalTimeoutMinutes = Math.ceil(fileSizeMB / 10);
+    const totalTimeoutMinutes = baseTimeoutMinutes + additionalTimeoutMinutes;
+    const maxAttempts = Math.ceil((totalTimeoutMinutes * 60) / 10); // 10-second intervals
+    
+    console.log(`File size: ${fileSizeMB.toFixed(1)}MB, timeout: ${totalTimeoutMinutes} minutes (${maxAttempts} attempts)`);
     
     while (attempts < maxAttempts) {
-      await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
+      await new Promise(resolve => setTimeout(resolve, 10000)); // Wait 10 seconds between checks
       
       const result = await this.getTranscriptionResult(jobId);
       console.log(`Transcription status: ${result.status} (attempt ${attempts + 1}/${maxAttempts})`);
@@ -152,7 +160,7 @@ export class GladiaService {
           throw new Error('Transcription completed but no transcript returned');
         }
         
-        console.log(`Transcription completed successfully`);
+        console.log(`Transcription completed successfully for ${filename}`);
         return result.result.transcription.full_transcript;
       }
 
@@ -163,7 +171,7 @@ export class GladiaService {
       attempts++;
     }
 
-    throw new Error(`Transcription timeout - job ${jobId} did not complete within ${(maxAttempts * 5) / 60} minutes`);
+    throw new Error(`Transcription timeout - job ${jobId} did not complete within ${totalTimeoutMinutes} minutes. Large files may need more time to process.`);
   }
 }
 
