@@ -39,25 +39,18 @@ export default function StatusPage() {
     mutationFn: async (submissionId: string) => {
       const response = await fetch(`/api/submissions/${submissionId}`, {
         method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
       });
       if (!response.ok) throw new Error(`Failed to delete submission: ${response.status}`);
-      
-      // Only try to parse JSON if there's content
-      const text = await response.text();
-      return text ? JSON.parse(text) : { message: 'Deleted successfully' };
+      return { success: true };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
       toast({
         title: "Submission Deleted",
         description: "The submission has been permanently removed.",
-        variant: "default"
       });
     },
-    onError: () => {
+    onError: (error) => {
       toast({
         title: "Delete Failed", 
         description: "Failed to delete the submission. Please try again.",
