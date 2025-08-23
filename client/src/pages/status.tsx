@@ -44,11 +44,7 @@ export default function StatusPage() {
       return { success: true };
     },
     onSuccess: (data, submissionId) => {
-      // Force refresh the query cache
-      queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
-      queryClient.refetchQueries({ queryKey: ['/api/submissions'] });
-      
-      // Also update the cache optimistically
+      // Remove from cache immediately
       queryClient.setQueryData(['/api/submissions'], (oldData: any) => {
         if (!oldData?.submissions) return oldData;
         return {
@@ -56,6 +52,9 @@ export default function StatusPage() {
           submissions: oldData.submissions.filter((sub: any) => sub.id !== submissionId)
         };
       });
+
+      // Force a fresh fetch from server
+      queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
 
       toast({
         title: "Submission Deleted",
