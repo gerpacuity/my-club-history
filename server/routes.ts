@@ -487,11 +487,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Generate new draft using Anthropic
   app.post("/api/drafts/generate", async (req, res) => {
     try {
-      const { transcriptIds, prompt, projectId } = req.body;
-      console.log('Draft generation request:', { transcriptIds, prompt: prompt?.substring(0, 100), projectId });
+      const { transcriptIds, prompt, projectId, title } = req.body;
+      console.log('Draft generation request:', { transcriptIds, prompt: prompt?.substring(0, 100), projectId, title });
 
       if (!transcriptIds || !Array.isArray(transcriptIds) || transcriptIds.length === 0) {
         return res.status(400).json({ error: "No transcript IDs provided" });
+      }
+
+      if (!projectId) {
+        return res.status(400).json({ error: "Project ID is required" });
       }
 
       // Check if Anthropic API key is available
@@ -513,9 +517,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "No transcripts found" });
       }
 
-      // Generate title from selected transcripts
-      const contributorNames = selectedTranscripts.map(t => t.contributor_name).join(', ');
-      const title = `Chapter: ${contributorNames}`;
+      // Use provided title or generate from contributor names
+      const finalTitle = title || `Chapter: ${selectedTranscripts.map(t => t.contributor_name).join(', ')}`;
 
       console.log('Starting AI generation with Anthropic...');
       
@@ -526,8 +529,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Save the draft to database
       const [newDraft] = await db.insert(chapters).values({
-        book_project_id: projectId || null,
-        title: title,
+        book_project_id: projectId,
+        title: finalTitle,
         content: generatedContent,
         status: 'draft',
         source_interviews: JSON.stringify(transcriptIds),

@@ -51,7 +51,7 @@ export const submissions = sqliteTable("submissions", {
 // New table for chapters (separate from interviews)
 export const chapters = sqliteTable("chapters", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  book_project_id: text("book_project_id").references(() => bookProjects.id),
+  book_project_id: text("book_project_id").references(() => bookProjects.id).notNull(),
   title: text("title").notNull(),
   content: text("content"), // GPT-5 synthesized chapter content
   status: text("status").notNull().default('draft'), // draft -> review -> approved

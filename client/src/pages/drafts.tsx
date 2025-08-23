@@ -29,6 +29,8 @@ export default function DraftsPage() {
   
   const [selectedTranscripts, setSelectedTranscripts] = useState<string[]>([]);
   const [draftPrompt, setDraftPrompt] = useState('Create a compelling chapter for a community history book using these interview transcripts. Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.');
+  const [customTitle, setCustomTitle] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [editingDraft, setEditingDraft] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
 
@@ -58,7 +60,7 @@ export default function DraftsPage() {
 
   // Generate draft mutation
   const generateDraft = useMutation({
-    mutationFn: async (data: { transcriptIds: string[], prompt: string, projectId?: string }) => {
+    mutationFn: async (data: { transcriptIds: string[], prompt: string, projectId: string, title: string }) => {
       const response = await fetch('/api/drafts/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -76,7 +78,8 @@ export default function DraftsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/drafts'] });
       setSelectedTranscripts([]);
-      setDraftPrompt('');
+      setCustomTitle('');
+      setDraftPrompt('Create a compelling chapter for a community history book using these interview transcripts. Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.');
       toast({
         title: "Draft Generated",
         description: "Your AI-generated draft has been created successfully.",
@@ -172,10 +175,27 @@ export default function DraftsPage() {
       return;
     }
 
+    if (!projectFilter) {
+      toast({
+        title: "No Project Selected",
+        description: "Please select a book project to create a draft.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Generate title from custom input or contributor names
+    const finalTitle = customTitle.trim() || 
+      `Chapter: ${availableTranscripts
+        .filter(t => selectedTranscripts.includes(t.id))
+        .map(t => t.contributor_name)
+        .join(', ')}`;
+
     generateDraft.mutate({
       transcriptIds: selectedTranscripts,
       prompt: draftPrompt,
-      projectId: projectFilter || undefined
+      projectId: projectFilter,
+      title: finalTitle
     });
   };
 
@@ -277,6 +297,18 @@ export default function DraftsPage() {
               <CardContent className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Chapter Title (Optional)
+                  </label>
+                  <Input
+                    value={customTitle}
+                    onChange={(e) => setCustomTitle(e.target.value)}
+                    placeholder="Enter custom chapter title or leave empty for auto-generated title"
+                    className="mb-4"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     AI Instructions
                   </label>
                   <Textarea
@@ -338,12 +370,20 @@ export default function DraftsPage() {
                 ) : !draftsData?.drafts || draftsData.drafts.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     <FileText className="mx-auto h-12 w-12 mb-4 opacity-50" />
-                    <p>No drafts generated yet</p>
-                    <p className="text-sm mt-1">Select transcripts and generate your first AI draft</p>
+                    <p>{searchQuery ? 'No drafts match your search' : 'No drafts generated yet'}</p>
+                    <p className="text-sm mt-1">
+                      {searchQuery ? 'Try adjusting your search terms' : 'Select transcripts and generate your first AI draft'}
+                    </p>
                   </div>
                 ) : (
                   <div className="space-y-4 max-h-96 overflow-y-auto">
-                    {draftsData.drafts.map((draft) => (
+                    {draftsData.drafts.filter(draft => {
+                      const matchesProject = !projectFilter || draft.book_project_id === projectFilter;
+                      const matchesSearch = !searchQuery || 
+                        draft.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        draft.content?.toLowerCase().includes(searchQuery.toLowerCase());
+                      return matchesProject && matchesSearch;
+                    }).map((draft) => (
                       <div
                         key={draft.id}
                         className="border border-gray-200 rounded-lg p-4 space-y-3"
