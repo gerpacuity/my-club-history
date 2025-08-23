@@ -202,7 +202,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Note: We're not deleting the actual file from object storage 
       // to avoid accidental data loss. Files can be cleaned up separately if needed.
 
-      res.json({ message: 'Submission deleted successfully' });
+      res.status(200).json({ message: 'Submission deleted successfully' });
     } catch (error) {
       console.error("Submission deletion error:", error);
       res.status(500).json({ error: "Failed to delete submission" });
