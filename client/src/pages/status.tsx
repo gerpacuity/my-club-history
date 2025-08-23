@@ -37,13 +37,18 @@ export default function StatusPage() {
   // Delete submission mutation
   const deleteSubmission = useMutation({
     mutationFn: async (submissionId: string) => {
+      console.log('Deleting submission:', submissionId);
       const response = await fetch(`/api/submissions/${submissionId}`, {
         method: 'DELETE',
       });
-      if (!response.ok) throw new Error('Failed to delete submission');
-      return response.json();
+      console.log('Delete response status:', response.status);
+      if (!response.ok) throw new Error(`Failed to delete submission: ${response.status}`);
+      const result = await response.json();
+      console.log('Delete result:', result);
+      return result;
     },
-    onSuccess: () => {
+    onSuccess: (data, submissionId) => {
+      console.log('Delete success, invalidating queries...');
       queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
       toast({
         title: "Submission Deleted",
@@ -51,7 +56,8 @@ export default function StatusPage() {
         variant: "default"
       });
     },
-    onError: () => {
+    onError: (error, submissionId) => {
+      console.error('Delete error:', error);
       toast({
         title: "Delete Failed",
         description: "Failed to delete the submission. Please try again.",
