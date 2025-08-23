@@ -1,0 +1,420 @@
+import { useState, useEffect } from 'react';
+import { useLocation } from 'wouter';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { 
+  FileText, 
+  CheckSquare, 
+  Square, 
+  Wand2,
+  Eye,
+  Edit3,
+  Save,
+  X,
+  Plus,
+  Trash2
+} from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import type { Submission, Chapter } from '@shared/schema';
+
+export default function DraftsPage() {
+  const [location] = useLocation();
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const projectFilter = urlParams.get('project');
+  
+  const [selectedTranscripts, setSelectedTranscripts] = useState<string[]>([]);
+  const [draftPrompt, setDraftPrompt] = useState('Create a compelling chapter for a community history book using these interview transcripts. Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.');
+  const [editingDraft, setEditingDraft] = useState<string | null>(null);
+  const [editContent, setEditContent] = useState('');
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch transcribed submissions for selection
+  const { data: submissionsData } = useQuery({
+    queryKey: ['/api/submissions'],
+    queryFn: async () => {
+      const response = await fetch('/api/submissions');
+      if (!response.ok) throw new Error('Failed to fetch submissions');
+      return response.json() as Promise<{ submissions: Submission[] }>;
+    },
+  });
+
+  // Fetch existing drafts
+  const { data: draftsData, isLoading: draftsLoading } = useQuery({
+    queryKey: ['/api/drafts', projectFilter],
+    queryFn: async () => {
+      const url = projectFilter ? `/api/drafts?project=${projectFilter}` : '/api/drafts';
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Failed to fetch drafts');
+      return response.json() as Promise<{ drafts: Chapter[] }>;
+    },
+  });
+
+  // Generate draft mutation
+  const generateDraft = useMutation({
+    mutationFn: async (data: { transcriptIds: string[], prompt: string, projectId?: string }) => {
+      const response = await fetch('/api/drafts/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to generate draft');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/drafts'] });
+      setSelectedTranscripts([]);
+      toast({
+        title: "Draft Generated",
+        description: "Your AI-generated draft has been created successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate the draft. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Update draft mutation
+  const updateDraft = useMutation({
+    mutationFn: async (data: { id: string, content: string, title?: string }) => {
+      const response = await fetch(`/api/drafts/${data.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: data.content, title: data.title }),
+      });
+      if (!response.ok) throw new Error('Failed to update draft');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/drafts'] });
+      setEditingDraft(null);
+      setEditContent('');
+      toast({
+        title: "Draft Updated",
+        description: "Your changes have been saved.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Update Failed",
+        description: "Failed to save changes. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Delete draft mutation
+  const deleteDraft = useMutation({
+    mutationFn: async (draftId: string) => {
+      const response = await fetch(`/api/drafts/${draftId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete draft');
+      return { success: true };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/drafts'] });
+      toast({
+        title: "Draft Deleted",
+        description: "The draft has been removed.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete the draft. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Filter transcripts: only transcribed audio files, optionally by project
+  const availableTranscripts = submissionsData?.submissions?.filter(sub => 
+    sub.file_type === 'audio' && 
+    sub.status === 'transcribed' && 
+    sub.transcript &&
+    (!projectFilter || sub.book_project_id === projectFilter)
+  ) || [];
+
+  const handleTranscriptToggle = (transcriptId: string) => {
+    setSelectedTranscripts(prev => 
+      prev.includes(transcriptId) 
+        ? prev.filter(id => id !== transcriptId)
+        : [...prev, transcriptId]
+    );
+  };
+
+  const handleGenerateDraft = () => {
+    if (selectedTranscripts.length === 0) {
+      toast({
+        title: "No Transcripts Selected",
+        description: "Please select at least one transcript to generate a draft.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    generateDraft.mutate({
+      transcriptIds: selectedTranscripts,
+      prompt: draftPrompt,
+      projectId: projectFilter || undefined
+    });
+  };
+
+  const handleEditDraft = (draft: Chapter) => {
+    setEditingDraft(draft.id);
+    setEditContent(draft.content || '');
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingDraft) return;
+    
+    updateDraft.mutate({
+      id: editingDraft,
+      content: editContent
+    });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingDraft(null);
+    setEditContent('');
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="bg-white border-b border-gray-200 px-6 py-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">AI Draft Generation</h1>
+              <p className="text-gray-600 mt-1">Select transcripts and generate AI-assisted chapter drafts</p>
+            </div>
+            {projectFilter && (
+              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                Project Filtered
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 px-6">
+          {/* Left Column: Transcript Selection & Generation */}
+          <div className="space-y-6">
+            {/* Transcript Selection */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <CheckSquare className="mr-2 h-5 w-5" />
+                  Select Transcripts
+                </CardTitle>
+                <p className="text-sm text-gray-600">
+                  Choose transcribed interviews to include in your AI-generated draft
+                </p>
+              </CardHeader>
+              <CardContent>
+                {availableTranscripts.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <FileText className="mx-auto h-12 w-12 mb-4 opacity-50" />
+                    <p>No transcribed interviews available{projectFilter ? ' for this project' : ''}</p>
+                    <p className="text-sm mt-1">Upload and transcribe audio files first</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                    {availableTranscripts.map((transcript) => (
+                      <div
+                        key={transcript.id}
+                        className="flex items-start space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50"
+                      >
+                        <Checkbox
+                          checked={selectedTranscripts.includes(transcript.id)}
+                          onCheckedChange={() => handleTranscriptToggle(transcript.id)}
+                          className="mt-1"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-gray-900">{transcript.title}</p>
+                          <p className="text-sm text-gray-600">{transcript.contributor_name}</p>
+                          {transcript.location && (
+                            <p className="text-xs text-gray-500">{transcript.location}</p>
+                          )}
+                          <p className="text-xs text-gray-400 mt-1">
+                            {transcript.transcript ? `${transcript.transcript.length} chars` : 'No content'}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Generation Controls */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Wand2 className="mr-2 h-5 w-5" />
+                  Generate Draft
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    AI Instructions
+                  </label>
+                  <Textarea
+                    value={draftPrompt}
+                    onChange={(e) => setDraftPrompt(e.target.value)}
+                    placeholder="Provide instructions for how the AI should create the chapter..."
+                    rows={4}
+                    className="resize-none"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-gray-600">
+                    {selectedTranscripts.length} transcript{selectedTranscripts.length !== 1 ? 's' : ''} selected
+                  </p>
+                  <Button
+                    onClick={handleGenerateDraft}
+                    disabled={selectedTranscripts.length === 0 || generateDraft.isPending}
+                    className="bg-indigo-600 hover:bg-indigo-700"
+                  >
+                    {generateDraft.isPending ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 className="mr-2 h-4 w-4" />
+                        Generate Draft
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Right Column: Generated Drafts */}
+          <div>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <FileText className="mr-2 h-5 w-5" />
+                    Generated Drafts
+                  </div>
+                  {draftsData?.drafts && (
+                    <Badge variant="outline">
+                      {draftsData.drafts.length} draft{draftsData.drafts.length !== 1 ? 's' : ''}
+                    </Badge>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {draftsLoading ? (
+                  <div className="text-center py-8">
+                    <div className="w-8 h-8 border-4 border-gray-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading drafts...</p>
+                  </div>
+                ) : !draftsData?.drafts || draftsData.drafts.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <FileText className="mx-auto h-12 w-12 mb-4 opacity-50" />
+                    <p>No drafts generated yet</p>
+                    <p className="text-sm mt-1">Select transcripts and generate your first AI draft</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4 max-h-96 overflow-y-auto">
+                    {draftsData.drafts.map((draft) => (
+                      <div
+                        key={draft.id}
+                        className="border border-gray-200 rounded-lg p-4 space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h3 className="font-medium text-gray-900">{draft.title}</h3>
+                            <p className="text-xs text-gray-500">
+                              Created {draft.created_at ? new Date(draft.created_at).toLocaleDateString() : 'Unknown'}
+                            </p>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditDraft(draft)}
+                              disabled={editingDraft === draft.id}
+                            >
+                              <Edit3 className="h-3 w-3" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                if (window.confirm(`Are you sure you want to delete "${draft.title}"?`)) {
+                                  deleteDraft.mutate(draft.id);
+                                }
+                              }}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                        
+                        {editingDraft === draft.id ? (
+                          <div className="space-y-3">
+                            <Textarea
+                              value={editContent}
+                              onChange={(e) => setEditContent(e.target.value)}
+                              rows={8}
+                              className="font-mono text-sm resize-none"
+                            />
+                            <div className="flex items-center space-x-2">
+                              <Button
+                                size="sm"
+                                onClick={handleSaveEdit}
+                                disabled={updateDraft.isPending}
+                                className="bg-green-600 hover:bg-green-700"
+                              >
+                                <Save className="mr-1 h-3 w-3" />
+                                Save
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={handleCancelEdit}
+                              >
+                                <X className="mr-1 h-3 w-3" />
+                                Cancel
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="prose prose-sm max-w-none">
+                            <div className="bg-gray-50 p-3 rounded text-sm text-gray-700 max-h-40 overflow-y-auto whitespace-pre-wrap">
+                              {draft.content || 'No content available'}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

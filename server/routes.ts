@@ -1,12 +1,13 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
-import { submissions, comments, users, bookProjects } from "@shared/schema";
+import { submissions, comments, users, bookProjects, chapters } from "@shared/schema";
 import { eq, desc, inArray, and, isNull, sql } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
-import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema } from "@shared/schema";
+import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema } from "@shared/schema";
 import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
+import { anthropicService } from "./services/anthropic";
 
 // Start the event processing loop
 startEventLoop();
@@ -454,6 +455,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error resetting test submission:', error);
       res.status(500).json({ error: 'Failed to reset test submission' });
+    }
+  });
+
+  // DRAFTS API ENDPOINTS
+  
+  // Get all drafts (with optional project filter)
+  app.get("/api/drafts", async (req, res) => {
+    try {
+      const { project } = req.query;
+      
+      let query = db.select().from(chapters).orderBy(desc(chapters.created_at));
+      
+      if (project) {
+        query = query.where(eq(chapters.book_project_id, project as string));
+      }
+      
+      const allDrafts = await query;
+      res.json({ drafts: allDrafts });
+    } catch (error) {
+      console.error("Drafts fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch drafts" });
+    }
+  });
+
+  // Generate new draft using Anthropic
+  app.post("/api/drafts/generate", async (req, res) => {
+    try {
+      const { transcriptIds, prompt, projectId } = req.body;
+
+      if (!transcriptIds || !Array.isArray(transcriptIds) || transcriptIds.length === 0) {
+        return res.status(400).json({ error: "No transcript IDs provided" });
+      }
+
+      // Fetch the selected transcripts
+      const selectedTranscripts = await db.select()
+        .from(submissions)
+        .where(inArray(submissions.id, transcriptIds));
+
+      if (selectedTranscripts.length === 0) {
+        return res.status(404).json({ error: "No transcripts found" });
+      }
+
+      // Generate title from selected transcripts
+      const contributorNames = selectedTranscripts.map(t => t.contributor_name).join(', ');
+      const title = `Chapter: ${contributorNames}`;
+
+      // Generate draft content using Anthropic
+      const generatedContent = await anthropicService.generateDraft(selectedTranscripts, prompt);
+
+      // Save the draft to database
+      const [newDraft] = await db.insert(chapters).values({
+        book_project_id: projectId || null,
+        title: title,
+        content: generatedContent,
+        status: 'draft',
+        source_interviews: JSON.stringify(transcriptIds),
+        chapter_order: 0
+      }).returning();
+
+      res.json({ 
+        message: "Draft generated successfully", 
+        draft: newDraft 
+      });
+    } catch (error) {
+      console.error("Draft generation error:", error);
+      res.status(500).json({ 
+        error: "Failed to generate draft",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Update existing draft
+  app.put("/api/drafts/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { content, title } = req.body;
+
+      const updateData: any = {
+        updated_at: new Date()
+      };
+
+      if (content !== undefined) updateData.content = content;
+      if (title !== undefined) updateData.title = title;
+
+      const [updatedDraft] = await db
+        .update(chapters)
+        .set(updateData)
+        .where(eq(chapters.id, id))
+        .returning();
+
+      if (!updatedDraft) {
+        return res.status(404).json({ error: 'Draft not found' });
+      }
+
+      res.json({ 
+        message: "Draft updated successfully", 
+        draft: updatedDraft 
+      });
+    } catch (error) {
+      console.error("Draft update error:", error);
+      res.status(500).json({ error: "Failed to update draft" });
+    }
+  });
+
+  // Delete draft
+  app.delete("/api/drafts/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      // Check if draft exists
+      const [existingDraft] = await db.select()
+        .from(chapters)
+        .where(eq(chapters.id, id));
+
+      if (!existingDraft) {
+        return res.status(404).json({ error: 'Draft not found' });
+      }
+
+      // Delete the draft
+      await db.delete(chapters).where(eq(chapters.id, id));
+
+      res.status(200).json({ message: 'Draft deleted successfully' });
+    } catch (error) {
+      console.error("Draft deletion error:", error);
+      res.status(500).json({ error: "Failed to delete draft" });
     }
   });
 
