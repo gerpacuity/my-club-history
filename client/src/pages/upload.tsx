@@ -11,7 +11,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ObjectUploader } from '@/components/ObjectUploader';
@@ -272,7 +271,6 @@ export default function UploadPage() {
     }
   };
 
-  const stepProgress = Math.round((currentStep / 4) * 100);
   const hasAudioFiles = uploadedFiles.some(f => f.type === 'audio');
 
   return (
@@ -296,40 +294,6 @@ export default function UploadPage() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Progress Steps */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-2">
-              <h2 className="text-lg font-semibold text-gray-900">Upload Progress</h2>
-              <Badge variant={currentStep === 4 ? "default" : "secondary"}>
-                Step {currentStep} of 4
-              </Badge>
-            </div>
-            <div className="text-sm text-gray-500">
-              {stepProgress}% complete
-            </div>
-          </div>
-          <Progress value={stepProgress} className="h-2" />
-          
-          <div className="flex justify-between mt-3 text-sm">
-            <div className={`flex items-center ${currentStep >= 1 ? 'text-indigo-600' : 'text-gray-400'}`}>
-              {currentStep > 1 ? <CheckCircle className="h-4 w-4 mr-1" /> : <div className="w-4 h-4 rounded-full border-2 border-current mr-1" />}
-              Select Project
-            </div>
-            <div className={`flex items-center ${currentStep >= 2 ? 'text-indigo-600' : 'text-gray-400'}`}>
-              {currentStep > 2 ? <CheckCircle className="h-4 w-4 mr-1" /> : <div className="w-4 h-4 rounded-full border-2 border-current mr-1" />}
-              Upload Files
-            </div>
-            <div className={`flex items-center ${currentStep >= 3 ? 'text-indigo-600' : 'text-gray-400'}`}>
-              {currentStep > 3 ? <CheckCircle className="h-4 w-4 mr-1" /> : <div className="w-4 h-4 rounded-full border-2 border-current mr-1" />}
-              Story Details
-            </div>
-            <div className={`flex items-center ${currentStep >= 4 ? 'text-indigo-600' : 'text-gray-400'}`}>
-              <div className="w-4 h-4 rounded-full border-2 border-current mr-1" />
-              Review & Submit
-            </div>
-          </div>
-        </div>
 
         {/* Step 1: Project Selection */}
         {currentStep === 1 && (
