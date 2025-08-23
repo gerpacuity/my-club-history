@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   FileText, 
   CheckSquare, 
@@ -17,7 +18,8 @@ import {
   Save,
   X,
   Plus,
-  Trash2
+  Trash2,
+  FolderOpen
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Submission, Chapter } from '@shared/schema';
@@ -30,6 +32,7 @@ export default function DraftsPage() {
   const [selectedTranscripts, setSelectedTranscripts] = useState<string[]>([]);
   const [draftPrompt, setDraftPrompt] = useState('Create a compelling chapter for a community history book using these interview transcripts. Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.');
   const [customTitle, setCustomTitle] = useState('');
+  const [selectedProject, setSelectedProject] = useState(projectFilter || '');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingDraft, setEditingDraft] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
@@ -56,6 +59,11 @@ export default function DraftsPage() {
       if (!response.ok) throw new Error('Failed to fetch drafts');
       return response.json() as Promise<{ drafts: Chapter[] }>;
     },
+  });
+
+  // Fetch book projects for selection
+  const { data: projectsData } = useQuery({
+    queryKey: ['/api/book-projects'],
   });
 
   // Generate draft mutation
@@ -154,7 +162,7 @@ export default function DraftsPage() {
     sub.file_type === 'audio' && 
     sub.status === 'transcribed' && 
     sub.transcript &&
-    (!projectFilter || sub.book_project_id === projectFilter)
+    (!selectedProject || sub.book_project_id === selectedProject)
   ) || [];
 
   const handleTranscriptToggle = (transcriptId: string) => {
@@ -175,7 +183,7 @@ export default function DraftsPage() {
       return;
     }
 
-    if (!projectFilter) {
+    if (!selectedProject) {
       toast({
         title: "No Project Selected",
         description: "Please select a book project to create a draft.",
@@ -194,7 +202,7 @@ export default function DraftsPage() {
     generateDraft.mutate({
       transcriptIds: selectedTranscripts,
       prompt: draftPrompt,
-      projectId: projectFilter,
+      projectId: selectedProject,
       title: finalTitle
     });
   };
@@ -297,6 +305,25 @@ export default function DraftsPage() {
               <CardContent className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <FolderOpen className="inline mr-1 h-4 w-4" />
+                    Book Project *
+                  </label>
+                  <Select value={selectedProject} onValueChange={setSelectedProject}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a book project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projectsData?.projects?.map(project => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Chapter Title (Optional)
                   </label>
                   <Input
@@ -377,20 +404,43 @@ export default function DraftsPage() {
                   </div>
                 ) : (
                   <div className="space-y-4 max-h-96 overflow-y-auto">
-                    {draftsData.drafts.filter(draft => {
-                      const matchesProject = !projectFilter || draft.book_project_id === projectFilter;
-                      const matchesSearch = !searchQuery || 
-                        draft.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        draft.content?.toLowerCase().includes(searchQuery.toLowerCase());
-                      return matchesProject && matchesSearch;
-                    }).map((draft) => (
+                    {(() => {
+                      const filteredDrafts = draftsData.drafts.filter(draft => {
+                        const matchesProject = !selectedProject || draft.book_project_id === selectedProject;
+                        const matchesSearch = !searchQuery || 
+                          draft.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          draft.content?.toLowerCase().includes(searchQuery.toLowerCase());
+                        return matchesProject && matchesSearch;
+                      });
+
+                      if (filteredDrafts.length === 0) {
+                        return (
+                          <div className="text-center py-8">
+                            <FileText className="mx-auto h-12 w-12 text-gray-400" />
+                            <h3 className="mt-2 text-sm font-medium text-gray-900">No drafts match your search</h3>
+                            <p className="mt-1 text-sm text-gray-500">Try adjusting your search terms</p>
+                          </div>
+                        );
+                      }
+
+                      return filteredDrafts.map((draft) => (
                       <div
                         key={draft.id}
                         className="border border-gray-200 rounded-lg p-4 space-y-3"
                       >
                         <div className="flex items-center justify-between">
-                          <div>
-                            <h3 className="font-medium text-gray-900">{draft.title}</h3>
+                          <div className="flex-1">
+                            <div className="flex items-center space-x-2 mb-1">
+                              <h3 className="font-medium text-gray-900">{draft.title}</h3>
+                              <Badge variant="secondary" className="text-xs">
+                                {draft.status}
+                              </Badge>
+                              {draft.book_project_id && projectsData?.projects?.find(p => p.id === draft.book_project_id) && (
+                                <Badge variant="outline" className="text-xs">
+                                  {projectsData.projects.find(p => p.id === draft.book_project_id)?.title}
+                                </Badge>
+                              )}
+                            </div>
                             <p className="text-xs text-gray-500">
                               Created {draft.created_at ? new Date(draft.created_at).toLocaleDateString() : 'Unknown'}
                             </p>
@@ -454,8 +504,9 @@ export default function DraftsPage() {
                             </div>
                           </div>
                         )}
-                      </div>
-                    ))}
+                        </div>
+                      ));
+                    })()}
                   </div>
                 )}
               </CardContent>
