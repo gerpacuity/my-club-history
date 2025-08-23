@@ -13,6 +13,11 @@ export class AnthropicService {
       throw new Error('No transcripts provided for draft generation');
     }
 
+    // Check if API key is available
+    if (!process.env.ANTHROPIC_API_KEY) {
+      throw new Error('Anthropic API key not configured');
+    }
+
     const defaultPrompt = `Create a compelling chapter for a community history book using these interview transcripts. Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.`;
 
     const prompt = customPrompt || defaultPrompt;

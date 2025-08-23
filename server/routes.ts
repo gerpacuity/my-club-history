@@ -465,13 +465,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { project } = req.query;
       
-      let query = db.select().from(chapters).orderBy(desc(chapters.created_at));
-      
+      let allDrafts;
       if (project) {
-        query = query.where(eq(chapters.book_project_id, project as string));
+        allDrafts = await db.select()
+          .from(chapters)
+          .where(eq(chapters.book_project_id, project as string))
+          .orderBy(desc(chapters.created_at));
+      } else {
+        allDrafts = await db.select()
+          .from(chapters)
+          .orderBy(desc(chapters.created_at));
       }
       
-      const allDrafts = await query;
       res.json({ drafts: allDrafts });
     } catch (error) {
       console.error("Drafts fetch error:", error);
@@ -483,15 +488,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/drafts/generate", async (req, res) => {
     try {
       const { transcriptIds, prompt, projectId } = req.body;
+      console.log('Draft generation request:', { transcriptIds, prompt: prompt?.substring(0, 100), projectId });
 
       if (!transcriptIds || !Array.isArray(transcriptIds) || transcriptIds.length === 0) {
         return res.status(400).json({ error: "No transcript IDs provided" });
+      }
+
+      // Check if Anthropic API key is available
+      if (!process.env.ANTHROPIC_API_KEY) {
+        return res.status(500).json({ 
+          error: "AI service not configured",
+          details: "Anthropic API key is missing - please set ANTHROPIC_API_KEY environment variable"
+        });
       }
 
       // Fetch the selected transcripts
       const selectedTranscripts = await db.select()
         .from(submissions)
         .where(inArray(submissions.id, transcriptIds));
+
+      console.log(`Found ${selectedTranscripts.length} transcripts for generation`);
 
       if (selectedTranscripts.length === 0) {
         return res.status(404).json({ error: "No transcripts found" });
@@ -501,8 +517,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const contributorNames = selectedTranscripts.map(t => t.contributor_name).join(', ');
       const title = `Chapter: ${contributorNames}`;
 
+      console.log('Starting AI generation with Anthropic...');
+      
       // Generate draft content using Anthropic
       const generatedContent = await anthropicService.generateDraft(selectedTranscripts, prompt);
+
+      console.log('AI generation completed successfully');
 
       // Save the draft to database
       const [newDraft] = await db.insert(chapters).values({
@@ -513,6 +533,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         source_interviews: JSON.stringify(transcriptIds),
         chapter_order: 0
       }).returning();
+
+      console.log('Draft saved to database:', newDraft.id);
 
       res.json({ 
         message: "Draft generated successfully", 

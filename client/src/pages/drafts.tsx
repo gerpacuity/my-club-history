@@ -64,21 +64,29 @@ export default function DraftsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error('Failed to generate draft');
-      return response.json();
+      
+      const result = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(result.details || result.error || 'Failed to generate draft');
+      }
+      
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/drafts'] });
       setSelectedTranscripts([]);
+      setDraftPrompt('');
       toast({
         title: "Draft Generated",
         description: "Your AI-generated draft has been created successfully.",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
+      console.error('Draft generation error:', error);
       toast({
         title: "Generation Failed",
-        description: "Failed to generate the draft. Please try again.",
+        description: error.message || "Failed to generate the draft. Please try again.",
         variant: "destructive"
       });
     }
