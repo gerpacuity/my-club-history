@@ -41,6 +41,7 @@ export const submissions = sqliteTable("submissions", {
   moderated_by: text("moderated_by").references(() => users.id),
   moderated_at: integer("moderated_at", { mode: "timestamp" }),
   audio_file_path: text("audio_file_path"), // Object storage path
+  original_filename: text("original_filename"), // Original filename when uploaded
   file_type: text("file_type", { enum: ['audio', 'photo', 'document'] }), // Frontend-detected file type
   transcript: text("transcript"), // Final transcript ready for use (renamed from transcription)
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),

@@ -225,6 +225,7 @@ export default function UploadPage() {
           ...data,
           audioFileURL: file.url,
           audio_file_path: file.url,
+          originalFilename: file.name, // Include original filename
           file_type: file.type, // Pass detected file type to backend
           userEmail: 'user@herobooks.local',
           book_project_id: selectedProject

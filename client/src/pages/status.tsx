@@ -113,19 +113,8 @@ export default function StatusPage() {
   };
 
   const getFileName = (submission: Submission) => {
-    // Extract file name from the audio_file_path or use the submission title
-    if (submission.audio_file_path) {
-      const path = submission.audio_file_path;
-      // Extract filename from path like "/objects/uploads/uuid" or full URL
-      const parts = path.split('/');
-      const lastPart = parts[parts.length - 1];
-      // If it's just a UUID, use the title or a friendly name
-      if (lastPart && lastPart.length > 30 && !lastPart.includes('.')) {
-        return submission.title || 'Untitled File';
-      }
-      return lastPart || submission.title || 'Unknown File';
-    }
-    return submission.title || 'Unknown File';
+    // Use original filename if available, otherwise fall back to title
+    return submission.original_filename || submission.title || 'Unknown File';
   };
 
   const getFileUrl = (submission: Submission) => {

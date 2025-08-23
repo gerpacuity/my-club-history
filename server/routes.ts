@@ -133,7 +133,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/submissions", async (req, res) => {
     try {
       const validatedData = insertSubmissionSchema.parse(req.body);
-      const { userEmail, audioFileURL } = req.body;
+      const { userEmail, audioFileURL, originalFilename } = req.body;
       
       if (!validatedData.has_consent) {
         return res.status(400).json({ error: "Consent is required" });
@@ -157,6 +157,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...validatedData,
         user_id: user.id,
         audio_file_path: audioFilePath,
+        original_filename: originalFilename, // Store original filename
         status: 'uploaded'
       }).returning();
 
