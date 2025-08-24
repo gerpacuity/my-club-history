@@ -70,6 +70,22 @@ export default function StatusPage() {
     }
   });
 
+  // Fetch all book projects for lookup
+  const { data: allProjectsData } = useQuery({
+    queryKey: ['/api/book-projects'],
+    queryFn: async () => {
+      const response = await fetch('/api/book-projects');
+      if (!response.ok) throw new Error('Failed to fetch book projects');
+      return response.json() as Promise<{ projects: any[] }>;
+    },
+  });
+
+  // Create project lookup map
+  const projectLookup = allProjectsData?.projects.reduce((acc: any, project: any) => {
+    acc[project.id] = project.title;
+    return acc;
+  }, {}) || {};
+
   // Fetch submissions
   const { data, isLoading, error } = useQuery({
     queryKey: ['/api/submissions'],
@@ -262,7 +278,7 @@ export default function StatusPage() {
               <table className="w-full">
                 <thead className="bg-gray-50 border-b">
                   <tr>
-                    <th className="text-left py-3 px-4 font-medium text-gray-700">Content</th>
+                    <th className="text-left py-3 px-4 font-medium text-gray-700">Project</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-700">File Name</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-700">Type</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-700">Status</th>
@@ -275,18 +291,8 @@ export default function StatusPage() {
                   {filteredSubmissions.map((submission: Submission) => (
                     <tr key={submission.id} className="hover:bg-gray-50">
                       <td className="py-3 px-4">
-                        <div>
-                          <div className="font-medium text-gray-900">{submission.title}</div>
-                          {submission.file_type === 'audio' && submission.transcript && (
-                            <div className="text-sm text-gray-600 mt-1">
-                              {truncateText(submission.transcript)}
-                            </div>
-                          )}
-                          {submission.notes && (
-                            <div className="text-sm text-gray-500 mt-1">
-                              {truncateText(submission.notes)}
-                            </div>
-                          )}
+                        <div className="font-medium text-gray-900">
+                          {projectLookup[submission.book_project_id] || 'Unknown Project'}
                         </div>
                       </td>
                       <td className="py-3 px-4">
