@@ -303,7 +303,7 @@ export default function StatusPage() {
                     <tr key={submission.id} className="hover:bg-gray-50">
                       <td className="py-3 px-4">
                         <div className="font-medium text-gray-900">
-                          {projectLookup[submission.book_project_id] || 'Unknown Project'}
+                          {(submission.book_project_id && projectLookup[submission.book_project_id]) || 'Unknown Project'}
                         </div>
                       </td>
                       <td className="py-3 px-4">
@@ -313,7 +313,7 @@ export default function StatusPage() {
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center">
-                          {getFileIcon(submission.file_type)}
+                          {getFileIcon(submission.file_type || '')}
                           <span className="ml-2 text-sm font-medium capitalize">
                             {submission.file_type || 'Unknown'}
                           </span>
@@ -408,7 +408,7 @@ export default function StatusPage() {
                                 }
                               }}
                             >
-                              {getViewButtonText(submission.file_type)}
+                              {getViewButtonText(submission.file_type || '')}
                               <ExternalLink className="ml-1 h-3 w-3" />
                             </Button>
                           )}

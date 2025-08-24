@@ -320,11 +320,11 @@ export default function UploadPage() {
               </p>
             </CardHeader>
             <CardContent className="space-y-6">
-              {projectsData && projectsData.projects && projectsData.projects.length > 0 ? (
+              {projectsData && typeof projectsData === 'object' && 'projects' in projectsData && projectsData.projects && Array.isArray(projectsData.projects) && projectsData.projects.length > 0 ? (
                 <div className="space-y-3">
                   <Label>Select an existing project:</Label>
                   <div className="grid gap-3">
-                    {projectsData.projects.map((project: any) => (
+                    {(projectsData as any).projects.map((project: any) => (
                       <div
                         key={project.id}
                         className={`p-4 border-2 rounded-lg cursor-pointer transition-colors ${
@@ -392,8 +392,8 @@ export default function UploadPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium text-indigo-900">Uploading to Project:</h3>
-                  <p className="text-indigo-800">{projectData && projectData.project ? projectData.project.title : 'Loading...'}</p>
-                  <p className="text-sm text-indigo-600">{projectData && projectData.project ? projectData.project.description : ''}</p>
+                  <p className="text-indigo-800">{projectData && typeof projectData === 'object' && 'project' in projectData && projectData.project ? (projectData.project as any).title : 'Loading...'}</p>
+                  <p className="text-sm text-indigo-600">{projectData && typeof projectData === 'object' && 'project' in projectData && projectData.project ? (projectData.project as any).description : ''}</p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setCurrentStep(1)}>
                   Change Project
@@ -669,7 +669,7 @@ export default function UploadPage() {
             <CardHeader>
               <CardTitle>Review & Submit</CardTitle>
               <p className="text-muted-foreground">
-                Review your submission before adding it to {projectData && projectData.project ? projectData.project.title : 'the selected project'}
+                Review your submission before adding it to {projectData && typeof projectData === 'object' && 'project' in projectData && projectData.project ? (projectData.project as any).title : 'the selected project'}
               </p>
             </CardHeader>
             <CardContent>
@@ -677,8 +677,8 @@ export default function UploadPage() {
                 {/* Project Info */}
                 <div className="bg-indigo-50 p-4 rounded-lg">
                   <h3 className="font-medium text-indigo-900 mb-2">Project</h3>
-                  <p className="text-indigo-800">{projectData && projectData.project ? projectData.project.title : 'Loading...'}</p>
-                  <p className="text-sm text-indigo-600">{projectData && projectData.project ? projectData.project.description : ''}</p>
+                  <p className="text-indigo-800">{projectData && typeof projectData === 'object' && 'project' in projectData && projectData.project ? (projectData.project as any).title : 'Loading...'}</p>
+                  <p className="text-sm text-indigo-600">{projectData && typeof projectData === 'object' && 'project' in projectData && projectData.project ? (projectData.project as any).description : ''}</p>
                 </div>
 
                 {/* Story Info */}

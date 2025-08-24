@@ -370,11 +370,11 @@ export default function DraftsPage() {
                       <SelectValue placeholder="Select a book project" />
                     </SelectTrigger>
                     <SelectContent>
-                      {projectsData?.projects?.map(project => (
+                      {projectsData && typeof projectsData === 'object' && 'projects' in projectsData && projectsData.projects ? (projectsData.projects as any[]).map((project: any) => (
                         <SelectItem key={project.id} value={project.id}>
                           {project.title}
                         </SelectItem>
-                      ))}
+                      )) : null}
                     </SelectContent>
                   </Select>
                 </div>
@@ -499,9 +499,9 @@ export default function DraftsPage() {
                               <Badge variant="secondary" className="text-xs">
                                 {draft.status}
                               </Badge>
-                              {draft.book_project_id && projectsData?.projects?.find(p => p.id === draft.book_project_id) && (
+                              {draft.book_project_id && projectsData && typeof projectsData === 'object' && 'projects' in projectsData && projectsData.projects && (projectsData.projects as any[]).find((p: any) => p.id === draft.book_project_id) && (
                                 <Badge variant="outline" className="text-xs">
-                                  {projectsData.projects.find(p => p.id === draft.book_project_id)?.title}
+                                  {(projectsData.projects as any[]).find((p: any) => p.id === draft.book_project_id)?.title}
                                 </Badge>
                               )}
                             </div>
@@ -576,8 +576,6 @@ export default function DraftsPage() {
               </CardContent>
             </Card>
           </div>
-        </div>
-        </div>
       </div>
     </div>
   );
