@@ -4,7 +4,7 @@ import { useBookProjects, useCreateBookProject, useDeleteBookProject, type BookP
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, BookOpen, Users, FileText, Trash2, Settings, Upload, FileAudio } from 'lucide-react';
+import { Plus, BookOpen, Users, FileText, Trash2, Settings, Upload, FileAudio, Share2, Copy, QrCode } from 'lucide-react';
 import clubBooksImage from '@assets/club-books.png';
 import {
   Dialog,
@@ -21,6 +21,137 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { insertBookProjectSchema } from '@shared/schema';
 import type { NewBookProject } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
+import QRCode from 'qrcode';
+
+// Share Project Dialog Component
+function ShareProjectDialog({ project }: { project: BookProjectWithStats }) {
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+  const { toast } = useToast();
+  
+  const shareUrl = `${window.location.origin}/contribute/${project.id}`;
+  
+  const generateQRCode = async () => {
+    try {
+      const qrDataUrl = await QRCode.toDataURL(shareUrl, {
+        width: 256,
+        margin: 2,
+        color: {
+          dark: '#4F46E5', // indigo-600
+          light: '#FFFFFF'
+        }
+      });
+      setQrCodeDataUrl(qrDataUrl);
+    } catch (error) {
+      console.error('Failed to generate QR code:', error);
+    }
+  };
+
+  const copyToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast({
+        title: 'Link Copied!',
+        description: 'Share link copied to clipboard',
+      });
+    } catch (error) {
+      toast({
+        title: 'Copy Failed',
+        description: 'Please copy the link manually',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const downloadQRCode = () => {
+    if (qrCodeDataUrl) {
+      const link = document.createElement('a');
+      link.download = `${project.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}-qr-code.png`;
+      link.href = qrCodeDataUrl;
+      link.click();
+    }
+  };
+
+  return (
+    <Dialog onOpenChange={(open) => { if (open) generateQRCode(); }}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm">
+          <Share2 className="h-4 w-4 mr-2" />
+          Share
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center">
+            <Share2 className="h-5 w-5 mr-2" />
+            Share Project: {project.title}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-6">
+          {/* Shareable Link */}
+          <div>
+            <Label className="text-sm font-medium">Shareable Link</Label>
+            <div className="mt-2 flex items-center space-x-2">
+              <Input
+                value={shareUrl}
+                readOnly
+                className="flex-1 text-sm"
+                data-testid="input-share-url"
+              />
+              <Button
+                size="sm"
+                onClick={copyToClipboard}
+                data-testid="button-copy-link"
+              >
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Contributors can visit this link to upload content to your project
+            </p>
+          </div>
+
+          {/* QR Code */}
+          <div className="text-center">
+            <Label className="text-sm font-medium">QR Code</Label>
+            <div className="mt-2 flex flex-col items-center space-y-3">
+              {qrCodeDataUrl ? (
+                <>
+                  <div className="p-4 bg-white rounded-lg border-2 border-gray-200 shadow-sm">
+                    <img
+                      src={qrCodeDataUrl}
+                      alt="QR Code for project sharing"
+                      className="w-48 h-48"
+                      data-testid="img-qr-code"
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadQRCode}
+                    data-testid="button-download-qr"
+                  >
+                    <QrCode className="h-4 w-4 mr-2" />
+                    Download QR Code
+                  </Button>
+                </>
+              ) : (
+                <div className="w-48 h-48 bg-gray-100 rounded-lg flex items-center justify-center">
+                  <div className="text-center">
+                    <QrCode className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                    <p className="text-sm text-gray-500">Generating QR code...</p>
+                  </div>
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-gray-500 mt-2">
+              Print or display this QR code for easy sharing
+            </p>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function BookProjectsPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -325,12 +456,15 @@ export default function BookProjectsPage() {
                         Upload Content
                       </Button>
                     </Link>
-                    <Link href={`/status?project=${project.id}`}>
-                      <Button variant="outline" className="w-full" data-testid={`link-view-stories-${project.id}`}>
-                        <FileText className="h-4 w-4 mr-2" />
-                        View Stories
-                      </Button>
-                    </Link>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link href={`/status?project=${project.id}`}>
+                        <Button variant="outline" className="w-full" data-testid={`link-view-stories-${project.id}`}>
+                          <FileText className="h-4 w-4 mr-2" />
+                          View Stories
+                        </Button>
+                      </Link>
+                      <ShareProjectDialog project={project} />
+                    </div>
                   </div>
                 </div>
               </CardContent>

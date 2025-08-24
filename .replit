@@ -41,3 +41,6 @@ integrations = ["javascript_supabase==1.0.0", "javascript_anthropic==1.0.0", "ja
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[objectStorage]
+defaultBucketID = "replit-objstore-345ccc3d-fb51-48fe-97b7-73a82f70a2ab"
