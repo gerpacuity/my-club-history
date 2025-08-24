@@ -196,17 +196,17 @@ export default function StatusPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
       {/* Premium Hero Section */}
-      <div className="relative bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 py-20">
+      <div className="relative bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 py-24">
         <div className="absolute inset-0 bg-black/20"></div>
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
           <div className="inline-flex items-center px-6 py-3 rounded-full bg-white/10 backdrop-blur-md text-white text-sm font-medium mb-8 border border-white/20 shadow-lg">
             <Filter className="h-4 w-4 mr-2" />
             Content Review
           </div>
-          <h1 className="text-6xl lg:text-7xl font-light text-white mb-8 leading-tight tracking-tight">
+          <h1 className="text-6xl lg:text-7xl font-light text-white mb-8 leading-[1.1] tracking-tight">
             Track Your
             <br />
-            <span className="block bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-transparent font-medium">Progress</span>
+            <span className="block bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-transparent font-medium leading-[1.1] pb-2">Progress</span>
           </h1>
           <p className="text-xl lg:text-2xl text-white/80 max-w-4xl mx-auto leading-relaxed font-light">
             {projectFilter && projectData ? (
@@ -218,7 +218,7 @@ export default function StatusPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 pb-20 -mt-10">
+      <div className="max-w-7xl mx-auto px-6 pb-20 pt-16">
         <div className="bg-white/80 backdrop-blur-sm border-0 shadow-2xl rounded-3xl overflow-hidden p-8">
           {/* Filters */}
           <div className="flex flex-col md:flex-row gap-4">
