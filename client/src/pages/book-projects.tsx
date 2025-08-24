@@ -110,10 +110,6 @@ export default function BookProjectsPage() {
         {/* Content */}
         <div className="relative z-10 flex flex-col justify-center min-h-[700px] px-12 py-16">
           <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center px-6 py-3 rounded-full bg-white/10 backdrop-blur-md text-white text-sm font-medium mb-8 border border-white/20 shadow-lg">
-              <BookOpen className="h-4 w-4 mr-2" />
-              My Club History Platform
-            </div>
             <h1 className="text-6xl lg:text-7xl xl:text-8xl font-light text-white mb-8 leading-tight tracking-tight">
               Transform Stories
               <br />
