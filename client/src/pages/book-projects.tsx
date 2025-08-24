@@ -93,56 +93,59 @@ export default function BookProjectsPage() {
 
   return (
     <div className="max-w-6xl mx-auto p-6">
-      {/* Hero Section - Hero Books Concept */}
-      <div className="bg-gradient-to-br from-indigo-50 via-white to-blue-50 rounded-2xl p-8 mb-8 border border-indigo-100">
-        <div className="flex flex-col lg:flex-row items-center gap-8">
-          <div className="flex-1">
-            <div className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-sm font-medium mb-4">
-              <BookOpen className="h-4 w-4 mr-2" />
-              My Club History Platform
-            </div>
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">
-              <span className="text-indigo-600">Transform Stories into History</span>
-            </h1>
-            <p className="text-lg text-gray-600 mb-6 leading-relaxed">
-              My Club History transforms your club's stories, photos, and memories into professionally curated historical narratives. 
-              Our platform captures interviews, preserves precious moments, and helps organize your club's legacy into 
-              lasting book collections that celebrate your unique heritage.
-            </p>
-            <div className="bg-white rounded-xl p-6 border shadow-sm mb-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 text-center">How It Works</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <FileAudio className="h-6 w-6 text-indigo-600" />
-                  </div>
-                  <h4 className="font-medium text-gray-900 mb-1">Share Stories</h4>
-                  <p className="text-sm text-gray-600">Record interviews and upload memories</p>
-                </div>
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <Users className="h-6 w-6 text-emerald-600" />
-                  </div>
-                  <h4 className="font-medium text-gray-900 mb-1">Build Together</h4>
-                  <p className="text-sm text-gray-600">Collaborate with club members</p>
-                </div>
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <BookOpen className="h-6 w-6 text-amber-600" />
-                  </div>
-                  <h4 className="font-medium text-gray-900 mb-1">Create Legacy</h4>
-                  <p className="text-sm text-gray-600">Preserve history in beautiful books</p>
-                </div>
-              </div>
-            </div>
+      {/* Hero Section - My Club History */}
+      <div 
+        className="relative rounded-2xl p-8 mb-8 overflow-hidden min-h-[600px]"
+        style={{
+          backgroundImage: `url(${clubBooksImage})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      >
+        {/* Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-r from-indigo-900/90 via-blue-800/80 to-purple-900/85"></div>
+        
+        {/* Content */}
+        <div className="relative z-10 max-w-4xl">
+          <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/20 backdrop-blur-sm text-white text-sm font-medium mb-6">
+            <BookOpen className="h-4 w-4 mr-2" />
+            My Club History Platform
           </div>
-          <div className="flex-shrink-0">
-            <div className="w-64 h-48 rounded-xl overflow-hidden shadow-lg">
-              <img 
-                src={clubBooksImage} 
-                alt="Club History Books" 
-                className="w-full h-full object-cover"
-              />
+          <h1 className="text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight">
+            Transform Stories into <span className="text-yellow-300">History</span>
+          </h1>
+          <p className="text-xl text-white/90 mb-8 leading-relaxed max-w-3xl">
+            My Club History transforms your club's stories, photos, and memories into professionally curated historical narratives. 
+            Our platform captures interviews, preserves precious moments, and helps organize your club's legacy into 
+            lasting book collections that celebrate your unique heritage.
+          </p>
+          
+          {/* How It Works Section */}
+          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+            <h3 className="text-2xl font-bold text-white mb-6 text-center">How It Works</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+              <div className="text-center">
+                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
+                  <FileAudio className="h-8 w-8 text-white" />
+                </div>
+                <h4 className="text-lg font-semibold text-white mb-2">Share Stories</h4>
+                <p className="text-white/80">Record interviews and upload memories</p>
+              </div>
+              <div className="text-center">
+                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Users className="h-8 w-8 text-white" />
+                </div>
+                <h4 className="text-lg font-semibold text-white mb-2">Build Together</h4>
+                <p className="text-white/80">Collaborate with club members</p>
+              </div>
+              <div className="text-center">
+                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
+                  <BookOpen className="h-8 w-8 text-white" />
+                </div>
+                <h4 className="text-lg font-semibold text-white mb-2">Create Legacy</h4>
+                <p className="text-white/80">Preserve history in beautiful books</p>
+              </div>
             </div>
           </div>
         </div>
