@@ -20,6 +20,7 @@ import {
   Upload, Shield, X, CloudUpload, Music2, Camera, FileText, 
   CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft
 } from 'lucide-react';
+import clubBooksImage from '@assets/club-books.png';
 
 const uploadFormSchema = insertSubmissionSchema.extend({
   has_consent: z.boolean().refine(val => val === true, {
@@ -275,7 +276,7 @@ export default function UploadPage() {
   const hasAudioFiles = uploadedFiles.some(f => f.type === 'audio');
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50" style={{ backgroundImage: `url(${clubBooksImage})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }}>
       {/* Premium Hero Section */}
       <div className="relative bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 py-20">
         <div className="absolute inset-0 bg-black/20"></div>
@@ -297,7 +298,7 @@ export default function UploadPage() {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-6 pb-20 -mt-10">
+      <div className="max-w-5xl mx-auto px-6 pb-20 pt-16">
 
         {/* Step 1: Project Selection */}
         {currentStep === 1 && (
