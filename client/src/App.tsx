@@ -139,7 +139,7 @@ function AppHeader() {
           <div className="flex items-center space-x-8">
             {/* Logo */}
             <div className="flex items-center space-x-4">
-              <div className="w-32 h-32 rounded-xl overflow-hidden">
+              <div className="w-24 h-24 rounded-xl overflow-hidden">
                 <img 
                   src={myClubHistoryLogo} 
                   alt="My Club History" 
