@@ -146,14 +146,13 @@ function AppHeader() {
             
             {/* Navigation */}
             <nav className="hidden md:flex items-center">
-              <div className="flex items-center bg-white/10 backdrop-blur-sm rounded-full p-1 border border-white/20 shadow-lg">
+              <div className="flex items-center bg-gray-100 rounded-full p-1 border border-gray-200 shadow-sm">
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="relative text-white/90 hover:text-white hover:bg-white/20 font-medium px-6 py-2.5 rounded-full transition-all duration-300 data-[current=true]:bg-white data-[current=true]:text-gray-900 data-[current=true]:shadow-md"
+                  className="relative bg-indigo-600 text-white hover:bg-indigo-700 font-medium px-6 py-2.5 rounded-full transition-all duration-300 shadow-sm"
                   asChild
                   data-testid="nav-projects"
-                  data-current="true"
                 >
                   <a href="/" className="flex items-center">
                     <i className="fas fa-book text-xs mr-2"></i>
@@ -163,7 +162,7 @@ function AppHeader() {
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="text-white/90 hover:text-white hover:bg-white/20 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
+                  className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
                   asChild
                   data-testid="nav-upload"
                 >
@@ -175,7 +174,7 @@ function AppHeader() {
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="text-white/90 hover:text-white hover:bg-white/20 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
+                  className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
                   asChild
                   data-testid="nav-status"
                 >
@@ -187,7 +186,7 @@ function AppHeader() {
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="text-white/90 hover:text-white hover:bg-white/20 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
+                  className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
                   asChild
                   data-testid="nav-drafts"
                 >
@@ -229,10 +228,10 @@ function AppHeader() {
 function MobileNavigation() {
   return (
     <nav className="md:hidden mb-8">
-      <div className="grid grid-cols-4 gap-1 bg-white/10 backdrop-blur-sm rounded-2xl p-1 border border-white/20 shadow-lg">
+      <div className="grid grid-cols-4 gap-1 bg-gray-100 rounded-2xl p-1 border border-gray-200 shadow-sm">
         <Button 
           variant="ghost" 
-          className="justify-center bg-white text-gray-900 shadow-sm font-medium rounded-xl transition-all duration-300"
+          className="justify-center bg-indigo-600 text-white hover:bg-indigo-700 font-medium rounded-xl transition-all duration-300 shadow-sm"
           asChild
           data-testid="nav-projects-mobile"
         >
@@ -243,7 +242,7 @@ function MobileNavigation() {
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center text-white/90 hover:text-white hover:bg-white/20 font-medium rounded-xl transition-all duration-300"
+          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium rounded-xl transition-all duration-300"
           asChild
           data-testid="nav-upload-mobile"
         >
@@ -254,7 +253,7 @@ function MobileNavigation() {
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center text-white/90 hover:text-white hover:bg-white/20 font-medium rounded-xl transition-all duration-300"
+          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium rounded-xl transition-all duration-300"
           asChild
           data-testid="nav-status-mobile"
         >
@@ -265,7 +264,7 @@ function MobileNavigation() {
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center text-white/90 hover:text-white hover:bg-white/20 font-medium rounded-xl transition-all duration-300"
+          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium rounded-xl transition-all duration-300"
           asChild
           data-testid="nav-drafts-mobile"
         >
