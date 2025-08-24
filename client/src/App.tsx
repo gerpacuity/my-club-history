@@ -139,7 +139,7 @@ function AppHeader() {
           <div className="flex items-center space-x-8">
             {/* Logo */}
             <div className="flex items-center space-x-4">
-              <div className="w-30 h-30 rounded-xl overflow-hidden" style={{ width: '120px', height: '120px' }}>
+              <div className="w-30 h-30 rounded-xl overflow-hidden" style={{ width: '240px', height: '240px' }}>
                 <img 
                   src={myClubHistoryLogo} 
                   alt="My Club History" 
@@ -301,7 +301,7 @@ function AppFooter() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <div className="flex items-center space-x-3 mb-4 md:mb-0">
-            <div className="w-16 h-16 rounded-lg overflow-hidden">
+            <div className="w-32 h-32 rounded-lg overflow-hidden">
               <img 
                 src={myClubHistoryLogo} 
                 alt="My Club History" 
