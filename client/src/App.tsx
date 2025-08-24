@@ -301,8 +301,12 @@ function AppFooter() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <div className="flex items-center space-x-3 mb-4 md:mb-0">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <i className="fas fa-book-open text-white text-sm"></i>
+            <div className="w-8 h-8 rounded-lg overflow-hidden">
+              <img 
+                src={myClubHistoryLogo} 
+                alt="My Club History" 
+                className="w-full h-full object-contain"
+              />
             </div>
             <span className="font-semibold text-gray-900">My Club History</span>
           </div>
