@@ -305,6 +305,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get download URL for a submission's audio file
+  app.get("/api/submissions/:id/download-url", async (req, res) => {
+    try {
+      const [submission] = await db
+        .select()
+        .from(submissions)
+        .where(eq(submissions.id, req.params.id));
+
+      if (!submission) {
+        return res.status(404).json({ error: "Submission not found" });
+      }
+
+      if (!submission.audio_file_path) {
+        return res.status(404).json({ error: "No audio file found for this submission" });
+      }
+
+      // Create download URL pointing to our objects endpoint
+      const downloadUrl = `/objects/${submission.audio_file_path.replace('/objects/', '')}`;
+      
+      res.json({ 
+        downloadUrl, 
+        filename: submission.original_filename || 'audio-file.mp3',
+        title: submission.title 
+      });
+    } catch (error) {
+      console.error("Error getting download URL:", error);
+      res.status(500).json({ error: "Failed to get download URL" });
+    }
+  });
+
   // Serve private objects (audio files, etc.)
   app.get("/objects/:objectPath(*)", async (req, res) => {
     const objectStorageService = new ObjectStorageService();

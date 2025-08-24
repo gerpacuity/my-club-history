@@ -455,6 +455,37 @@ export default function StatusPage() {
                             </Button>
                           )}
                           
+                          {/* Download Original Audio File */}
+                          {submission.file_type === 'audio' && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={async () => {
+                                try {
+                                  const response = await fetch(`/api/submissions/${submission.id}/download-url`);
+                                  if (response.ok) {
+                                    const { downloadUrl, filename } = await response.json();
+                                    const link = document.createElement('a');
+                                    link.href = downloadUrl;
+                                    link.download = filename;
+                                    link.target = '_blank';
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    document.body.removeChild(link);
+                                  } else {
+                                    alert('Failed to get download link');
+                                  }
+                                } catch (error) {
+                                  console.error('Download error:', error);
+                                  alert('Error downloading file');
+                                }
+                              }}
+                            >
+                              <Download className="mr-1 h-3 w-3" />
+                              Audio
+                            </Button>
+                          )}
+
                           {/* Download Transcript */}
                           {submission.file_type === 'audio' && submission.transcript && submission.status === 'transcribed' && (
                             <Button 
@@ -482,7 +513,7 @@ ${submission.transcript}`;
                               }}
                             >
                               <Download className="mr-1 h-3 w-3" />
-                              Download
+                              Transcript
                             </Button>
                           )}
                           
