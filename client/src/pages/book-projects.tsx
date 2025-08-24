@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Plus, BookOpen, Users, FileText, Trash2, Settings, Upload, FileAudio } from 'lucide-react';
+import clubBooksImage from '@assets/club-books.png';
 import {
   Dialog,
   DialogContent,
@@ -98,40 +99,50 @@ export default function BookProjectsPage() {
           <div className="flex-1">
             <div className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-sm font-medium mb-4">
               <BookOpen className="h-4 w-4 mr-2" />
-              Community History Platform
+              My Club History Platform
             </div>
             <h1 className="text-4xl font-bold text-gray-900 mb-4">
-              Transform Stories into <span className="text-indigo-600">Hero Books</span>
+              <span className="text-indigo-600">Transform Stories into History</span>
             </h1>
             <p className="text-lg text-gray-600 mb-6 leading-relaxed">
-              Hero Books turns your community's audio stories, photos, and documents into professionally curated historical narratives. 
-              Our AI-powered platform transcribes interviews, analyzes historical content, and helps organize memories into 
-              lasting book collections that preserve your community's legacy.
+              My Club History transforms your club's stories, photos, and memories into professionally curated historical narratives. 
+              Our platform captures interviews, preserves precious moments, and helps organize your club's legacy into 
+              lasting book collections that celebrate your unique heritage.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-              <div className="flex items-center">
-                <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center mr-3">
-                  <FileAudio className="h-4 w-4 text-indigo-600" />
+            <div className="bg-white rounded-xl p-6 border shadow-sm mb-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 text-center">How It Works</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <FileAudio className="h-6 w-6 text-indigo-600" />
+                  </div>
+                  <h4 className="font-medium text-gray-900 mb-1">Share Stories</h4>
+                  <p className="text-sm text-gray-600">Record interviews and upload memories</p>
                 </div>
-                <span className="text-sm text-gray-700">AI Transcription</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center mr-3">
-                  <Users className="h-4 w-4 text-emerald-600" />
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Users className="h-6 w-6 text-emerald-600" />
+                  </div>
+                  <h4 className="font-medium text-gray-900 mb-1">Build Together</h4>
+                  <p className="text-sm text-gray-600">Collaborate with club members</p>
                 </div>
-                <span className="text-sm text-gray-700">Community Driven</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center mr-3">
-                  <BookOpen className="h-4 w-4 text-amber-600" />
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <BookOpen className="h-6 w-6 text-amber-600" />
+                  </div>
+                  <h4 className="font-medium text-gray-900 mb-1">Create Legacy</h4>
+                  <p className="text-sm text-gray-600">Preserve history in beautiful books</p>
                 </div>
-                <span className="text-sm text-gray-700">Professional Books</span>
               </div>
             </div>
           </div>
           <div className="flex-shrink-0">
-            <div className="w-64 h-48 bg-gradient-to-br from-indigo-400 to-blue-500 rounded-xl flex items-center justify-center shadow-lg">
-              <BookOpen className="h-16 w-16 text-white opacity-80" />
+            <div className="w-64 h-48 rounded-xl overflow-hidden shadow-lg">
+              <img 
+                src={clubBooksImage} 
+                alt="Club History Books" 
+                className="w-full h-full object-cover"
+              />
             </div>
           </div>
         </div>
@@ -233,9 +244,9 @@ export default function BookProjectsPage() {
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {projects.map((project) => (
-            <Card key={project.id} className="group hover:shadow-lg transition-shadow">
+            <Card key={project.id} className="group hover:shadow-xl hover:scale-105 transition-all duration-300 border-2 border-transparent hover:border-indigo-200 bg-gradient-to-br from-white to-gray-50">
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">
                   <div className="flex-1">

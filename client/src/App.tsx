@@ -74,7 +74,7 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
             <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center mx-auto mb-4">
               <i className="fas fa-book-open text-white text-2xl"></i>
             </div>
-            <CardTitle className="text-2xl">Welcome to Hero Books</CardTitle>
+            <CardTitle className="text-2xl">Welcome to My Club History</CardTitle>
             <p className="text-sm text-gray-600">Sign in to share your community stories</p>
           </CardHeader>
           <CardContent>
@@ -134,8 +134,8 @@ function AppHeader() {
                 <i className="fas fa-book-open text-white text-base"></i>
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900">Hero Books</h1>
-                <p className="text-xs text-gray-500 -mt-0.5">Community History</p>
+                <h1 className="text-lg font-bold text-gray-900">My Club History</h1>
+                <p className="text-xs text-gray-500 -mt-0.5">Transform Stories into History</p>
               </div>
             </div>
             
