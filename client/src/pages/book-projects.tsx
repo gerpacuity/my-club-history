@@ -95,7 +95,7 @@ export default function BookProjectsPage() {
     <div className="max-w-6xl mx-auto p-6">
       {/* Hero Section - My Club History */}
       <div 
-        className="relative rounded-2xl p-8 mb-8 overflow-hidden min-h-[600px]"
+        className="relative rounded-3xl mb-12 overflow-hidden min-h-[700px] shadow-2xl"
         style={{
           backgroundImage: `url(${clubBooksImage})`,
           backgroundSize: 'cover',
@@ -103,48 +103,53 @@ export default function BookProjectsPage() {
           backgroundRepeat: 'no-repeat'
         }}
       >
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-indigo-900/90 via-blue-800/80 to-purple-900/85"></div>
+        {/* Sophisticated Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-slate-800/90 to-slate-900/95"></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
         
         {/* Content */}
-        <div className="relative z-10 max-w-4xl">
-          <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/20 backdrop-blur-sm text-white text-sm font-medium mb-6">
-            <BookOpen className="h-4 w-4 mr-2" />
-            My Club History Platform
-          </div>
-          <h1 className="text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight">
-            Transform Stories into <span className="text-yellow-300">History</span>
-          </h1>
-          <p className="text-xl text-white/90 mb-8 leading-relaxed max-w-3xl">
-            My Club History transforms your club's stories, photos, and memories into professionally curated historical narratives. 
-            Our platform captures interviews, preserves precious moments, and helps organize your club's legacy into 
-            lasting book collections that celebrate your unique heritage.
-          </p>
-          
-          {/* How It Works Section */}
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
-            <h3 className="text-2xl font-bold text-white mb-6 text-center">How It Works</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
-                  <FileAudio className="h-8 w-8 text-white" />
+        <div className="relative z-10 flex flex-col justify-center min-h-[700px] px-12 py-16">
+          <div className="max-w-4xl mx-auto text-center">
+            <div className="inline-flex items-center px-6 py-3 rounded-full bg-white/10 backdrop-blur-md text-white text-sm font-medium mb-8 border border-white/20 shadow-lg">
+              <BookOpen className="h-4 w-4 mr-2" />
+              My Club History Platform
+            </div>
+            <h1 className="text-6xl lg:text-7xl xl:text-8xl font-light text-white mb-8 leading-tight tracking-tight">
+              Transform Stories
+              <br />
+              <span className="block bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-transparent font-medium">into History</span>
+            </h1>
+            <p className="text-xl lg:text-2xl text-white/80 mb-12 leading-relaxed max-w-4xl mx-auto font-light">
+              Professional curation of your club's legacy through AI-powered narrative synthesis.
+              <br className="hidden lg:block" />
+              Preserve. Organize. Celebrate.
+            </p>
+            
+            {/* Enhanced How It Works Section */}
+            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-10 border border-white/10 shadow-2xl max-w-5xl mx-auto">
+              <h2 className="text-3xl lg:text-4xl font-light text-white mb-12 tracking-wide">How It Works</h2>
+              <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
+                <div className="text-center group">
+                  <div className="w-20 h-20 bg-gradient-to-br from-blue-400/20 to-indigo-500/20 rounded-2xl flex items-center justify-center mx-auto mb-6 backdrop-blur-sm border border-white/10 group-hover:scale-105 transition-transform duration-300">
+                    <FileAudio className="h-10 w-10 text-blue-300" />
+                  </div>
+                  <h3 className="font-medium text-white text-lg mb-3">Share Stories</h3>
+                  <p className="text-white/70 text-sm leading-relaxed">Record interviews and upload precious memories with our intuitive platform</p>
                 </div>
-                <h4 className="text-lg font-semibold text-white mb-2">Share Stories</h4>
-                <p className="text-white/80">Record interviews and upload memories</p>
-              </div>
-              <div className="text-center">
-                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Users className="h-8 w-8 text-white" />
+                <div className="text-center group">
+                  <div className="w-20 h-20 bg-gradient-to-br from-emerald-400/20 to-teal-500/20 rounded-2xl flex items-center justify-center mx-auto mb-6 backdrop-blur-sm border border-white/10 group-hover:scale-105 transition-transform duration-300">
+                    <Users className="h-10 w-10 text-emerald-300" />
+                  </div>
+                  <h3 className="font-medium text-white text-lg mb-3">Build Together</h3>
+                  <p className="text-white/70 text-sm leading-relaxed">Collaborate seamlessly with club members to create comprehensive narratives</p>
                 </div>
-                <h4 className="text-lg font-semibold text-white mb-2">Build Together</h4>
-                <p className="text-white/80">Collaborate with club members</p>
-              </div>
-              <div className="text-center">
-                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
-                  <BookOpen className="h-8 w-8 text-white" />
+                <div className="text-center group">
+                  <div className="w-20 h-20 bg-gradient-to-br from-amber-400/20 to-yellow-500/20 rounded-2xl flex items-center justify-center mx-auto mb-6 backdrop-blur-sm border border-white/10 group-hover:scale-105 transition-transform duration-300">
+                    <BookOpen className="h-10 w-10 text-amber-300" />
+                  </div>
+                  <h3 className="font-medium text-white text-lg mb-3">Create Legacy</h3>
+                  <p className="text-white/70 text-sm leading-relaxed">Transform memories into beautifully curated historical collections</p>
                 </div>
-                <h4 className="text-lg font-semibold text-white mb-2">Create Legacy</h4>
-                <p className="text-white/80">Preserve history in beautiful books</p>
               </div>
             </div>
           </div>
@@ -152,11 +157,12 @@ export default function BookProjectsPage() {
       </div>
 
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground mb-2">Your Book Projects</h2>
-          <p className="text-muted-foreground">
-            Each project organizes stories around a specific theme, location, or time period
+      <div className="flex justify-between items-center mb-12">
+        <div className="max-w-2xl">
+          <h2 className="text-4xl font-light text-foreground mb-4 tracking-tight">Your Book Projects</h2>
+          <p className="text-lg text-muted-foreground leading-relaxed">
+            Each project organizes stories around a specific theme, location, or time period. 
+            Create collections that capture your club's unique heritage.
           </p>
         </div>
         

@@ -145,53 +145,54 @@ function AppHeader() {
             </div>
             
             {/* Navigation */}
-            <nav className="hidden md:flex items-center justify-center bg-slate-50 rounded-2xl p-2 shadow-inner border border-slate-200">
-              <div className="flex items-center space-x-3">
+            <nav className="hidden md:flex items-center">
+              <div className="flex items-center bg-white/10 backdrop-blur-sm rounded-full p-1 border border-white/20 shadow-lg">
                 <Button 
                   variant="ghost" 
-                  size="md"
-                  className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white hover:from-blue-700 hover:to-indigo-800 font-semibold px-8 py-3 rounded-xl shadow-lg border-2 border-blue-500 ring-2 ring-blue-200 transition-all duration-200"
+                  size="sm"
+                  className="relative text-white/90 hover:text-white hover:bg-white/20 font-medium px-6 py-2.5 rounded-full transition-all duration-300 data-[current=true]:bg-white data-[current=true]:text-gray-900 data-[current=true]:shadow-md"
                   asChild
                   data-testid="nav-projects"
+                  data-current="true"
                 >
                   <a href="/" className="flex items-center">
-                    <i className="fas fa-book text-sm mr-2"></i>
+                    <i className="fas fa-book text-xs mr-2"></i>
                     Projects
                   </a>
                 </Button>
                 <Button 
                   variant="ghost" 
-                  size="md"
-                  className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 font-semibold px-8 py-3 rounded-xl shadow-lg transition-all duration-200"
+                  size="sm"
+                  className="text-white/90 hover:text-white hover:bg-white/20 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
                   asChild
                   data-testid="nav-upload"
                 >
                   <a href="/upload" className="flex items-center">
-                    <i className="fas fa-plus text-sm mr-2"></i>
+                    <i className="fas fa-plus text-xs mr-2"></i>
                     Upload
                   </a>
                 </Button>
                 <Button 
                   variant="ghost" 
-                  size="md"
-                  className="bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 font-semibold px-8 py-3 rounded-xl shadow-lg transition-all duration-200"
+                  size="sm"
+                  className="text-white/90 hover:text-white hover:bg-white/20 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
                   asChild
                   data-testid="nav-status"
                 >
                   <a href="/status" className="flex items-center">
-                    <i className="fas fa-list text-sm mr-2"></i>
+                    <i className="fas fa-chart-line text-xs mr-2"></i>
                     Status
                   </a>
                 </Button>
                 <Button 
                   variant="ghost" 
-                  size="md"
-                  className="bg-gradient-to-r from-violet-500 to-purple-600 text-white hover:from-violet-600 hover:to-purple-700 font-semibold px-8 py-3 rounded-xl shadow-lg transition-all duration-200"
+                  size="sm"
+                  className="text-white/90 hover:text-white hover:bg-white/20 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
                   asChild
                   data-testid="nav-drafts"
                 >
                   <a href="/drafts" className="flex items-center">
-                    <i className="fas fa-file-alt text-sm mr-2"></i>
+                    <i className="fas fa-file-edit text-xs mr-2"></i>
                     Drafts
                   </a>
                 </Button>
@@ -227,49 +228,49 @@ function AppHeader() {
 
 function MobileNavigation() {
   return (
-    <nav className="md:hidden mb-6">
-      <div className="grid grid-cols-4 gap-3 bg-slate-50 p-3 rounded-2xl shadow-inner border border-slate-200">
+    <nav className="md:hidden mb-8">
+      <div className="grid grid-cols-4 gap-1 bg-white/10 backdrop-blur-sm rounded-2xl p-1 border border-white/20 shadow-lg">
         <Button 
           variant="ghost" 
-          className="justify-center bg-gradient-to-b from-blue-600 to-indigo-700 text-white hover:from-blue-700 hover:to-indigo-800 font-semibold rounded-xl shadow-lg border-2 border-blue-500 ring-2 ring-blue-200 transition-all duration-200"
+          className="justify-center bg-white text-gray-900 shadow-sm font-medium rounded-xl transition-all duration-300"
           asChild
           data-testid="nav-projects-mobile"
         >
           <a href="/" className="flex flex-col items-center py-4">
-            <i className="fas fa-book text-lg mb-2"></i>
+            <i className="fas fa-book text-base mb-1.5"></i>
             <span className="text-xs font-medium">Projects</span>
           </a>
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center bg-gradient-to-b from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 font-semibold rounded-xl shadow-lg transition-all duration-200"
+          className="justify-center text-white/90 hover:text-white hover:bg-white/20 font-medium rounded-xl transition-all duration-300"
           asChild
           data-testid="nav-upload-mobile"
         >
           <a href="/upload" className="flex flex-col items-center py-4">
-            <i className="fas fa-plus text-lg mb-2"></i>
+            <i className="fas fa-plus text-base mb-1.5"></i>
             <span className="text-xs font-medium">Upload</span>
           </a>
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center bg-gradient-to-b from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 font-semibold rounded-xl shadow-lg transition-all duration-200"
+          className="justify-center text-white/90 hover:text-white hover:bg-white/20 font-medium rounded-xl transition-all duration-300"
           asChild
           data-testid="nav-status-mobile"
         >
           <a href="/status" className="flex flex-col items-center py-4">
-            <i className="fas fa-list text-lg mb-2"></i>
+            <i className="fas fa-chart-line text-base mb-1.5"></i>
             <span className="text-xs font-medium">Status</span>
           </a>
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center bg-gradient-to-b from-violet-500 to-purple-600 text-white hover:from-violet-600 hover:to-purple-700 font-semibold rounded-xl shadow-lg transition-all duration-200"
+          className="justify-center text-white/90 hover:text-white hover:bg-white/20 font-medium rounded-xl transition-all duration-300"
           asChild
           data-testid="nav-drafts-mobile"
         >
           <a href="/drafts" className="flex flex-col items-center py-4">
-            <i className="fas fa-file-alt text-lg mb-2"></i>
+            <i className="fas fa-file-edit text-base mb-1.5"></i>
             <span className="text-xs font-medium">Drafts</span>
           </a>
         </Button>
