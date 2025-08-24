@@ -168,8 +168,31 @@ export default function DraftsPage() {
        (sub.attribution_summary || sub.attribution_metadata))
     );
     
+    // Debug logging to see what content is available
+    if (['document', 'photo'].includes(sub.file_type)) {
+      console.log('Document/Photo found:', {
+        id: sub.id,
+        title: sub.title,
+        file_type: sub.file_type,
+        attribution_summary: sub.attribution_summary,
+        attribution_metadata: sub.attribution_metadata,
+        hasUsableContent
+      });
+    }
+    
     return hasUsableContent && (!selectedProject || (sub.book_project_id && sub.book_project_id === selectedProject));
   }) || [];
+
+  // Debug: log all submissions to see what's available
+  console.log('All submissions:', submissionsData?.submissions?.map(s => ({
+    id: s.id,
+    title: s.title, 
+    file_type: s.file_type,
+    status: s.status,
+    has_attribution_summary: !!s.attribution_summary,
+    has_attribution_metadata: !!s.attribution_metadata,
+    has_transcript: !!s.transcript
+  })));
 
   const handleContentToggle = (contentId: string) => {
     setSelectedTranscripts(prev => 
