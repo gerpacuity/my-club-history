@@ -1,4 +1,4 @@
-# Hero Books MVP - Community History Platform
+# My Club History MVP - Community History Platform
 
 ## Project Overview
 A full-stack community history book platform that transforms volunteer uploads into AI-drafted chapters for community review. Real workflow: audio upload → Whisper transcription → GPT-5 synthesis → community review.

@@ -287,7 +287,7 @@ function AppFooter() {
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
               <i className="fas fa-book-open text-white text-sm"></i>
             </div>
-            <span className="font-semibold text-gray-900">Hero Books</span>
+            <span className="font-semibold text-gray-900">My Club History</span>
           </div>
           <div className="flex items-center space-x-6 text-sm text-gray-600">
             <a href="#" className="hover:text-primary transition-colors">Data Retention Policy</a>
@@ -297,7 +297,7 @@ function AppFooter() {
           </div>
         </div>
         <div className="mt-4 pt-4 border-t border-gray-100 text-center text-xs text-gray-500">
-          <p>© 2025 Hero Books. Preserving community stories through AI-assisted curation.</p>
+          <p>© 2025 My Club History. Transform stories into history.</p>
         </div>
       </div>
     </footer>
