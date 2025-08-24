@@ -130,8 +130,8 @@ function AppHeader() {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-8">
             {/* Logo */}
-            <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 rounded-lg overflow-hidden">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 rounded-xl overflow-hidden">
                 <img 
                   src={myClubHistoryLogo} 
                   alt="My Club History" 
@@ -139,8 +139,8 @@ function AppHeader() {
                 />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900">My Club History</h1>
-                <p className="text-xs text-gray-500 -mt-0.5">Transform Stories into History</p>
+                <h1 className="text-xl font-bold text-gray-900">My Club History</h1>
+                <p className="text-sm text-gray-500 -mt-0.5">Transform Stories into History</p>
               </div>
             </div>
             
