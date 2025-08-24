@@ -270,7 +270,7 @@ export default function DraftsPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 pb-20 -mt-10">
+      <div className="max-w-7xl mx-auto px-6 pb-20">
         <div className="bg-white/80 backdrop-blur-sm border-0 shadow-2xl rounded-3xl overflow-hidden p-8 space-y-8">
           
           {/* Section 1: Select Transcripts */}
