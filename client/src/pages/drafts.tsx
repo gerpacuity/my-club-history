@@ -576,6 +576,7 @@ export default function DraftsPage() {
               </CardContent>
             </Card>
           </div>
+        </div>
       </div>
     </div>
   );
