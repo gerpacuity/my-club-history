@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -123,6 +123,14 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 
 function AppHeader() {
   const { user, signOut } = useAuth();
+  const [location] = useLocation();
+
+  const getTabClass = (path: string) => {
+    const isActive = location === path || (path === '/' && (location === '/' || location === '/book-projects'));
+    return isActive 
+      ? "relative bg-indigo-600 text-white hover:bg-indigo-700 font-medium px-6 py-2.5 rounded-full transition-all duration-300 shadow-sm"
+      : "text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium px-6 py-2.5 rounded-full transition-all duration-300";
+  };
 
   return (
     <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
@@ -150,7 +158,7 @@ function AppHeader() {
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="relative bg-indigo-600 text-white hover:bg-indigo-700 font-medium px-6 py-2.5 rounded-full transition-all duration-300 shadow-sm"
+                  className={getTabClass('/')}
                   asChild
                   data-testid="nav-projects"
                 >
@@ -162,7 +170,7 @@ function AppHeader() {
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
+                  className={getTabClass('/upload')}
                   asChild
                   data-testid="nav-upload"
                 >
@@ -174,7 +182,7 @@ function AppHeader() {
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
+                  className={getTabClass('/status')}
                   asChild
                   data-testid="nav-status"
                 >
@@ -186,7 +194,7 @@ function AppHeader() {
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium px-6 py-2.5 rounded-full transition-all duration-300"
+                  className={getTabClass('/drafts')}
                   asChild
                   data-testid="nav-drafts"
                 >
@@ -226,12 +234,21 @@ function AppHeader() {
 }
 
 function MobileNavigation() {
+  const [location] = useLocation();
+
+  const getMobileTabClass = (path: string) => {
+    const isActive = location === path || (path === '/' && (location === '/' || location === '/book-projects'));
+    return isActive 
+      ? "justify-center bg-indigo-600 text-white hover:bg-indigo-700 font-medium rounded-xl transition-all duration-300 shadow-sm"
+      : "justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium rounded-xl transition-all duration-300";
+  };
+
   return (
     <nav className="md:hidden mb-8">
       <div className="grid grid-cols-4 gap-1 bg-gray-100 rounded-2xl p-1 border border-gray-200 shadow-sm">
         <Button 
           variant="ghost" 
-          className="justify-center bg-indigo-600 text-white hover:bg-indigo-700 font-medium rounded-xl transition-all duration-300 shadow-sm"
+          className={getMobileTabClass('/')}
           asChild
           data-testid="nav-projects-mobile"
         >
@@ -242,7 +259,7 @@ function MobileNavigation() {
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium rounded-xl transition-all duration-300"
+          className={getMobileTabClass('/upload')}
           asChild
           data-testid="nav-upload-mobile"
         >
@@ -253,7 +270,7 @@ function MobileNavigation() {
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium rounded-xl transition-all duration-300"
+          className={getMobileTabClass('/status')}
           asChild
           data-testid="nav-status-mobile"
         >
@@ -264,7 +281,7 @@ function MobileNavigation() {
         </Button>
         <Button 
           variant="ghost" 
-          className="justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium rounded-xl transition-all duration-300"
+          className={getMobileTabClass('/drafts')}
           asChild
           data-testid="nav-drafts-mobile"
         >

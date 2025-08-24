@@ -276,29 +276,32 @@ export default function UploadPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-      {/* Hero Section */}
-      <div className="bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="text-center">
-            <div className="inline-flex items-center px-4 py-2 rounded-full bg-indigo-100 text-indigo-800 text-sm font-medium mb-6">
-              <Plus className="h-4 w-4 mr-2" />
-              Share Your Story
-            </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              Preserve Community History
-            </h1>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Upload audio recordings and supporting materials to create lasting documentation of our shared experiences.
-            </p>
+      {/* Premium Hero Section */}
+      <div className="relative bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 py-20">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
+          <div className="inline-flex items-center px-6 py-3 rounded-full bg-white/10 backdrop-blur-md text-white text-sm font-medium mb-8 border border-white/20 shadow-lg">
+            <CloudUpload className="h-4 w-4 mr-2" />
+            Content Upload
           </div>
+          <h1 className="text-6xl lg:text-7xl font-light text-white mb-8 leading-tight tracking-tight">
+            Share Your
+            <br />
+            <span className="block bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-transparent font-medium">Stories</span>
+          </h1>
+          <p className="text-xl lg:text-2xl text-white/80 max-w-4xl mx-auto leading-relaxed font-light">
+            Upload audio recordings, photos, and documents to preserve your club's history.
+            <br className="hidden lg:block" />
+            Every story matters. Every memory counts.
+          </p>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-5xl mx-auto px-6 pb-20 -mt-10">
 
         {/* Step 1: Project Selection */}
         {currentStep === 1 && (
-          <Card className="max-w-2xl mx-auto">
+          <Card className="max-w-2xl mx-auto bg-white/80 backdrop-blur-sm border-0 shadow-2xl rounded-3xl overflow-hidden">
             <CardHeader>
               <CardTitle className="text-center">Choose Your Book Project</CardTitle>
               <p className="text-center text-muted-foreground">

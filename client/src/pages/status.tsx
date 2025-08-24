@@ -178,43 +178,33 @@ export default function StatusPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                {projectFilter && projectData ? (
-                  `${projectData.project.title} - Content Review`
-                ) : (
-                  'Content Review'
-                )}
-              </h1>
-              <p className="text-gray-600 mt-1">
-                Review and access your uploaded content, transcripts, and documents
-              </p>
-            </div>
-            <div className="flex gap-3">
-              {projectFilter && (
-                <Button variant="outline" asChild>
-                  <a href="/status">View All Content</a>
-                </Button>
-              )}
-              <Button asChild>
-                <a href={projectFilter ? `/upload?project=${projectFilter}` : "/upload"}>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Upload Content
-                </a>
-              </Button>
-            </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
+      {/* Premium Hero Section */}
+      <div className="relative bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 py-20">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
+          <div className="inline-flex items-center px-6 py-3 rounded-full bg-white/10 backdrop-blur-md text-white text-sm font-medium mb-8 border border-white/20 shadow-lg">
+            <Filter className="h-4 w-4 mr-2" />
+            Content Review
           </div>
+          <h1 className="text-6xl lg:text-7xl font-light text-white mb-8 leading-tight tracking-tight">
+            Track Your
+            <br />
+            <span className="block bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-transparent font-medium">Progress</span>
+          </h1>
+          <p className="text-xl lg:text-2xl text-white/80 max-w-4xl mx-auto leading-relaxed font-light">
+            {projectFilter && projectData ? (
+              <>Monitor the progress of <strong>{projectData.project.title}</strong> submissions and access completed transcripts.</>
+            ) : (
+              <>Review and manage all uploaded content, track transcription progress, and access completed stories.</>
+            )}
+          </p>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        {/* Filters */}
-        <div className="bg-white rounded-lg border mb-6 p-4">
+      <div className="max-w-7xl mx-auto px-6 pb-20 -mt-10">
+        <div className="bg-white/80 backdrop-blur-sm border-0 shadow-2xl rounded-3xl overflow-hidden p-8">
+          {/* Filters */}
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -251,8 +241,8 @@ export default function StatusPage() {
           </div>
         </div>
 
-        {/* Content Table */}
-        <div className="bg-white rounded-lg border overflow-hidden">
+        {/* Premium Content Table */}
+        <div className="bg-white/60 backdrop-blur-sm border-0 shadow-lg rounded-2xl overflow-hidden">
           {filteredSubmissions.length === 0 ? (
             <div className="text-center py-12">
               <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />

@@ -227,24 +227,36 @@ export default function DraftsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4 mb-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">AI Draft Generation</h1>
-              <p className="text-gray-600 mt-1">Select transcripts and generate AI-assisted chapter drafts</p>
-            </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
+      {/* Premium Hero Section */}
+      <div className="relative bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 py-20">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
+          <div className="inline-flex items-center px-6 py-3 rounded-full bg-white/10 backdrop-blur-md text-white text-sm font-medium mb-8 border border-white/20 shadow-lg">
+            <Wand2 className="h-4 w-4 mr-2" />
+            AI Draft Generation
             {projectFilter && (
-              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                Project Filtered
-              </Badge>
+              <span className="ml-2 px-2 py-0.5 bg-white/20 rounded text-xs">Filtered</span>
             )}
           </div>
+          <h1 className="text-6xl lg:text-7xl font-light text-white mb-8 leading-tight tracking-tight">
+            Create Your
+            <br />
+            <span className="block bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-transparent font-medium">Chapters</span>
+          </h1>
+          <p className="text-xl lg:text-2xl text-white/80 max-w-4xl mx-auto leading-relaxed font-light">
+            {projectFilter ? (
+              <>Transform transcripts from your project into beautifully crafted narrative chapters.<br className="hidden lg:block" />AI-powered. Human-guided.</>                
+            ) : (
+              <>Select transcripts and generate AI-assisted chapter drafts for your community history.<br className="hidden lg:block" />Intelligent. Intuitive. Inspiring.</>
+            )}
+          </p>
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 px-6">
+      <div className="max-w-7xl mx-auto px-6 pb-20 -mt-10">
+        <div className="bg-white/80 backdrop-blur-sm border-0 shadow-2xl rounded-3xl overflow-hidden p-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left Column: Transcript Selection & Generation */}
           <div className="space-y-6">
             {/* Transcript Selection */}
@@ -512,6 +524,7 @@ export default function DraftsPage() {
               </CardContent>
             </Card>
           </div>
+        </div>
         </div>
       </div>
     </div>
