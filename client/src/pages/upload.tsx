@@ -414,7 +414,7 @@ export default function UploadPage() {
                 </CardHeader>
                 <CardContent>
                   <ObjectUploader
-                    maxNumberOfFiles={3}
+                    maxNumberOfFiles={10}
                     maxFileSize={100 * 1024 * 1024}
                     onGetUploadParameters={handleFileUpload}
                     onComplete={handleUploadComplete}
