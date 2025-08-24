@@ -251,8 +251,8 @@ export default function BookProjectsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {projects.map((project) => (
-            <Card key={project.id} className="group hover:shadow-xl hover:scale-105 transition-all duration-300 border-2 border-transparent hover:border-indigo-200 bg-gradient-to-br from-white to-gray-50">
-              <CardHeader className="pb-3">
+            <Card key={project.id} className="group relative overflow-hidden bg-gradient-to-br from-white via-gray-50/30 to-white shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:shadow-[0_20px_60px_rgb(0,0,0,0.15)] border-0 hover:scale-[1.02] transition-all duration-500 before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/80 before:via-transparent before:to-gray-100/50 before:opacity-60 hover:before:opacity-80 before:transition-opacity before:duration-300">
+              <CardHeader className="pb-3 relative z-10">
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
                     <CardTitle className="text-lg mb-1" data-testid={`text-project-title-${project.id}`}>
@@ -295,7 +295,7 @@ export default function BookProjectsPage() {
                 )}
               </CardHeader>
               
-              <CardContent className="pt-0">
+              <CardContent className="pt-0 relative z-10">
                 <div className="space-y-3">
                   {/* Real project statistics */}
                   <div className="flex items-center justify-between text-sm">
