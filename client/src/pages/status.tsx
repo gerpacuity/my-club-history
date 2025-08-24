@@ -21,6 +21,7 @@ import {
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import type { Submission } from '@shared/schema';
+import clubBooksImage from '@assets/club-books.png';
 
 export default function StatusPage() {
   const [location] = useLocation();
@@ -194,7 +195,7 @@ export default function StatusPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100" style={{ backgroundImage: `url(${clubBooksImage})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }}>
       {/* Premium Hero Section */}
       <div className="relative bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 py-24">
         <div className="absolute inset-0 bg-black/20"></div>
