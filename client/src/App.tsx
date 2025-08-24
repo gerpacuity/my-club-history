@@ -162,7 +162,7 @@ function AppHeader() {
                   asChild
                   data-testid="nav-projects"
                 >
-                  <a href="/" className="flex items-center">
+                  <a href="/" className="flex items-center justify-center">
                     <i className="fas fa-book text-xs mr-2"></i>
                     Projects
                   </a>
@@ -174,7 +174,7 @@ function AppHeader() {
                   asChild
                   data-testid="nav-upload"
                 >
-                  <a href="/upload" className="flex items-center">
+                  <a href="/upload" className="flex items-center justify-center">
                     <i className="fas fa-plus text-xs mr-2"></i>
                     Upload
                   </a>
@@ -186,7 +186,7 @@ function AppHeader() {
                   asChild
                   data-testid="nav-status"
                 >
-                  <a href="/status" className="flex items-center">
+                  <a href="/status" className="flex items-center justify-center">
                     <i className="fas fa-chart-line text-xs mr-2"></i>
                     Status
                   </a>
@@ -198,7 +198,7 @@ function AppHeader() {
                   asChild
                   data-testid="nav-drafts"
                 >
-                  <a href="/drafts" className="flex items-center">
+                  <a href="/drafts" className="flex items-center justify-center">
                     <i className="fas fa-file-edit text-xs mr-2"></i>
                     Drafts
                   </a>
