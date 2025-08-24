@@ -88,7 +88,7 @@ export default function DraftsPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/drafts'] });
       setSelectedTranscripts([]);
       setCustomTitle('');
-      setDraftPrompt('Create a compelling chapter for a community history book using these interview transcripts. Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.');
+      setDraftPrompt('Create a compelling chapter for a community history book using the provided content (transcripts, documents, photos). Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.');
       toast({
         title: "Draft Generated",
         description: "Your AI-generated draft has been created successfully.",
@@ -158,27 +158,32 @@ export default function DraftsPage() {
     }
   });
 
-  // Filter transcripts: only transcribed audio files, optionally by project
-  const availableTranscripts = submissionsData?.submissions?.filter(sub => 
-    sub.file_type === 'audio' && 
-    sub.status === 'transcribed' && 
-    sub.transcript &&
-    (!selectedProject || sub.book_project_id === selectedProject)
-  ) || [];
+  // Filter content: include all processed content with text (audio transcripts, documents, photos with text)
+  const availableContent = submissionsData?.submissions?.filter(sub => {
+    const hasUsableContent = (
+      // Audio with transcripts
+      (sub.file_type === 'audio' && sub.status === 'transcribed' && sub.transcript) ||
+      // Documents and photos with attribution summaries or extracted text
+      (['document', 'photo'].includes(sub.file_type) && 
+       (sub.attribution_summary || sub.attribution_metadata))
+    );
+    
+    return hasUsableContent && (!selectedProject || (sub.book_project_id && sub.book_project_id === selectedProject));
+  }) || [];
 
-  const handleTranscriptToggle = (transcriptId: string) => {
+  const handleContentToggle = (contentId: string) => {
     setSelectedTranscripts(prev => 
-      prev.includes(transcriptId) 
-        ? prev.filter(id => id !== transcriptId)
-        : [...prev, transcriptId]
+      prev.includes(contentId) 
+        ? prev.filter(id => id !== contentId)
+        : [...prev, contentId]
     );
   };
 
   const handleGenerateDraft = () => {
     if (selectedTranscripts.length === 0) {
       toast({
-        title: "No Transcripts Selected",
-        description: "Please select at least one transcript to generate a draft.",
+        title: "No Content Selected",
+        description: "Please select at least one piece of content to generate a draft.",
         variant: "destructive"
       });
       return;
@@ -195,7 +200,7 @@ export default function DraftsPage() {
 
     // Generate title from custom input or contributor names
     const finalTitle = customTitle.trim() || 
-      `Chapter: ${availableTranscripts
+      `Chapter: ${availableContent
         .filter(t => selectedTranscripts.includes(t.id))
         .map(t => t.contributor_name)
         .join(', ')}`;
@@ -274,7 +279,7 @@ export default function DraftsPage() {
               <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-4">
                 1
               </div>
-              <h2 className="text-2xl font-semibold text-gray-900">Select Transcripts</h2>
+              <h2 className="text-2xl font-semibold text-gray-900">Select Content</h2>
             </div>
             
             <Card>
@@ -284,53 +289,56 @@ export default function DraftsPage() {
                   Choose Content for Chapter
                 </CardTitle>
                 <p className="text-sm text-gray-600">
-                  Select transcribed interviews to include in your AI-generated chapter draft
+                  Select processed content (audio transcripts, documents, photos) to include in your AI-generated chapter draft
                 </p>
               </CardHeader>
               <CardContent>
-                {availableTranscripts.length === 0 ? (
+                {availableContent.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     <FileText className="mx-auto h-12 w-12 mb-4 opacity-50" />
-                    <p>No transcribed interviews available{projectFilter ? ' for this project' : ''}</p>
-                    <p className="text-sm mt-1">Upload and transcribe audio files first</p>
+                    <p>No processed content available{projectFilter ? ' for this project' : ''}</p>
+                    <p className="text-sm mt-1">Upload and process files first (audio, documents, photos)</p>
                   </div>
                 ) : (
                   <div className="space-y-4 max-h-96 overflow-y-auto">
-                    {availableTranscripts.map((transcript) => (
+                    {availableContent.map((content) => (
                       <div
-                        key={transcript.id}
+                        key={content.id}
                         className="flex items-start space-x-4 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                       >
                         <Checkbox
-                          checked={selectedTranscripts.includes(transcript.id)}
-                          onCheckedChange={() => handleTranscriptToggle(transcript.id)}
+                          checked={selectedTranscripts.includes(content.id)}
+                          onCheckedChange={() => handleContentToggle(content.id)}
                           className="mt-1"
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-3 mb-2">
-                            <p className="font-semibold text-gray-900">{transcript.title}</p>
+                            <p className="font-semibold text-gray-900">{content.title}</p>
                             <Badge variant="outline" className="text-xs">
-                              {transcript.file_type?.toUpperCase() || 'AUDIO'}
+                              {content.file_type?.toUpperCase() || 'CONTENT'}
                             </Badge>
                           </div>
-                          <p className="text-sm text-gray-600 mb-1">Contributor: {transcript.contributor_name}</p>
-                          {transcript.location && (
-                            <p className="text-xs text-gray-500 mb-2">Location: {transcript.location}</p>
+                          <p className="text-sm text-gray-600">
+                            <strong>Contributor:</strong> {content.contributor_name}
+                          </p>
+                          {content.location && (
+                            <p className="text-sm text-gray-500">
+                              <strong>Location:</strong> {content.location}
+                            </p>
                           )}
-                          {transcript.transcript && (
-                            <div className="bg-gray-50 p-3 rounded text-xs text-gray-700 border-l-2 border-indigo-200">
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="font-medium text-gray-600">Transcript Preview:</span>
-                                <span className="text-gray-400">
-                                  {Math.round(transcript.transcript.length / 5)} words
-                                </span>
-                              </div>
-                              <p className="line-clamp-3">
-                                {transcript.transcript.slice(0, 200)}
-                                {transcript.transcript.length > 200 && '...'}
-                              </p>
-                            </div>
+                          {content.file_type === 'audio' && content.transcript && (
+                            <p className="text-sm text-gray-500">
+                              <strong>Content:</strong> Audio transcript available
+                            </p>
                           )}
+                          {(content.file_type === 'document' || content.file_type === 'photo') && content.attribution_summary && (
+                            <p className="text-sm text-gray-500">
+                              <strong>Content:</strong> {content.attribution_summary.substring(0, 100)}...
+                            </p>
+                          )}
+                          <p className="text-sm text-gray-500">
+                            <strong>Created:</strong> {content.created_at ? new Date(content.created_at).toLocaleDateString() : 'Unknown'}
+                          </p>
                         </div>
                       </div>
                     ))}
@@ -405,7 +413,7 @@ export default function DraftsPage() {
                 
                 <div className="flex items-center justify-between pt-4 border-t">
                   <p className="text-sm text-gray-600">
-                    {selectedTranscripts.length} transcript{selectedTranscripts.length !== 1 ? 's' : ''} selected
+                    {selectedTranscripts.length} item{selectedTranscripts.length !== 1 ? 's' : ''} selected
                   </p>
                   <Button
                     onClick={handleGenerateDraft}
