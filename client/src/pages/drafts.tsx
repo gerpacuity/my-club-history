@@ -266,19 +266,25 @@ export default function DraftsPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-6 pb-20 -mt-10">
-        <div className="bg-white/80 backdrop-blur-sm border-0 shadow-2xl rounded-3xl overflow-hidden p-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left Column: Transcript Selection & Generation */}
-          <div className="space-y-6">
-            {/* Transcript Selection */}
+        <div className="bg-white/80 backdrop-blur-sm border-0 shadow-2xl rounded-3xl overflow-hidden p-8 space-y-8">
+          
+          {/* Section 1: Select Transcripts */}
+          <div>
+            <div className="flex items-center mb-6">
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-4">
+                1
+              </div>
+              <h2 className="text-2xl font-semibold text-gray-900">Select Transcripts</h2>
+            </div>
+            
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <CheckSquare className="mr-2 h-5 w-5" />
-                  Select Transcripts
+                  Choose Content for Chapter
                 </CardTitle>
                 <p className="text-sm text-gray-600">
-                  Choose transcribed interviews to include in your AI-generated draft
+                  Select transcribed interviews to include in your AI-generated chapter draft
                 </p>
               </CardHeader>
               <CardContent>
@@ -289,11 +295,11 @@ export default function DraftsPage() {
                     <p className="text-sm mt-1">Upload and transcribe audio files first</p>
                   </div>
                 ) : (
-                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                  <div className="space-y-4 max-h-96 overflow-y-auto">
                     {availableTranscripts.map((transcript) => (
                       <div
                         key={transcript.id}
-                        className="flex items-start space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50"
+                        className="flex items-start space-x-4 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                       >
                         <Checkbox
                           checked={selectedTranscripts.includes(transcript.id)}
@@ -301,14 +307,30 @@ export default function DraftsPage() {
                           className="mt-1"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-gray-900">{transcript.title}</p>
-                          <p className="text-sm text-gray-600">{transcript.contributor_name}</p>
+                          <div className="flex items-center space-x-3 mb-2">
+                            <p className="font-semibold text-gray-900">{transcript.title}</p>
+                            <Badge variant="outline" className="text-xs">
+                              {transcript.file_type?.toUpperCase() || 'AUDIO'}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-gray-600 mb-1">Contributor: {transcript.contributor_name}</p>
                           {transcript.location && (
-                            <p className="text-xs text-gray-500">{transcript.location}</p>
+                            <p className="text-xs text-gray-500 mb-2">Location: {transcript.location}</p>
                           )}
-                          <p className="text-xs text-gray-400 mt-1">
-                            {transcript.transcript ? `${transcript.transcript.length} chars` : 'No content'}
-                          </p>
+                          {transcript.transcript && (
+                            <div className="bg-gray-50 p-3 rounded text-xs text-gray-700 border-l-2 border-indigo-200">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="font-medium text-gray-600">Transcript Preview:</span>
+                                <span className="text-gray-400">
+                                  {Math.round(transcript.transcript.length / 5)} words
+                                </span>
+                              </div>
+                              <p className="line-clamp-3">
+                                {transcript.transcript.slice(0, 200)}
+                                {transcript.transcript.length > 200 && '...'}
+                              </p>
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -316,14 +338,26 @@ export default function DraftsPage() {
                 )}
               </CardContent>
             </Card>
+          </div>
 
-            {/* Generation Controls */}
+          {/* Section 2: Generate Draft */}
+          <div>
+            <div className="flex items-center mb-6">
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-4">
+                2
+              </div>
+              <h2 className="text-2xl font-semibold text-gray-900">Generate Draft</h2>
+            </div>
+            
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <Wand2 className="mr-2 h-5 w-5" />
-                  Generate Draft
+                  AI Chapter Creation
                 </CardTitle>
+                <p className="text-sm text-gray-600">
+                  Configure your chapter settings and generate an AI-powered draft
+                </p>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -353,7 +387,6 @@ export default function DraftsPage() {
                     value={customTitle}
                     onChange={(e) => setCustomTitle(e.target.value)}
                     placeholder="Enter custom chapter title or leave empty for auto-generated title"
-                    className="mb-4"
                   />
                 </div>
 
@@ -369,7 +402,8 @@ export default function DraftsPage() {
                     className="resize-none"
                   />
                 </div>
-                <div className="flex items-center justify-between">
+                
+                <div className="flex items-center justify-between pt-4 border-t">
                   <p className="text-sm text-gray-600">
                     {selectedTranscripts.length} transcript{selectedTranscripts.length !== 1 ? 's' : ''} selected
                   </p>
@@ -395,8 +429,15 @@ export default function DraftsPage() {
             </Card>
           </div>
 
-          {/* Right Column: Generated Drafts */}
+          {/* Section 3: Generated Drafts */}
           <div>
+            <div className="flex items-center mb-6">
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-4">
+                3
+              </div>
+              <h2 className="text-2xl font-semibold text-gray-900">Generated Drafts</h2>
+            </div>
+            
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
