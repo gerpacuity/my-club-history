@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Mic, Square, Play, Pause } from 'lucide-react';
+import { Mic, Square, Play, Pause, Trash2 } from 'lucide-react';
 
 interface AudioRecorderProps {
   onRecordingComplete: (audioBlob: Blob) => Promise<void>;
@@ -119,6 +119,21 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
     }
   };
 
+  const deleteRecording = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setRecordedBlob(null);
+    setIsPlaying(false);
+    setDuration(0);
+    
+    toast({
+      title: "Recording Deleted",
+      description: "Your recording has been deleted"
+    });
+  };
+
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -170,7 +185,7 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
 
         {recordedBlob && (
           <div className="border-t pt-4">
-            <div className="flex items-center justify-center space-x-4">
+            <div className="flex items-center justify-center space-x-3">
               <Button
                 onClick={playRecording}
                 variant="outline"
@@ -187,6 +202,16 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
                     Play
                   </>
                 )}
+              </Button>
+              
+              <Button
+                onClick={deleteRecording}
+                variant="outline"
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                data-testid="button-delete-recording"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
               </Button>
               
               <Button
