@@ -14,11 +14,12 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ObjectUploader } from '@/components/ObjectUploader';
+import { AudioRecorder } from '@/components/AudioRecorder';
 import { useCreateSubmission, useUploadUrl } from '@/hooks/use-submissions';
 import { insertSubmissionSchema } from '@shared/schema';
 import { 
   Upload, Shield, X, CloudUpload, Music2, Camera, FileText, 
-  CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft
+  CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft, Mic
 } from 'lucide-react';
 import clubBooksImage from '@assets/club-books.png';
 
@@ -264,6 +265,59 @@ export default function UploadPage() {
     }
   };
 
+  const handleRecordingComplete = async (audioBlob: Blob) => {
+    try {
+      // Get upload URL for the recorded audio
+      const response = await getUploadUrl.mutateAsync({ 
+        fileName: `recording-${Date.now()}.webm`,
+        fileType: 'audio/webm'
+      });
+      
+      if (!response || !response.uploadUrl) {
+        throw new Error('No upload URL received for recording');
+      }
+
+      // Upload the recorded audio blob
+      const uploadResponse = await fetch(response.uploadUrl, {
+        method: 'PUT',
+        body: audioBlob,
+        headers: {
+          'Content-Type': 'audio/webm'
+        }
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload recording');
+      }
+
+      // Extract object path and add to uploaded files
+      const url = new URL(response.uploadUrl);
+      const objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
+      
+      const recordingFile: FileWithMetadata = {
+        url: objectPath,
+        type: 'audio',
+        name: `Recording-${new Date().toLocaleTimeString()}.webm`
+      };
+
+      setUploadedFiles(prev => [...prev, recordingFile]);
+      
+      toast({
+        title: "Recording Saved",
+        description: "Your audio recording has been uploaded successfully",
+        variant: "default"
+      });
+
+    } catch (error) {
+      console.error('Recording upload error:', error);
+      toast({
+        title: "Recording Error",
+        description: "Failed to save your recording. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const getFileIcon = (type: string) => {
     switch (type) {
       case 'audio': return <Music2 className="h-5 w-5 text-indigo-600" />;
@@ -430,6 +484,26 @@ export default function UploadPage() {
                       </div>
                     </div>
                   </ObjectUploader>
+
+                  {/* Audio Recording Section */}
+                  <div className="mt-6">
+                    <div className="flex items-center justify-center mb-4">
+                      <div className="flex-1 border-t border-indigo-200"></div>
+                      <span className="px-4 text-sm text-indigo-600 font-medium">OR</span>
+                      <div className="flex-1 border-t border-indigo-200"></div>
+                    </div>
+                    <div className="bg-white p-4 rounded-xl border border-indigo-200">
+                      <div className="flex items-center mb-3">
+                        <Mic className="h-5 w-5 text-indigo-600 mr-2" />
+                        <h4 className="font-medium text-indigo-900">Record Audio Directly</h4>
+                      </div>
+                      <p className="text-sm text-indigo-700 mb-4">Record your story directly in your browser</p>
+                      <AudioRecorder
+                        onRecordingComplete={handleRecordingComplete}
+                        maxDuration={1800} // 30 minutes
+                      />
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
