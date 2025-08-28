@@ -451,7 +451,7 @@ export default function BookProjectsPage() {
                   
                   <div className="pt-3 space-y-2">
                     <Link href={`/status?project=${project.id}`}>
-                      <Button variant="outline" className="w-full border-gray-300 hover:bg-gray-50 hover:border-gray-400" data-testid={`link-go-to-project-${project.id}`}>
+                      <Button variant="outline" className="w-full border-gray-300 hover:bg-gray-100 hover:border-gray-500 text-gray-900 hover:text-gray-900" data-testid={`link-go-to-project-${project.id}`}>
                         <FileText className="h-4 w-4 mr-2" />
                         Go to Project
                       </Button>
