@@ -223,6 +223,17 @@ export default function DraftsPage() {
     setEditContent(draft.content || '');
   };
 
+  // Helper function to get the correct file URL for downloading
+  const getFileUrl = (content: Submission) => {
+    // Use the download API endpoint for audio files
+    if (content.file_type === 'audio' && content.audio_file_path) {
+      return `/api/submissions/${content.id}/download`;
+    }
+    // For other files, we would need similar download endpoints
+    // For now, return null as download functionality may not be implemented for all file types
+    return null;
+  };
+
   const handleSaveEdit = () => {
     if (!editingDraft) return;
     
@@ -305,106 +316,127 @@ export default function DraftsPage() {
                     <p className="text-sm mt-1">Upload and process files first (audio, documents, photos)</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-gray-50 border-b">
-                        <tr>
-                          <th className="text-left py-3 px-4 w-12">
-                            <Checkbox
-                              checked={selectedTranscripts.length === availableContent.length && availableContent.length > 0}
-                              onCheckedChange={(checked) => {
-                                if (checked) {
-                                  setSelectedTranscripts(availableContent.map(c => c.id));
-                                } else {
-                                  setSelectedTranscripts([]);
-                                }
-                              }}
-                              className="mt-1"
-                            />
-                          </th>
-                          <th className="text-left py-3 px-4 font-medium text-gray-700">Title</th>
-                          <th className="text-left py-3 px-4 font-medium text-gray-700">Type</th>
-                          <th className="text-left py-3 px-4 font-medium text-gray-700">Contributor</th>
-                          <th className="text-left py-3 px-4 font-medium text-gray-700">Location</th>
-                          <th className="text-left py-3 px-4 font-medium text-gray-700">Content Preview</th>
-                          <th className="text-left py-3 px-4 font-medium text-gray-700">Date</th>
-                          <th className="text-left py-3 px-4 font-medium text-gray-700">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200">
-                        {availableContent.map((content) => (
-                          <tr key={content.id} className="hover:bg-gray-50">
-                            <td className="py-3 px-4">
+                  <div className="border border-gray-200 rounded-lg overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
                               <Checkbox
-                                checked={selectedTranscripts.includes(content.id)}
-                                onCheckedChange={() => handleContentToggle(content.id)}
+                                checked={selectedTranscripts.length === availableContent.length && availableContent.length > 0}
+                                onCheckedChange={(checked) => {
+                                  if (checked) {
+                                    setSelectedTranscripts(availableContent.map(c => c.id));
+                                  } else {
+                                    setSelectedTranscripts([]);
+                                  }
+                                }}
                                 className="mt-1"
                               />
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="font-medium text-gray-900 max-w-xs truncate" title={content.title}>
-                                {content.title}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <Badge variant="outline" className="text-xs">
-                                {content.file_type?.toUpperCase() || 'CONTENT'}
-                              </Badge>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="text-sm text-gray-900">{content.contributor_name}</div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="text-sm text-gray-500 max-w-xs truncate" title={content.location || ''}>
-                                {content.location || '-'}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="text-sm text-gray-500 max-w-xs truncate">
-                                {content.file_type === 'audio' && content.transcript ? (
-                                  <span title="Audio transcript available">Transcript available</span>
-                                ) : (content.file_type === 'document' || content.file_type === 'photo') && content.attribution_summary ? (
-                                  <span title={content.attribution_summary}>
-                                    {content.attribution_summary.substring(0, 50)}...
-                                  </span>
-                                ) : (
-                                  <span className="text-gray-400">No preview</span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="text-sm text-gray-500">
-                                {content.created_at ? new Date(content.created_at).toLocaleDateString() : 'Unknown'}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-2">
-                                {content.file_type === 'audio' && content.transcript && (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => window.open(`/transcript/${content.id}`, '_blank')}
-                                    title="View transcript"
-                                  >
-                                    <Eye className="h-4 w-4" />
-                                  </Button>
-                                )}
-                                {content.original_file_url && (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => window.open(content.original_file_url!, '_blank')}
-                                    title="Download original file"
-                                  >
-                                    <Download className="h-4 w-4" />
-                                  </Button>
-                                )}
-                              </div>
-                            </td>
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                              Title
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                              Type
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                              Contributor
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                              Location
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                              Content Preview
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                              Date
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
+                              Actions
+                            </th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                          {availableContent.map((content) => (
+                            <tr key={content.id} className="hover:bg-gray-50 transition-colors">
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <Checkbox
+                                  checked={selectedTranscripts.includes(content.id)}
+                                  onCheckedChange={() => handleContentToggle(content.id)}
+                                />
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="font-medium text-gray-900 max-w-xs truncate" title={content.title}>
+                                  {content.title}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <Badge variant="outline" className="text-xs font-medium">
+                                  {content.file_type?.toUpperCase() || 'CONTENT'}
+                                </Badge>
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="text-sm text-gray-900 max-w-xs truncate" title={content.contributor_name}>
+                                  {content.contributor_name}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="text-sm text-gray-500 max-w-xs truncate" title={content.location || ''}>
+                                  {content.location || '-'}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="text-sm text-gray-500 max-w-xs truncate">
+                                  {content.file_type === 'audio' && content.transcript ? (
+                                    <span title="Audio transcript available" className="text-green-600 font-medium">
+                                      Transcript available
+                                    </span>
+                                  ) : (content.file_type === 'document' || content.file_type === 'photo') && content.attribution_summary ? (
+                                    <span title={content.attribution_summary}>
+                                      {content.attribution_summary.substring(0, 40)}...
+                                    </span>
+                                  ) : (
+                                    <span className="text-gray-400 italic">No preview</span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-500">
+                                  {content.created_at ? new Date(content.created_at).toLocaleDateString() : 'Unknown'}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="flex items-center gap-1">
+                                  {content.file_type === 'audio' && content.transcript && (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => window.open(`/transcript/${content.id}`, '_blank')}
+                                      title="View transcript"
+                                      className="h-8 w-8 p-0"
+                                    >
+                                      <Eye className="h-3 w-3" />
+                                    </Button>
+                                  )}
+                                  {getFileUrl(content) && (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => window.open(getFileUrl(content)!, '_blank')}
+                                      title="Download original file"
+                                      className="h-8 w-8 p-0"
+                                    >
+                                      <Download className="h-3 w-3" />
+                                    </Button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </CardContent>
