@@ -14,17 +14,50 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
   const [isPlaying, setIsPlaying] = useState(false);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [duration, setDuration] = useState(0);
+  const [audioLevel, setAudioLevel] = useState(0);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const dataArrayRef = useRef<Uint8Array | null>(null);
+  const animationRef = useRef<number | null>(null);
   
   const { toast } = useToast();
+
+  const analyzeAudio = () => {
+    if (analyserRef.current && dataArrayRef.current) {
+      analyserRef.current.getByteFrequencyData(dataArrayRef.current);
+      
+      // Calculate RMS (Root Mean Square) for audio level
+      let sum = 0;
+      for (let i = 0; i < dataArrayRef.current.length; i++) {
+        sum += dataArrayRef.current[i] * dataArrayRef.current[i];
+      }
+      const rms = Math.sqrt(sum / dataArrayRef.current.length);
+      const level = Math.min(100, (rms / 128) * 100); // Normalize to 0-100
+      
+      setAudioLevel(level);
+      
+      if (isRecording) {
+        animationRef.current = requestAnimationFrame(analyzeAudio);
+      }
+    }
+  };
 
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Set up audio analysis
+      const audioContext = new AudioContext();
+      const source = audioContext.createMediaStreamSource(stream);
+      analyserRef.current = audioContext.createAnalyser();
+      analyserRef.current.fftSize = 256;
+      const bufferLength = analyserRef.current.frequencyBinCount;
+      dataArrayRef.current = new Uint8Array(bufferLength);
+      source.connect(analyserRef.current);
       
       mediaRecorderRef.current = new MediaRecorder(stream);
       audioChunksRef.current = [];
@@ -39,13 +72,22 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         setRecordedBlob(audioBlob);
         
-        // Clean up stream
+        // Clean up stream and audio context
         stream.getTracks().forEach(track => track.stop());
+        audioContext.close();
+        if (animationRef.current) {
+          cancelAnimationFrame(animationRef.current);
+          animationRef.current = null;
+        }
+        setAudioLevel(0);
       };
       
       mediaRecorderRef.current.start();
       setIsRecording(true);
       setDuration(0);
+      
+      // Start audio level monitoring
+      analyzeAudio();
       
       // Start duration timer
       intervalRef.current = setInterval(() => {
@@ -78,6 +120,13 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
+    
+    if (animationRef.current) {
+      cancelAnimationFrame(animationRef.current);
+      animationRef.current = null;
+    }
+    
+    setAudioLevel(0);
   };
 
   const playRecording = () => {
@@ -153,6 +202,27 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
           <div className="text-3xl font-mono text-primary mb-4">
             {formatDuration(duration)}
           </div>
+
+          {isRecording && (
+            <div className="mb-4">
+              <div className="text-sm text-gray-600 mb-2">Audio Level</div>
+              <div className="w-full max-w-xs mx-auto bg-gray-200 rounded-full h-3 overflow-hidden">
+                <div 
+                  className="h-full transition-all duration-75 rounded-full"
+                  style={{ 
+                    width: `${audioLevel}%`,
+                    backgroundColor: audioLevel > 70 ? '#ef4444' : 
+                                   audioLevel > 30 ? '#f59e0b' : 
+                                   audioLevel > 5 ? '#10b981' : '#6b7280'
+                  }}
+                  data-testid="audio-level-bar"
+                />
+              </div>
+              <div className="text-xs text-gray-500 mt-1">
+                {audioLevel > 5 ? '🎤 Recording...' : '🔇 Speak louder'}
+              </div>
+            </div>
+          )}
           
           <div className="flex items-center justify-center space-x-4">
             {!isRecording ? (
