@@ -220,6 +220,9 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
           <Mic className="mr-3 h-5 w-5 text-primary" />
           Record Audio Story
         </CardTitle>
+        <p className="text-sm text-gray-600 mt-2">
+          Record your story directly in the browser. If recording doesn't work, you can always upload an audio file you've recorded elsewhere.
+        </p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="text-center">
