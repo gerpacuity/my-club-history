@@ -382,11 +382,11 @@ export default function BookProjectsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {projects.map((project) => (
-            <Card key={project.id} className="group relative overflow-hidden bg-white shadow-[0_8px_30px_rgb(0,0,0,0.15)] hover:shadow-[0_20px_60px_rgb(0,0,0,0.25)] border-2 border-gray-200 hover:border-gray-300 hover:scale-[1.02] transition-all duration-500 bg-gradient-to-br from-white via-gray-50/40 to-blue-50/30">
+            <Card key={project.id} className="group relative overflow-hidden bg-white border border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md transition-all duration-200">
               <CardHeader className="pb-3 relative z-10">
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
-                    <CardTitle className="text-xl font-bold mb-1 text-gray-900" data-testid={`text-project-title-${project.id}`}>
+                    <CardTitle className="text-lg font-semibold mb-1 text-gray-900" data-testid={`text-project-title-${project.id}`}>
                       {project.title}
                     </CardTitle>
                     <Badge
@@ -451,7 +451,7 @@ export default function BookProjectsPage() {
                   
                   <div className="pt-3 space-y-2">
                     <Link href={`/status?project=${project.id}`}>
-                      <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-md" data-testid={`link-go-to-project-${project.id}`}>
+                      <Button variant="outline" className="w-full border-gray-300 hover:bg-gray-50 hover:border-gray-400" data-testid={`link-go-to-project-${project.id}`}>
                         <FileText className="h-4 w-4 mr-2" />
                         Go to Project
                       </Button>
