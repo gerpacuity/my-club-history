@@ -19,7 +19,13 @@ import {
   X,
   Plus,
   Trash2,
-  FolderOpen
+  FolderOpen,
+  Download,
+  ExternalLink,
+  Clock,
+  Users,
+  BookOpen,
+  Sparkles
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Submission, Chapter } from '@shared/schema';
@@ -299,48 +305,106 @@ export default function DraftsPage() {
                     <p className="text-sm mt-1">Upload and process files first (audio, documents, photos)</p>
                   </div>
                 ) : (
-                  <div className="space-y-4 max-h-96 overflow-y-auto">
-                    {availableContent.map((content) => (
-                      <div
-                        key={content.id}
-                        className="flex items-start space-x-4 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                      >
-                        <Checkbox
-                          checked={selectedTranscripts.includes(content.id)}
-                          onCheckedChange={() => handleContentToggle(content.id)}
-                          className="mt-1"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center space-x-3 mb-2">
-                            <p className="font-semibold text-gray-900">{content.title}</p>
-                            <Badge variant="outline" className="text-xs">
-                              {content.file_type?.toUpperCase() || 'CONTENT'}
-                            </Badge>
-                          </div>
-                          <p className="text-sm text-gray-600">
-                            <strong>Contributor:</strong> {content.contributor_name}
-                          </p>
-                          {content.location && (
-                            <p className="text-sm text-gray-500">
-                              <strong>Location:</strong> {content.location}
-                            </p>
-                          )}
-                          {content.file_type === 'audio' && content.transcript && (
-                            <p className="text-sm text-gray-500">
-                              <strong>Content:</strong> Audio transcript available
-                            </p>
-                          )}
-                          {(content.file_type === 'document' || content.file_type === 'photo') && content.attribution_summary && (
-                            <p className="text-sm text-gray-500">
-                              <strong>Content:</strong> {content.attribution_summary.substring(0, 100)}...
-                            </p>
-                          )}
-                          <p className="text-sm text-gray-500">
-                            <strong>Created:</strong> {content.created_at ? new Date(content.created_at).toLocaleDateString() : 'Unknown'}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gray-50 border-b">
+                        <tr>
+                          <th className="text-left py-3 px-4 w-12">
+                            <Checkbox
+                              checked={selectedTranscripts.length === availableContent.length && availableContent.length > 0}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setSelectedTranscripts(availableContent.map(c => c.id));
+                                } else {
+                                  setSelectedTranscripts([]);
+                                }
+                              }}
+                              className="mt-1"
+                            />
+                          </th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-700">Title</th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-700">Type</th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-700">Contributor</th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-700">Location</th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-700">Content Preview</th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-700">Date</th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-700">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200">
+                        {availableContent.map((content) => (
+                          <tr key={content.id} className="hover:bg-gray-50">
+                            <td className="py-3 px-4">
+                              <Checkbox
+                                checked={selectedTranscripts.includes(content.id)}
+                                onCheckedChange={() => handleContentToggle(content.id)}
+                                className="mt-1"
+                              />
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="font-medium text-gray-900 max-w-xs truncate" title={content.title}>
+                                {content.title}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <Badge variant="outline" className="text-xs">
+                                {content.file_type?.toUpperCase() || 'CONTENT'}
+                              </Badge>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="text-sm text-gray-900">{content.contributor_name}</div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="text-sm text-gray-500 max-w-xs truncate" title={content.location || ''}>
+                                {content.location || '-'}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="text-sm text-gray-500 max-w-xs truncate">
+                                {content.file_type === 'audio' && content.transcript ? (
+                                  <span title="Audio transcript available">Transcript available</span>
+                                ) : (content.file_type === 'document' || content.file_type === 'photo') && content.attribution_summary ? (
+                                  <span title={content.attribution_summary}>
+                                    {content.attribution_summary.substring(0, 50)}...
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">No preview</span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="text-sm text-gray-500">
+                                {content.created_at ? new Date(content.created_at).toLocaleDateString() : 'Unknown'}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-2">
+                                {content.file_type === 'audio' && content.transcript && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => window.open(`/transcript/${content.id}`, '_blank')}
+                                    title="View transcript"
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                {content.original_file_url && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => window.open(content.original_file_url!, '_blank')}
+                                    title="Download original file"
+                                  >
+                                    <Download className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </CardContent>
