@@ -48,7 +48,14 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
 
   const startRecording = async () => {
     try {
+      // Check if getUserMedia is supported
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('getUserMedia not supported in this browser');
+      }
+
+      console.log('Requesting microphone access...');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      console.log('Microphone access granted');
       
       // Set up audio analysis
       const audioContext = new AudioContext();
@@ -101,9 +108,26 @@ export function AudioRecorder({ onRecordingComplete, maxDuration = 600 }: AudioR
       }, 1000);
       
     } catch (error) {
+      console.error('Microphone access error:', error);
+      let errorMessage = "Unable to access microphone.";
+      
+      if (error instanceof Error) {
+        if (error.name === 'NotAllowedError') {
+          errorMessage = "Microphone access denied. Please allow microphone permissions and try again.";
+        } else if (error.name === 'NotFoundError') {
+          errorMessage = "No microphone found. Please connect a microphone and try again.";
+        } else if (error.name === 'NotSupportedError') {
+          errorMessage = "Microphone access not supported. Try using HTTPS or a different browser.";
+        } else if (error.message.includes('getUserMedia not supported')) {
+          errorMessage = "Your browser doesn't support audio recording. Please use Chrome, Firefox, or Safari.";
+        } else {
+          errorMessage = `Microphone error: ${error.message}`;
+        }
+      }
+      
       toast({
         title: "Recording Error",
-        description: "Unable to access microphone. Please check permissions.",
+        description: errorMessage,
         variant: "destructive"
       });
     }
