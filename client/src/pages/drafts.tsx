@@ -412,7 +412,37 @@ export default function DraftsPage() {
                                     <Button
                                       variant="outline"
                                       size="sm"
-                                      onClick={() => window.open(`/transcript/${content.id}`, '_blank')}
+                                      onClick={() => {
+                                        const newWindow = window.open('', '_blank');
+                                        if (newWindow) {
+                                          newWindow.document.write(`
+                                            <html>
+                                              <head>
+                                                <title>Transcript: ${content.title}</title>
+                                                <style>
+                                                  body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 2rem; line-height: 1.6; }
+                                                  .header { border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; margin-bottom: 2rem; }
+                                                  .title { font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem; }
+                                                  .meta { color: #6b7280; font-size: 0.875rem; }
+                                                  .transcript { white-space: pre-wrap; }
+                                                </style>
+                                              </head>
+                                              <body>
+                                                <div class="header">
+                                                  <div class="title">${content.title}</div>
+                                                  <div class="meta">
+                                                    Contributor: ${content.contributor_name}<br>
+                                                    ${content.location ? `Location: ${content.location}<br>` : ''}
+                                                    Date: ${content.created_at ? new Date(content.created_at).toLocaleDateString() : 'Unknown'}
+                                                  </div>
+                                                </div>
+                                                <div class="transcript">${content.transcript}</div>
+                                              </body>
+                                            </html>
+                                          `);
+                                          newWindow.document.close();
+                                        }
+                                      }}
                                       title="View transcript"
                                       className="h-8 w-8 p-0"
                                     >
