@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "./db";
-import { bookProjects, submissions } from "@shared/schema";
+import { bookProjects, submissions, chapters } from "@shared/schema";
 import type { BookProject, NewBookProject } from "@shared/schema";
 
 export class BookProjectService {
@@ -43,10 +43,13 @@ export class BookProjectService {
   }
 
   async deleteProject(id: string): Promise<void> {
-    // First delete all associated submissions to avoid foreign key constraint
+    // First delete all associated chapters to avoid foreign key constraint
+    await db.delete(chapters).where(eq(chapters.book_project_id, id));
+    
+    // Then delete all associated submissions to avoid foreign key constraint
     await db.delete(submissions).where(eq(submissions.book_project_id, id));
     
-    // Then delete the project
+    // Finally delete the project
     await db.delete(bookProjects).where(eq(bookProjects.id, id));
   }
 
@@ -56,12 +59,10 @@ export class BookProjectService {
       .from(submissions)
       .where(eq(submissions.book_project_id, id));
 
-    // Count unique contributors (by email or name)
+    // Count unique contributors (by name)
     const uniqueContributors = new Set();
     projectSubmissions.forEach(submission => {
-      if (submission.contributor_email) {
-        uniqueContributors.add(submission.contributor_email);
-      } else if (submission.contributor_name) {
+      if (submission.contributor_name) {
         uniqueContributors.add(submission.contributor_name);
       }
     });
