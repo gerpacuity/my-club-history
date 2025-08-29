@@ -130,6 +130,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Import content from URL (text content, YouTube, etc.)
+  app.post("/api/import/url", async (req, res) => {
+    try {
+      const { url, projectId } = req.body;
+
+      if (!url) {
+        return res.status(400).json({ error: "URL is required" });
+      }
+
+      if (!projectId) {
+        return res.status(400).json({ error: "Project ID is required" });
+      }
+
+      // Basic URL validation
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(url);
+      } catch {
+        return res.status(400).json({ error: "Invalid URL format" });
+      }
+
+      console.log(`Importing content from: ${url}`);
+
+      // For now, return a mock response to test the frontend
+      // TODO: Implement actual content extraction logic
+      const response = {
+        success: true,
+        audioPath: '/objects/mock-import-audio.mp3',
+        title: `Import from ${parsedUrl.hostname}`,
+        source: parsedUrl.hostname,
+        contentType: 'text', // or 'video', 'audio'
+        extractedText: 'Mock extracted content...',
+        metadata: {
+          url: url,
+          title: 'Mock Title',
+          description: 'Mock description',
+          source: parsedUrl.hostname,
+          imported_at: new Date().toISOString()
+        }
+      };
+
+      res.json(response);
+    } catch (error) {
+      console.error("URL import error:", error);
+      res.status(500).json({ error: "Failed to import content from URL" });
+    }
+  });
+
   // Create a new submission
   app.post("/api/submissions", async (req, res) => {
     try {
