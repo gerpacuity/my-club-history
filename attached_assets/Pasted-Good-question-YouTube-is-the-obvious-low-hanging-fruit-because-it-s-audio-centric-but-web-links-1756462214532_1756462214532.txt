@@ -1,0 +1,74 @@
+Good question — YouTube is the obvious low-hanging fruit because it’s audio-centric, but **web links (articles, blogs, PDFs behind URLs, online newsletters)** are just as important for community history. If your pipeline is meant to capture the *living record*, then text sources matter just as much as spoken ones.
+
+Here’s how I’d think about it:
+
+---
+
+### 1. Different Animal, Same Cage
+
+* With YouTube, you’re extracting **audio** + **metadata**.
+* With web links, you’re extracting **text** + **metadata**.
+* But the **downstream shape** is the same: a JSON record that contains
+
+  * the *content* (transcript vs scraped text)
+  * the *source metadata* (title, author/uploader, URL, publish date)
+
+That means your pipeline doesn’t change — just the ingestion adapter.
+
+---
+
+### 2. How to Ingest Web Links
+
+* **Boilerplate removal libraries**:
+
+  * Python’s `newspaper3k`, `trafilatura`, or `readability-lxml` → clean article text, remove ads/nav clutter.
+* **Metadata**:
+
+  * `title`, `byline`, `published_date` often come from OpenGraph or `<meta>` tags.
+* **Fallback**: if a site is messy, store a “raw HTML snapshot” alongside extracted text for archival fidelity.
+
+---
+
+### 3. Attribution + Archival Bonus
+
+For history work, it’s not enough to scrape — you want provenance:
+
+* `url`
+* `domain`
+* `retrieved_at` (ISO timestamp, since web content changes)
+* Optional: SHA256 hash of the raw HTML (proves integrity if ever challenged).
+
+This way, if the article disappears or gets edited, you still have a frozen record with evidence.
+
+---
+
+### 4. Risks & Gotchas
+
+* **Copyright / fair use**: You can *reference* and archive for research/documentation, but wholesale republishing may cause issues.
+* **Dynamic sites (JS-heavy)**: Some articles won’t scrape clean without headless browsing (e.g. Playwright/Puppeteer).
+* **Paywalls**: Some content is legally tricky; you’ll need a policy on whether to support them.
+
+---
+
+### 5. Why It’s Valuable for Community History
+
+* Old club newsletters, parish news, sports reports, obituary notes — they’re all disappearing from the web every day.
+* Adding “Import from Web” lets community groups capture ephemeral local journalism into the same record set as their oral histories.
+* You end up with transcripts (spoken history) **and** written artifacts (press, blogs, notices) all sitting in one searchable JSON corpus.
+
+---
+
+### My Suggestion
+
+Absolutely add this, but:
+
+* Keep it **modular** like the YouTube adapter:
+
+  * `source = "upload" | "record" | "youtube" | "weblink"`
+* Treat each ingestion as producing a consistent JSON block: `{ content, metadata, provenance }`.
+
+That way, the downstream doesn’t care whether it came from someone’s voice, a video, or an online article.
+
+---
+
+Want me to **sketch the unified JSON schema** that covers *audio, video, and text ingests* so your Replit platform always gets the same structured output regardless of source? That’s the keystone if you want this to scale.
