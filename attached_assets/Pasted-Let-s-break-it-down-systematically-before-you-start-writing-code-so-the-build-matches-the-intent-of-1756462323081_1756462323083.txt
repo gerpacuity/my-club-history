@@ -1,0 +1,97 @@
+Let’s break it down systematically before you start writing code, so the build matches the intent of the platform rather than just bolting on features:
+
+---
+
+### 1. **Implementation Priority**
+
+Go **YouTube first**.
+
+* It’s a closer cousin to your existing audio pipeline (just another “audio source”).
+* Lower technical friction: `yt-dlp` + Gladia.
+* Immediate, obvious value for oral history projects (interviews, talks, community channel uploads).
+* Web scraping has more edge cases (JS-heavy sites, paywalls, boilerplate removal).
+
+Once YouTube ingestion is stable, web link ingestion can be added as the “text twin.”
+
+---
+
+### 2. **UI/UX Integration**
+
+The cleanest approach is **tabs** on the upload page:
+`[ Upload File ] | [ Record Audio ] | [ Import from URL ]`
+
+* Keeps the mental model consistent (three equal ingestion options).
+* “Import from URL” tab can handle both **YouTube** and **Web Links**.
+* If you want slickness later, auto-detect URL type (YouTube vs article) — but keep v1 explicit to reduce errors.
+
+---
+
+### 3. **Content Processing**
+
+* **YouTube:** process as audio → transcript.
+* **Web links:** two modes:
+
+  1. **Archival fidelity:** store full scraped text + raw HTML snapshot (optional hash for provenance).
+  2. **Value-add layer (optional):** AI summarization / structuring for readability, but *always keep the raw text*.
+
+For history work, *preservation beats prettification*. Summaries are nice, but they must sit alongside the unaltered record.
+
+---
+
+### 4. **Error Handling**
+
+* **YouTube**
+
+  * Private/deleted/blocked → return structured error JSON (`status: failed, reason: "Video unavailable"`)
+  * Overlength (>2h) → either cap or chunk into segments (decide on policy).
+* **Web links**
+
+  * JS/paywall fail → same: `status: failed, reason: "Page requires JS or is paywalled"`
+  * Optionally, let the user paste raw text if auto-extract fails.
+
+Fail gracefully, but *preserve the attempt* (so the historian knows something was there but inaccessible).
+
+---
+
+### 5. **Attribution Display**
+
+Best practice: **separate metadata fields**, not baked into the transcript/text.
+
+* Example JSON:
+
+  ```json
+  {
+    "content": "transcribed text or scraped text here",
+    "metadata": {
+      "source_url": "...",
+      "title": "...",
+      "author_or_uploader": "...",
+      "published_date": "...",
+      "retrieved_at": "..."
+    }
+  }
+  ```
+* You can still *render attribution* visibly in the UI (“Transcript from YouTube video: \[Title] by \[Uploader]”), but don’t corrupt the core text.
+
+---
+
+### 6. **Dependencies**
+
+* **YouTube:** `yt-dlp`, `ffmpeg` (for audio).
+* **Web links:** start with `trafilatura` or `newspaper3k` (good at boilerplate removal). Later, headless Chrome/Playwright for tougher cases.
+* Yes, bake them into your Replit build now — they’re lightweight and won’t add much overhead. Better than deferring infra setup.
+
+---
+
+### TL;DR Recommendations
+
+* Start with **YouTube import** (simpler + high value).
+* Add an **Import from URL tab** to the UI.
+* For web links: **store raw + structured** (never just summary).
+* **Error handling = structured JSON** with clear failure reasons.
+* Keep attribution **separate in metadata** (clean, future-proof).
+* Add `yt-dlp`, `ffmpeg`, `trafilatura` (or similar) as dependencies up front.
+
+---
+
+Would you like me to draft the **unified JSON schema** now, so both YouTube and web link imports land in the same structure from day one? That way you won’t have to retrofit later.

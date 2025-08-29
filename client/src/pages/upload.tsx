@@ -19,8 +19,9 @@ import { useCreateSubmission, useUploadUrl } from '@/hooks/use-submissions';
 import { insertSubmissionSchema } from '@shared/schema';
 import { 
   Upload, Shield, X, CloudUpload, Music2, Camera, FileText, 
-  CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft, Mic
+  CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft, Mic, Link
 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import clubBooksImage from '@assets/club-books.png';
 
 const uploadFormSchema = insertSubmissionSchema.extend({
@@ -61,6 +62,8 @@ export default function UploadPage() {
   const [selectedFileForMetadata, setSelectedFileForMetadata] = useState<number | null>(null);
   const [currentStep, setCurrentStep] = useState(projectParam ? 2 : 1); // 1: Select Project, 2: Upload, 3: Details, 4: Review
   const [selectedProject, setSelectedProject] = useState<string>(projectParam || '');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [isProcessingUrl, setIsProcessingUrl] = useState(false);
   
   // Fetch project details if project is pre-selected
   const { data: projectData } = useQuery({
@@ -318,6 +321,66 @@ export default function UploadPage() {
     }
   };
 
+  const handleYoutubeImport = async () => {
+    if (!youtubeUrl.trim()) {
+      toast({
+        title: "URL Required",
+        description: "Please enter a YouTube URL",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsProcessingUrl(true);
+
+    try {
+      // TODO: Call backend YouTube processing endpoint
+      const response = await fetch('/api/import/youtube', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          url: youtubeUrl,
+          projectId: selectedProject
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to import YouTube video');
+      }
+
+      const result = await response.json();
+      
+      // Add the imported audio to uploaded files
+      const importedFile: FileWithMetadata = {
+        url: result.audioPath,
+        type: 'audio',
+        name: result.title || 'YouTube Import'
+      };
+
+      setUploadedFiles(prev => [...prev, importedFile]);
+      setYoutubeUrl('');
+      
+      toast({
+        title: "Import Successful",
+        description: "YouTube video has been imported and is being transcribed",
+        variant: "default"
+      });
+
+    } catch (error) {
+      console.error('YouTube import error:', error);
+      toast({
+        title: "Import Failed",
+        description: error instanceof Error ? error.message : "Failed to import YouTube video. Please check the URL and try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessingUrl(false);
+    }
+  };
+
   const getFileIcon = (type: string) => {
     switch (type) {
       case 'audio': return <Music2 className="h-5 w-5 text-indigo-600" />;
@@ -455,86 +518,152 @@ export default function UploadPage() {
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Primary Audio Upload */}
-              <Card className="border-2 border-indigo-200 bg-indigo-50/30">
-                <CardHeader className="pb-4">
-                  <CardTitle className="flex items-center text-indigo-900">
-                    <Music2 className="mr-3 h-6 w-6 text-indigo-600" />
-                    Audio Recording
-                    <Badge className="ml-auto bg-indigo-600">Required</Badge>
-                  </CardTitle>
-                  <p className="text-sm text-indigo-700">Upload your main story recording</p>
-                </CardHeader>
-                <CardContent>
-                  <ObjectUploader
-                    maxNumberOfFiles={10}
-                    maxFileSize={100 * 1024 * 1024}
-                    onGetUploadParameters={handleFileUpload}
-                    onComplete={handleUploadComplete}
-                    onFileSelected={handleFileSelected}
-                    buttonClassName="w-full h-40 border-2 border-dashed border-indigo-300 hover:border-indigo-400 bg-white hover:bg-indigo-50/50 transition-all duration-200 rounded-xl"
-                  >
-                    <div className="text-center">
-                      <CloudUpload className="h-16 w-16 text-indigo-400 mb-4 mx-auto" />
-                      <p className="text-lg font-semibold text-indigo-900 mb-2">Drop audio files here</p>
-                      <p className="text-sm text-indigo-600">or click to browse • Max 100MB</p>
-                      <div className="mt-3 text-xs text-indigo-500">
-                        MP3, WAV, M4A, FLAC, WebM supported
+            <Card className="max-w-4xl mx-auto">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Upload className="mr-3 h-6 w-6 text-indigo-600" />
+                  Add Content to Your Project
+                </CardTitle>
+                <p className="text-sm text-gray-600">Choose how you'd like to add content to your community history project</p>
+              </CardHeader>
+              <CardContent>
+                <Tabs defaultValue="files" className="w-full">
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="files" className="flex items-center gap-2">
+                      <CloudUpload className="h-4 w-4" />
+                      Upload Files
+                    </TabsTrigger>
+                    <TabsTrigger value="record" className="flex items-center gap-2">
+                      <Mic className="h-4 w-4" />
+                      Record Audio
+                    </TabsTrigger>
+                    <TabsTrigger value="import" className="flex items-center gap-2">
+                      <Link className="h-4 w-4" />
+                      Import from URL
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="files" className="mt-6">
+                    <div className="grid md:grid-cols-2 gap-6">
+                      {/* Audio Upload */}
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                          <Music2 className="h-5 w-5 text-indigo-600" />
+                          <h3 className="font-semibold text-indigo-900">Audio Files</h3>
+                          <Badge className="bg-indigo-600">Primary Content</Badge>
+                        </div>
+                        <ObjectUploader
+                          maxNumberOfFiles={10}
+                          maxFileSize={100 * 1024 * 1024}
+                          onGetUploadParameters={handleFileUpload}
+                          onComplete={handleUploadComplete}
+                          onFileSelected={handleFileSelected}
+                          buttonClassName="w-full h-40 border-2 border-dashed border-indigo-300 hover:border-indigo-400 bg-indigo-50/30 hover:bg-indigo-50/50 transition-all duration-200 rounded-xl"
+                        >
+                          <div className="text-center">
+                            <CloudUpload className="h-16 w-16 text-indigo-400 mb-4 mx-auto" />
+                            <p className="text-lg font-semibold text-indigo-900 mb-2">Drop audio files here</p>
+                            <p className="text-sm text-indigo-600">or click to browse • Max 100MB</p>
+                            <div className="mt-3 text-xs text-indigo-500">
+                              MP3, WAV, M4A, FLAC, WebM supported
+                            </div>
+                          </div>
+                        </ObjectUploader>
+                      </div>
+
+                      {/* Supporting Files */}
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-5 w-5 text-gray-600" />
+                          <h3 className="font-semibold text-gray-700">Supporting Files</h3>
+                          <Badge variant="outline">Optional</Badge>
+                        </div>
+                        <ObjectUploader
+                          maxNumberOfFiles={10}
+                          maxFileSize={50 * 1024 * 1024}
+                          onGetUploadParameters={handleFileUpload}
+                          onComplete={handleUploadComplete}
+                          onFileSelected={handleFileSelected}
+                          buttonClassName="w-full h-40 border-2 border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100 transition-all duration-200 rounded-xl"
+                        >
+                          <div className="text-center">
+                            <Plus className="h-12 w-12 text-gray-400 mb-3 mx-auto" />
+                            <p className="text-sm font-medium text-gray-700 mb-1">Photos, documents, clippings</p>
+                            <p className="text-xs text-gray-500">JPG, PNG, PDF, DOC • Max 50MB each</p>
+                          </div>
+                        </ObjectUploader>
                       </div>
                     </div>
-                  </ObjectUploader>
+                  </TabsContent>
 
-                  {/* Audio Recording Section */}
-                  <div className="mt-6">
-                    <div className="flex items-center justify-center mb-4">
-                      <div className="flex-1 border-t border-indigo-200"></div>
-                      <span className="px-4 text-sm text-indigo-600 font-medium">OR</span>
-                      <div className="flex-1 border-t border-indigo-200"></div>
-                    </div>
-                    <div className="bg-white p-4 rounded-xl border border-indigo-200">
-                      <div className="flex items-center mb-3">
-                        <Mic className="h-5 w-5 text-indigo-600 mr-2" />
-                        <h4 className="font-medium text-indigo-900">Record Audio Directly</h4>
+                  <TabsContent value="record" className="mt-6">
+                    <div className="max-w-2xl mx-auto">
+                      <div className="bg-indigo-50 p-6 rounded-xl border border-indigo-200">
+                        <div className="flex items-center mb-4">
+                          <Mic className="h-6 w-6 text-indigo-600 mr-3" />
+                          <h3 className="text-lg font-semibold text-indigo-900">Record Your Story</h3>
+                        </div>
+                        <p className="text-sm text-indigo-700 mb-6">Record your story directly in your browser. Perfect for interviews or spoken memories.</p>
+                        <AudioRecorder
+                          onRecordingComplete={handleRecordingComplete}
+                          maxDuration={1800} // 30 minutes
+                        />
                       </div>
-                      <p className="text-sm text-indigo-700 mb-4">Record your story directly in your browser</p>
-                      <AudioRecorder
-                        onRecordingComplete={handleRecordingComplete}
-                        maxDuration={1800} // 30 minutes
-                      />
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </TabsContent>
 
-              {/* Photos, Clippings & Documents */}
-              <Card>
-                <CardHeader className="pb-4">
-                  <CardTitle className="flex items-center">
-                    <Upload className="mr-3 h-6 w-6 text-gray-600" />
-                    Photos, Clippings & Documents
-                    <Badge variant="outline" className="ml-auto">Optional</Badge>
-                  </CardTitle>
-                  <p className="text-sm text-gray-600">Photos, documents, and other files</p>
-                </CardHeader>
-                <CardContent>
-                  <ObjectUploader
-                    maxNumberOfFiles={10}
-                    maxFileSize={50 * 1024 * 1024}
-                    onGetUploadParameters={handleFileUpload}
-                    onComplete={handleUploadComplete}
-                    onFileSelected={handleFileSelected}
-                    buttonClassName="w-full h-32 border-2 border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100 transition-all duration-200 rounded-xl"
-                  >
-                    <div className="text-center">
-                      <Plus className="h-12 w-12 text-gray-400 mb-3 mx-auto" />
-                      <p className="text-sm font-medium text-gray-700 mb-1">Add supporting files</p>
-                      <p className="text-xs text-gray-500">Photos, PDFs, documents • Max 50MB each</p>
+                  <TabsContent value="import" className="mt-6">
+                    <div className="max-w-2xl mx-auto">
+                      <div className="bg-blue-50 p-6 rounded-xl border border-blue-200">
+                        <div className="flex items-center mb-4">
+                          <Link className="h-6 w-6 text-blue-600 mr-3" />
+                          <h3 className="text-lg font-semibold text-blue-900">Import from YouTube</h3>
+                        </div>
+                        <p className="text-sm text-blue-700 mb-6">Import audio from YouTube videos to create transcripts for your community archive.</p>
+                        
+                        <div className="space-y-4">
+                          <div>
+                            <Label htmlFor="youtube-url" className="text-sm font-medium text-blue-900">YouTube URL</Label>
+                            <Input
+                              id="youtube-url"
+                              type="url"
+                              placeholder="https://www.youtube.com/watch?v=..."
+                              value={youtubeUrl}
+                              onChange={(e) => setYoutubeUrl(e.target.value)}
+                              className="mt-2"
+                              disabled={isProcessingUrl}
+                              data-testid="input-youtube-url"
+                            />
+                          </div>
+                          
+                          <Button 
+                            onClick={handleYoutubeImport}
+                            disabled={!youtubeUrl.trim() || isProcessingUrl}
+                            className="w-full bg-blue-600 hover:bg-blue-700"
+                            data-testid="button-import-youtube"
+                          >
+                            {isProcessingUrl ? (
+                              <>Processing...</>
+                            ) : (
+                              <>
+                                <Link className="mr-2 h-4 w-4" />
+                                Import YouTube Video
+                              </>
+                            )}
+                          </Button>
+                          
+                          <div className="text-xs text-blue-600 space-y-1">
+                            <p>• Supports public YouTube videos</p>
+                            <p>• Audio will be extracted and transcribed automatically</p>
+                            <p>• Original source attribution will be preserved</p>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </ObjectUploader>
-                </CardContent>
-              </Card>
-            </div>
+                  </TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
 
             {/* Uploaded Files Preview */}
             {uploadedFiles.length > 0 && (

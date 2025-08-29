@@ -40,9 +40,16 @@ export const submissions = sqliteTable("submissions", {
   moderation_notes: text("moderation_notes"),
   moderated_by: text("moderated_by").references(() => users.id),
   moderated_at: integer("moderated_at", { mode: "timestamp" }),
+  
+  // Source information for unified ingestion
+  source_type: text("source_type").notNull().default('upload'), // 'upload', 'recording', 'youtube', 'weblink'
+  source_url: text("source_url"), // Original URL for youtube/weblink imports
+  source_metadata: text("source_metadata"), // JSON metadata from source (title, author, publish_date, etc.)
+  retrieved_at: integer("retrieved_at", { mode: "timestamp" }), // When URL content was retrieved
+  
   audio_file_path: text("audio_file_path"), // Object storage path
   original_filename: text("original_filename"), // Original filename when uploaded
-  file_type: text("file_type", { enum: ['audio', 'photo', 'document'] }), // Frontend-detected file type
+  file_type: text("file_type"), // 'audio', 'photo', 'document' - Frontend-detected file type
   transcript: text("transcript"), // Final transcript ready for use (renamed from transcription)
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
   updated_at: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),

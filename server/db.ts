@@ -78,6 +78,55 @@ export async function initializeDatabase() {
       );
     `);
 
+    // Add new columns for URL import support if they don't exist
+    try {
+      sqlite.exec(`
+        ALTER TABLE submissions ADD COLUMN source_type TEXT DEFAULT 'upload';
+      `);
+    } catch (error) {
+      // Column might already exist, ignore error
+    }
+
+    try {
+      sqlite.exec(`
+        ALTER TABLE submissions ADD COLUMN source_url TEXT;
+      `);
+    } catch (error) {
+      // Column might already exist, ignore error
+    }
+
+    try {
+      sqlite.exec(`
+        ALTER TABLE submissions ADD COLUMN source_metadata TEXT;
+      `);
+    } catch (error) {
+      // Column might already exist, ignore error
+    }
+
+    try {
+      sqlite.exec(`
+        ALTER TABLE submissions ADD COLUMN retrieved_at INTEGER;
+      `);
+    } catch (error) {
+      // Column might already exist, ignore error
+    }
+
+    try {
+      sqlite.exec(`
+        ALTER TABLE submissions ADD COLUMN original_filename TEXT;
+      `);
+    } catch (error) {
+      // Column might already exist, ignore error
+    }
+
+    try {
+      sqlite.exec(`
+        ALTER TABLE submissions ADD COLUMN file_type TEXT;
+      `);
+    } catch (error) {
+      // Column might already exist, ignore error
+    }
+
     console.log("Database initialized successfully");
   } catch (error) {
     console.error("Database initialization error:", error);
