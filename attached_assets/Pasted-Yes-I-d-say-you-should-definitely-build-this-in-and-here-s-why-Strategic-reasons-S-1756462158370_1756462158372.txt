@@ -1,0 +1,34 @@
+Yes — I’d say you should definitely build this in, and here’s why:
+
+### Strategic reasons
+
+* **Source unlock**: So much community history, testimony, event footage, and oral storytelling is *already on YouTube*. If you don’t support it, you’re asking people to download/re-upload, which is needless friction.
+* **Attribution by design**: With the `.info.json` you preserve provenance (title, creator, date, URL). That’s the backbone of credible history work.
+* **Symmetry in workflow**: Whether the user uploads a file, records live, or pastes a YouTube link, the back-end pipeline is the same: *audio → transcript → JSON*. No special-case logic downstream.
+* **Competitive differentiator**: Most transcription tools stop at “upload your file.” Supporting direct YouTube import makes you look smarter and more community-aware.
+
+### Practical reasons
+
+* It’s technically trivial to add: one `yt-dlp` subprocess call plus JSON handling.
+* Replit handles subprocesses and file storage fine — you don’t need extra infrastructure to start.
+* Gladia doesn’t care whether the audio came from a phone, a recorder, or a YouTube rip.
+
+### Potential risks (and mitigation)
+
+* **Copyright/ToS**: Pulling *any* YouTube content raises the “what if someone pastes Beyoncé’s video?” question.
+
+  * Mitigate with: clear “Use only content you own or have rights to” disclaimer.
+  * For community projects, that’s a non-issue: they’re pulling their own uploads.
+* **File size/length**: Long live-streams can produce multi-hour MP3s.
+
+  * You may want to set a length cap (e.g. 2 hours) or chunk the audio before sending to Gladia.
+
+---
+
+### My take
+
+Yes, you should build this in. It’s low-cost, high-impact, and aligns perfectly with your “community history” positioning. It turns your app from a transcription tool into a *harvester of living archives*.
+
+If you want, I can draft the **JSON schema** that unifies uploads, recordings, and YouTube imports — so no matter the source, you store transcript + attribution + metadata in one consistent format. That would future-proof you for integrations with libraries, museums, or even publishing workflows.
+
+Would you like me to sketch that schema?
