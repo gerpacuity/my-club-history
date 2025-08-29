@@ -1,0 +1,140 @@
+Got it — you’re essentially designing a **YouTube-to-structured-audio pipeline** for your Replit app, but with metadata preserved so you don’t lose context. Think:
+
+**Input:** YouTube URL
+**Output:** Audio file (for transcription) + JSON metadata (title, channel, link, maybe thumbnail)
+
+That way you can:
+
+* Feed the audio into Gladia (or Whisper/whatever)
+* Still have attribution baked in (for citations, video stills, QR codes, etc.)
+
+---
+
+### 1. Extract Audio + Metadata
+
+With `yt-dlp`, you can grab both at once:
+
+```bash
+yt-dlp \
+  -x --audio-format mp3 \
+  -o "%(id)s.%(ext)s" \
+  --write-info-json \
+  https://www.youtube.com/watch?v=VIDEO_ID
+```
+
+* `-x` strips audio only
+* `--audio-format mp3` → `VIDEO_ID.mp3`
+* `--write-info-json` → creates `VIDEO_ID.info.json` with title, uploader, thumbnails, description, etc.
+
+So now you have:
+
+* `abc123.mp3` (audio)
+* `abc123.info.json` (metadata)
+
+---
+
+### 2. Store Metadata for Attribution
+
+That JSON file has everything:
+
+```json
+{
+  "id": "abc123",
+  "title": "How to Train a Falcon",
+  "uploader": "Falconry World",
+  "webpage_url": "https://www.youtube.com/watch?v=abc123",
+  "thumbnail": "https://i.ytimg.com/vi/abc123/maxresdefault.jpg",
+  "duration": 541,
+  ...
+}
+```
+
+You can drop this into your DB alongside the transcript for:
+
+* **Attribution** → store `title`, `uploader`, `webpage_url`.
+* **Stills / QR** → `thumbnail` or `webpage_url`.
+* **Analytics** → `duration` / `view_count`.
+
+---
+
+### 3. Send Audio to Gladia
+
+Exactly as before:
+
+```python
+import requests, json
+
+API_KEY = "YOUR_GLADIA_KEY"
+
+with open("abc123.mp3", "rb") as f:
+    response = requests.post(
+        "https://api.gladia.io/v2/transcription/",
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        files={"audio": f}
+    )
+
+transcript = response.json()
+```
+
+---
+
+### 4. Unified Replit Script
+
+Here’s the barebones Python glue to do everything:
+
+```python
+import subprocess, json, requests, os
+
+YOUTUBE_URL = "https://www.youtube.com/watch?v=abc123"
+API_KEY = os.getenv("GLADIA_API_KEY")
+
+# Step A: Download audio + metadata
+subprocess.run([
+    "yt-dlp", "-x", "--audio-format", "mp3",
+    "-o", "%(id)s.%(ext)s",
+    "--write-info-json",
+    YOUTUBE_URL
+])
+
+# Extract video ID
+video_id = YOUTUBE_URL.split("v=")[-1]
+
+# Load metadata JSON
+with open(f"{video_id}.info.json") as f:
+    metadata = json.load(f)
+
+# Step B: Send audio to Gladia
+with open(f"{video_id}.mp3", "rb") as f:
+    resp = requests.post(
+        "https://api.gladia.io/v2/transcription/",
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        files={"audio": f}
+    )
+
+transcript = resp.json()
+
+# Step C: Store transcript + metadata
+output = {
+    "metadata": {
+        "title": metadata["title"],
+        "uploader": metadata["uploader"],
+        "url": metadata["webpage_url"],
+        "thumbnail": metadata["thumbnail"]
+    },
+    "transcript": transcript
+}
+
+print(json.dumps(output, indent=2))
+```
+
+---
+
+That gives you a **clean JSON package**:
+
+* Transcript text
+* Attribution (title, channel, original link)
+* Assets (thumbnail, video ID for QR codes)
+
+---
+
+Do you want me to extend this into a **small Flask/FastAPI endpoint** you could run in Replit, so users can just POST a YouTube URL and get back structured JSON with transcript + metadata? That’d be the cleanest “as-a-service” design for your platform.
