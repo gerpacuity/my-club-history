@@ -631,7 +631,7 @@ export default function UploadPage() {
                           <Link className="h-6 w-6 text-blue-600 mr-3" />
                           <h3 className="text-lg font-semibold text-blue-900">Import from Web URLs</h3>
                         </div>
-                        <p className="text-sm text-blue-700 mb-6">Import audio/video content from across the web to create transcripts for your community archive.</p>
+                        <p className="text-sm text-blue-700 mb-6">Import content from web pages, articles, and media across the internet to add to your community archive.</p>
                         
                         <div className="space-y-4">
                           <div>
@@ -639,7 +639,7 @@ export default function UploadPage() {
                             <Input
                               id="import-url"
                               type="url"
-                              placeholder="https://example.com/video or https://youtube.com/watch?v=..."
+                              placeholder="https://example.com/article or https://youtube.com/watch?v=..."
                               value={importUrl}
                               onChange={(e) => setImportUrl(e.target.value)}
                               className="mt-2"
@@ -666,13 +666,12 @@ export default function UploadPage() {
                           
                           <div className="text-xs text-blue-600 space-y-1">
                             <p><strong>Supported sources:</strong></p>
-                            <p>• YouTube, Vimeo, and other video platforms</p>
-                            <p>• Podcast episodes and audio archives</p>
-                            <p>• News articles with embedded media</p>
-                            <p>• Oral history collections and archive pages</p>
-                            <p>• Social media posts with audio/video content</p>
+                            <p>• <strong>Text content:</strong> News articles, blog posts, archive pages, oral history collections</p>
+                            <p>• <strong>Audio/Video:</strong> YouTube, Vimeo, podcasts, social media posts</p>
+                            <p>• <strong>Historical archives:</strong> Digital library collections, museum pages</p>
+                            <p>• <strong>Community content:</strong> Local news, meeting minutes, newsletters</p>
                             <div className="mt-2 pt-2 border-t border-blue-200">
-                              <p>Audio will be extracted and transcribed automatically. Original source attribution preserved.</p>
+                              <p>Text will be extracted and formatted. Audio/video will be transcribed. Original source attribution preserved.</p>
                             </div>
                           </div>
                         </div>
