@@ -62,7 +62,7 @@ export default function UploadPage() {
   const [selectedFileForMetadata, setSelectedFileForMetadata] = useState<number | null>(null);
   const [currentStep, setCurrentStep] = useState(projectParam ? 2 : 1); // 1: Select Project, 2: Upload, 3: Details, 4: Review
   const [selectedProject, setSelectedProject] = useState<string>(projectParam || '');
-  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [importUrl, setImportUrl] = useState('');
   const [isProcessingUrl, setIsProcessingUrl] = useState(false);
   
   // Fetch project details if project is pre-selected
@@ -321,11 +321,23 @@ export default function UploadPage() {
     }
   };
 
-  const handleYoutubeImport = async () => {
-    if (!youtubeUrl.trim()) {
+  const handleUrlImport = async () => {
+    if (!importUrl.trim()) {
       toast({
         title: "URL Required",
-        description: "Please enter a YouTube URL",
+        description: "Please enter a valid URL",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Basic URL validation
+    try {
+      new URL(importUrl);
+    } catch {
+      toast({
+        title: "Invalid URL",
+        description: "Please enter a valid URL starting with http:// or https://",
         variant: "destructive"
       });
       return;
@@ -334,21 +346,21 @@ export default function UploadPage() {
     setIsProcessingUrl(true);
 
     try {
-      // TODO: Call backend YouTube processing endpoint
-      const response = await fetch('/api/import/youtube', {
+      // Call backend URL processing endpoint
+      const response = await fetch('/api/import/url', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          url: youtubeUrl,
+          url: importUrl,
           projectId: selectedProject
         }),
       });
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to import YouTube video');
+        throw new Error(error.message || 'Failed to import content from URL');
       }
 
       const result = await response.json();
@@ -357,23 +369,23 @@ export default function UploadPage() {
       const importedFile: FileWithMetadata = {
         url: result.audioPath,
         type: 'audio',
-        name: result.title || 'YouTube Import'
+        name: result.title || 'URL Import'
       };
 
       setUploadedFiles(prev => [...prev, importedFile]);
-      setYoutubeUrl('');
+      setImportUrl('');
       
       toast({
         title: "Import Successful",
-        description: "YouTube video has been imported and is being transcribed",
+        description: `Content from ${result.source || 'URL'} has been imported and is being transcribed`,
         variant: "default"
       });
 
     } catch (error) {
-      console.error('YouTube import error:', error);
+      console.error('URL import error:', error);
       toast({
         title: "Import Failed",
-        description: error instanceof Error ? error.message : "Failed to import YouTube video. Please check the URL and try again.",
+        description: error instanceof Error ? error.message : "Failed to import content from URL. Please check the URL and try again.",
         variant: "destructive"
       });
     } finally {
@@ -617,45 +629,51 @@ export default function UploadPage() {
                       <div className="bg-blue-50 p-6 rounded-xl border border-blue-200">
                         <div className="flex items-center mb-4">
                           <Link className="h-6 w-6 text-blue-600 mr-3" />
-                          <h3 className="text-lg font-semibold text-blue-900">Import from YouTube</h3>
+                          <h3 className="text-lg font-semibold text-blue-900">Import from Web URLs</h3>
                         </div>
-                        <p className="text-sm text-blue-700 mb-6">Import audio from YouTube videos to create transcripts for your community archive.</p>
+                        <p className="text-sm text-blue-700 mb-6">Import audio/video content from across the web to create transcripts for your community archive.</p>
                         
                         <div className="space-y-4">
                           <div>
-                            <Label htmlFor="youtube-url" className="text-sm font-medium text-blue-900">YouTube URL</Label>
+                            <Label htmlFor="import-url" className="text-sm font-medium text-blue-900">Web URL</Label>
                             <Input
-                              id="youtube-url"
+                              id="import-url"
                               type="url"
-                              placeholder="https://www.youtube.com/watch?v=..."
-                              value={youtubeUrl}
-                              onChange={(e) => setYoutubeUrl(e.target.value)}
+                              placeholder="https://example.com/video or https://youtube.com/watch?v=..."
+                              value={importUrl}
+                              onChange={(e) => setImportUrl(e.target.value)}
                               className="mt-2"
                               disabled={isProcessingUrl}
-                              data-testid="input-youtube-url"
+                              data-testid="input-import-url"
                             />
                           </div>
                           
                           <Button 
-                            onClick={handleYoutubeImport}
-                            disabled={!youtubeUrl.trim() || isProcessingUrl}
+                            onClick={handleUrlImport}
+                            disabled={!importUrl.trim() || isProcessingUrl}
                             className="w-full bg-blue-600 hover:bg-blue-700"
-                            data-testid="button-import-youtube"
+                            data-testid="button-import-url"
                           >
                             {isProcessingUrl ? (
                               <>Processing...</>
                             ) : (
                               <>
                                 <Link className="mr-2 h-4 w-4" />
-                                Import YouTube Video
+                                Import from URL
                               </>
                             )}
                           </Button>
                           
                           <div className="text-xs text-blue-600 space-y-1">
-                            <p>• Supports public YouTube videos</p>
-                            <p>• Audio will be extracted and transcribed automatically</p>
-                            <p>• Original source attribution will be preserved</p>
+                            <p><strong>Supported sources:</strong></p>
+                            <p>• YouTube, Vimeo, and other video platforms</p>
+                            <p>• Podcast episodes and audio archives</p>
+                            <p>• News articles with embedded media</p>
+                            <p>• Oral history collections and archive pages</p>
+                            <p>• Social media posts with audio/video content</p>
+                            <div className="mt-2 pt-2 border-t border-blue-200">
+                              <p>Audio will be extracted and transcribed automatically. Original source attribution preserved.</p>
+                            </div>
                           </div>
                         </div>
                       </div>
