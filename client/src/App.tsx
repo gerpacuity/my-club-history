@@ -18,6 +18,7 @@ import StatusPage from "@/pages/status";
 import BookProjectsPage from "@/pages/book-projects";
 import DraftsPage from "@/pages/drafts";
 import ContributePage from "@/pages/contribute";
+import PublicProjectPage from "@/pages/public-project";
 
 import NotFound from "@/pages/not-found";
 
@@ -328,25 +329,33 @@ function AppFooter() {
 
 function Router() {
   return (
-    <AuthGuard>
-      <div className="min-h-screen bg-background">
-        <AppHeader />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <MobileNavigation />
-          <Switch>
-            <Route path="/" component={BookProjectsPage} />
-            <Route path="/contribute/:id" component={ContributePage} />
-            <Route path="/upload" component={UploadPage} />
-            <Route path="/status" component={StatusPage} />
-            <Route path="/drafts" component={DraftsPage} />
-            <Route path="/book-projects" component={BookProjectsPage} />
-            <Route component={NotFound} />
-          </Switch>
-        </div>
-        <AppFooter />
-        <GlobalStatusBar />
-      </div>
-    </AuthGuard>
+    <Switch>
+      {/* Public route - no auth required */}
+      <Route path="/project/:shareId" component={PublicProjectPage} />
+      
+      {/* Protected routes - require auth */}
+      <Route>
+        <AuthGuard>
+          <div className="min-h-screen bg-background">
+            <AppHeader />
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+              <MobileNavigation />
+              <Switch>
+                <Route path="/" component={BookProjectsPage} />
+                <Route path="/contribute/:id" component={ContributePage} />
+                <Route path="/upload" component={UploadPage} />
+                <Route path="/status" component={StatusPage} />
+                <Route path="/drafts" component={DraftsPage} />
+                <Route path="/book-projects" component={BookProjectsPage} />
+                <Route component={NotFound} />
+              </Switch>
+            </div>
+            <AppFooter />
+            <GlobalStatusBar />
+          </div>
+        </AuthGuard>
+      </Route>
+    </Switch>
   );
 }
 

@@ -178,6 +178,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PUBLIC ROUTES FOR SHAREABLE PROJECTS
+
+  // Get public project info by share ID (no auth required)
+  app.get("/api/public/project/:shareId", async (req, res) => {
+    try {
+      const { shareId } = req.params;
+
+      const [project] = await db
+        .select({
+          id: bookProjects.id,
+          title: bookProjects.title,
+          description: bookProjects.description,
+          share_id: bookProjects.share_id,
+          status: bookProjects.status
+        })
+        .from(bookProjects)
+        .where(eq(bookProjects.share_id, shareId));
+
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+
+      if (project.status !== 'active') {
+        return res.status(404).json({ error: "Project is not accepting contributions" });
+      }
+
+      res.json({ project });
+    } catch (error) {
+      console.error("Public project fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch project" });
+    }
+  });
+
+  // Submit content to public project (no auth required)
+  app.post("/api/public/project/:shareId/submit", async (req, res) => {
+    try {
+      const { shareId } = req.params;
+      const validatedData = insertSubmissionSchema.parse(req.body);
+      const { audioFileURL, originalFilename } = req.body;
+
+      if (!validatedData.has_consent) {
+        return res.status(400).json({ error: "Consent is required" });
+      }
+
+      // Find project by share ID
+      const [project] = await db
+        .select()
+        .from(bookProjects)
+        .where(eq(bookProjects.share_id, shareId));
+
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+
+      if (project.status !== 'active') {
+        return res.status(400).json({ error: "Project is not accepting contributions" });
+      }
+
+      // Create anonymous user for public submissions
+      const anonymousEmail = `anonymous-${Date.now()}@public.contributor`;
+      let [user] = await db.select().from(users).where(eq(users.email, anonymousEmail));
+      if (!user) {
+        [user] = await db.insert(users).values({ 
+          email: anonymousEmail,
+          name: validatedData.contributor_name 
+        }).returning();
+      }
+
+      // Normalize the audio file path for object storage
+      const objectStorageService = new ObjectStorageService();
+      const audioFilePath = objectStorageService.normalizeObjectEntityPath(audioFileURL);
+
+      const [submission] = await db.insert(submissions).values({
+        ...validatedData,
+        user_id: user.id,
+        book_project_id: project.id,
+        audio_file_path: audioFilePath,
+        original_filename: originalFilename,
+        status: 'uploaded'
+      }).returning();
+
+      res.json({ 
+        submission: {
+          id: submission.id,
+          title: submission.title,
+          status: submission.status,
+          created_at: submission.created_at
+        },
+        message: "Your contribution has been successfully submitted!"
+      });
+    } catch (error) {
+      console.error("Public submission error:", error);
+      res.status(500).json({ error: "Failed to submit contribution" });
+    }
+  });
+
   // Create a new submission
   app.post("/api/submissions", async (req, res) => {
     try {

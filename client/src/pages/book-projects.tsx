@@ -28,7 +28,9 @@ function ShareProjectDialog({ project }: { project: BookProjectWithStats }) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const { toast } = useToast();
   
-  const shareUrl = `${window.location.origin}/contribute/${project.id}`;
+  const shareUrl = project.share_id 
+    ? `${window.location.origin}/project/${project.share_id}`
+    : `${window.location.origin}/contribute/${project.id}`;
   
   const generateQRCode = async () => {
     try {

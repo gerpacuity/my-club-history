@@ -3,6 +3,16 @@ import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Helper function to generate readable share IDs
+function generateShareId(): string {
+  const adjectives = ['amazing', 'brave', 'creative', 'dynamic', 'elegant', 'friendly', 'golden', 'historic', 'inspiring', 'joyful'];
+  const nouns = ['stories', 'memories', 'voices', 'tales', 'legacy', 'heritage', 'chronicle', 'history', 'archive', 'collection'];
+  const adjective = adjectives[Math.floor(Math.random() * adjectives.length)];
+  const noun = nouns[Math.floor(Math.random() * nouns.length)];
+  const number = Math.floor(Math.random() * 1000);
+  return `${adjective}-${noun}-${number}`;
+}
+
 export const users = sqliteTable("users", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   email: text("email").notNull().unique(),
@@ -16,6 +26,7 @@ export const bookProjects = sqliteTable("book_projects", {
   title: text("title").notNull(),
   description: text("description"),
   status: text("status").notNull().default('active'), // active, completed, archived
+  share_id: text("share_id").notNull().unique().$defaultFn(() => generateShareId()), // Unique shareable identifier
   cover_image_url: text("cover_image_url"),
   created_by: text("created_by").references(() => users.id).notNull(),
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),

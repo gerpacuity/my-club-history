@@ -3,6 +3,16 @@ import Database from "better-sqlite3";
 import * as schema from "@shared/schema";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
+// Helper function to generate readable share IDs
+function generateShareId(): string {
+  const adjectives = ['amazing', 'brave', 'creative', 'dynamic', 'elegant', 'friendly', 'golden', 'historic', 'inspiring', 'joyful'];
+  const nouns = ['stories', 'memories', 'voices', 'tales', 'legacy', 'heritage', 'chronicle', 'history', 'archive', 'collection'];
+  const adjective = adjectives[Math.floor(Math.random() * adjectives.length)];
+  const noun = nouns[Math.floor(Math.random() * nouns.length)];
+  const number = Math.floor(Math.random() * 1000);
+  return `${adjective}-${noun}-${number}`;
+}
+
 const sqlite = new Database("hero-books.db");
 // Enable foreign key constraints
 sqlite.pragma('foreign_keys = ON');
@@ -25,6 +35,7 @@ export async function initializeDatabase() {
         title TEXT NOT NULL,
         description TEXT,
         status TEXT NOT NULL DEFAULT 'active',
+        share_id TEXT NOT NULL UNIQUE,
         cover_image_url TEXT,
         created_by TEXT NOT NULL REFERENCES users(id),
         created_at INTEGER DEFAULT (unixepoch() * 1000),
@@ -125,6 +136,31 @@ export async function initializeDatabase() {
       `);
     } catch (error) {
       // Column might already exist, ignore error
+    }
+
+    // Add share_id column to book_projects if it doesn't exist
+    try {
+      sqlite.exec(`
+        ALTER TABLE book_projects ADD COLUMN share_id TEXT;
+      `);
+    } catch (error) {
+      // Column might already exist, ignore error
+    }
+
+    // Generate share_ids for existing projects that don't have one
+    try {
+      const projectsWithoutShareId = sqlite.prepare(`
+        SELECT id FROM book_projects WHERE share_id IS NULL
+      `).all();
+
+      for (const project of projectsWithoutShareId) {
+        const shareId = generateShareId();
+        sqlite.prepare(`
+          UPDATE book_projects SET share_id = ? WHERE id = ?
+        `).run(shareId, project.id);
+      }
+    } catch (error) {
+      console.error("Error generating share IDs:", error);
     }
 
     console.log("Database initialized successfully");

@@ -1,0 +1,737 @@
+import { useState } from 'react';
+import { useParams } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { ObjectUploader } from '@/components/ObjectUploader';
+import { AudioRecorder } from '@/components/AudioRecorder';
+import { useUploadUrl } from '@/hooks/use-submissions';
+import { 
+  Upload, CheckCircle, ArrowRight, Plus, Music2, Camera, FileText, 
+  BookOpen, Mic, Link, Users, History
+} from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+const publicSubmissionSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  contributor_name: z.string().min(1, "Your name is required"),
+  credit_name: z.string().min(1, "Credit name is required"),
+  time_period: z.string().optional(),
+  location: z.string().optional(),
+  notes: z.string().optional(),
+  has_consent: z.boolean().refine(val => val === true, {
+    message: "You must provide consent to continue"
+  })
+});
+
+type PublicSubmissionData = z.infer<typeof publicSubmissionSchema>;
+
+interface FileWithMetadata {
+  url: string;
+  type: 'audio' | 'photo' | 'document';
+  name: string;
+}
+
+export default function PublicProjectPage() {
+  const params = useParams();
+  const shareId = params.shareId;
+  const [uploadedFiles, setUploadedFiles] = useState<FileWithMetadata[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionComplete, setSubmissionComplete] = useState(false);
+  const [submissionResult, setSubmissionResult] = useState<any>(null);
+  const [importUrl, setImportUrl] = useState('');
+  const [isProcessingUrl, setIsProcessingUrl] = useState(false);
+  
+  const { toast } = useToast();
+  const getUploadUrl = useUploadUrl();
+
+  // Fetch public project info
+  const { data: projectData, isLoading, error } = useQuery({
+    queryKey: ['/api/public/project', shareId],
+    enabled: !!shareId
+  });
+
+  const form = useForm<PublicSubmissionData>({
+    resolver: zodResolver(publicSubmissionSchema),
+    defaultValues: {
+      title: '',
+      contributor_name: '',
+      credit_name: '',
+      time_period: '',
+      location: '',
+      notes: '',
+      has_consent: false
+    }
+  });
+
+  const handleFileUpload = async () => {
+    try {
+      const response = await getUploadUrl.mutateAsync({ 
+        fileName: `upload-${Date.now()}`,
+        fileType: 'audio/*'
+      });
+      
+      if (!response || !response.uploadUrl) {
+        throw new Error('No upload URL received from server');
+      }
+      
+      return {
+        method: 'PUT' as const,
+        url: response.uploadUrl
+      };
+    } catch (error) {
+      console.error('Upload URL error:', error);
+      toast({
+        title: "Upload Error",
+        description: "Failed to get upload URL",
+        variant: "destructive"
+      });
+      throw error;
+    }
+  };
+
+  const handleUploadComplete = async (uploadResults: any[]) => {
+    try {
+      const newFiles: FileWithMetadata[] = [];
+      
+      uploadResults.forEach((result: any) => {
+        if (result.status === 'success') {
+          const url = new URL(result.uploadURL);
+          const objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
+          
+          const fileType = determineFileType(result.file.name, result.file.type);
+          
+          const fileInfo: FileWithMetadata = {
+            url: objectPath,
+            type: fileType,
+            name: result.file.name
+          };
+          
+          newFiles.push(fileInfo);
+        }
+      });
+      
+      setUploadedFiles(prev => [...prev, ...newFiles]);
+      
+      const fileCount = newFiles.length;
+      toast({
+        title: `${fileCount} File${fileCount > 1 ? 's' : ''} Uploaded`,
+        description: `${newFiles.map(f => f.name).join(', ')} uploaded successfully`,
+        variant: "default"
+      });
+      
+    } catch (error) {
+      console.error('Upload completion error:', error);
+      toast({
+        title: "Upload Error",
+        description: "Failed to process uploaded files",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const determineFileType = (fileName: string, mimeType?: string): 'audio' | 'photo' | 'document' => {
+    const ext = fileName.toLowerCase().split('.').pop() || '';
+    const mime = mimeType?.toLowerCase() || '';
+    
+    if (['mp3', 'wav', 'm4a', 'flac', 'webm', 'aac', 'ogg'].includes(ext) || mime.startsWith('audio/')) {
+      return 'audio';
+    }
+    
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext) || mime.startsWith('image/')) {
+      return 'photo';
+    }
+    
+    return 'document';
+  };
+
+  const handleRecordingComplete = async (audioBlob: Blob) => {
+    try {
+      const response = await getUploadUrl.mutateAsync({ 
+        fileName: `recording-${Date.now()}.webm`,
+        fileType: 'audio/webm'
+      });
+      
+      if (!response || !response.uploadUrl) {
+        throw new Error('No upload URL received for recording');
+      }
+
+      const uploadResponse = await fetch(response.uploadUrl, {
+        method: 'PUT',
+        body: audioBlob,
+        headers: {
+          'Content-Type': 'audio/webm'
+        }
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload recording');
+      }
+
+      const url = new URL(response.uploadUrl);
+      const objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
+      
+      const recordingFile: FileWithMetadata = {
+        url: objectPath,
+        type: 'audio',
+        name: `Recording-${new Date().toLocaleTimeString()}.webm`
+      };
+
+      setUploadedFiles(prev => [...prev, recordingFile]);
+      
+      toast({
+        title: "Recording Saved",
+        description: "Your audio recording has been uploaded successfully",
+        variant: "default"
+      });
+
+    } catch (error) {
+      console.error('Recording upload error:', error);
+      toast({
+        title: "Recording Error",
+        description: "Failed to save your recording. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleUrlImport = async () => {
+    if (!importUrl.trim()) {
+      toast({
+        title: "URL Required",
+        description: "Please enter a valid URL",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      new URL(importUrl);
+    } catch {
+      toast({
+        title: "Invalid URL",
+        description: "Please enter a valid URL starting with http:// or https://",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsProcessingUrl(true);
+
+    try {
+      const response = await fetch('/api/import/url', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          url: importUrl,
+          projectId: projectData?.project?.id
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to import content from URL');
+      }
+
+      const result = await response.json();
+      
+      const importedFile: FileWithMetadata = {
+        url: result.audioPath,
+        type: 'audio',
+        name: result.title || 'URL Import'
+      };
+
+      setUploadedFiles(prev => [...prev, importedFile]);
+      setImportUrl('');
+      
+      toast({
+        title: "Import Successful",
+        description: `Content from ${result.source || 'URL'} has been imported and is being transcribed`,
+        variant: "default"
+      });
+
+    } catch (error) {
+      console.error('URL import error:', error);
+      toast({
+        title: "Import Failed",
+        description: error instanceof Error ? error.message : "Failed to import content from URL. Please check the URL and try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessingUrl(false);
+    }
+  };
+
+  const onSubmit = async (data: PublicSubmissionData) => {
+    if (uploadedFiles.length === 0) {
+      toast({
+        title: "No Files",
+        description: "Please upload at least one file",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      for (const file of uploadedFiles) {
+        const submissionData = {
+          ...data,
+          audioFileURL: file.url,
+          audio_file_path: file.url,
+          originalFilename: file.name,
+          file_type: file.type
+        };
+
+        const response = await fetch(`/api/public/project/${shareId}/submit`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(submissionData),
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.message || 'Failed to submit contribution');
+        }
+
+        const result = await response.json();
+        setSubmissionResult(result);
+      }
+
+      setSubmissionComplete(true);
+      toast({
+        title: "Contribution Submitted!",
+        description: "Thank you for contributing to this community history project.",
+        variant: "default"
+      });
+
+    } catch (error) {
+      console.error('Submission error:', error);
+      toast({
+        title: "Submission Failed", 
+        description: error instanceof Error ? error.message : "There was an error submitting your contribution. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const getFileIcon = (type: string) => {
+    switch (type) {
+      case 'audio': return <Music2 className="h-5 w-5 text-indigo-600" />;
+      case 'photo': return <Camera className="h-5 w-5 text-emerald-600" />;
+      case 'document': return <FileText className="h-5 w-5 text-orange-600" />;
+      default: return <Upload className="h-5 w-5 text-gray-600" />;
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading project...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !projectData?.project) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-red-50 to-white flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="text-center p-8">
+            <div className="text-red-600 mb-4">
+              <BookOpen className="h-12 w-12 mx-auto" />
+            </div>
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">Project Not Found</h2>
+            <p className="text-gray-600">
+              This project link may be invalid or the project may no longer be accepting contributions.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (submissionComplete) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-white flex items-center justify-center">
+        <Card className="max-w-2xl">
+          <CardContent className="text-center p-8">
+            <div className="text-green-600 mb-6">
+              <CheckCircle className="h-16 w-16 mx-auto" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Thank You!</h2>
+            <p className="text-lg text-gray-700 mb-6">
+              Your contribution to <strong>{projectData.project.title}</strong> has been successfully submitted.
+            </p>
+            <div className="bg-green-50 p-4 rounded-lg border border-green-200 mb-6">
+              <h3 className="font-semibold text-green-900 mb-2">What happens next?</h3>
+              <ul className="text-sm text-green-800 space-y-1 text-left">
+                <li>• Your submission will be transcribed automatically</li>
+                <li>• Project administrators will review your contribution</li>
+                <li>• Your story may be included in the final community history book</li>
+                <li>• You'll be credited as requested: {submissionResult?.submission?.title}</li>
+              </ul>
+            </div>
+            <p className="text-sm text-gray-600">
+              Submission ID: {submissionResult?.submission?.id}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const project = projectData.project;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-white">
+      <div className="container mx-auto px-4 py-8">
+        {/* Project Header */}
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center mb-4">
+            <BookOpen className="h-8 w-8 text-indigo-600 mr-3" />
+            <h1 className="text-3xl font-bold text-gray-900">{project.title}</h1>
+          </div>
+          {project.description && (
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">{project.description}</p>
+          )}
+          <div className="flex items-center justify-center mt-4 space-x-4">
+            <Badge className="bg-indigo-100 text-indigo-800">
+              <Users className="h-4 w-4 mr-1" />
+              Community Contributions Welcome
+            </Badge>
+            <Badge variant="outline">
+              <History className="h-4 w-4 mr-1" />
+              Preserving Local History
+            </Badge>
+          </div>
+        </div>
+
+        {/* Upload Interface */}
+        <Card className="max-w-4xl mx-auto">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Upload className="mr-3 h-6 w-6 text-indigo-600" />
+              Share Your Story
+            </CardTitle>
+            <p className="text-sm text-gray-600">
+              Help preserve community history by sharing your memories, photos, documents, or recordings
+            </p>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="files" className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="files" className="flex items-center gap-2">
+                  <Upload className="h-4 w-4" />
+                  Upload Files
+                </TabsTrigger>
+                <TabsTrigger value="record" className="flex items-center gap-2">
+                  <Mic className="h-4 w-4" />
+                  Record Audio
+                </TabsTrigger>
+                <TabsTrigger value="import" className="flex items-center gap-2">
+                  <Link className="h-4 w-4" />
+                  Import from URL
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="files" className="mt-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <Music2 className="h-5 w-5 text-indigo-600" />
+                      <h3 className="font-semibold text-indigo-900">Audio Files</h3>
+                      <Badge className="bg-indigo-600">Primary Content</Badge>
+                    </div>
+                    <ObjectUploader
+                      maxNumberOfFiles={10}
+                      maxFileSize={100 * 1024 * 1024}
+                      onGetUploadParameters={handleFileUpload}
+                      onComplete={handleUploadComplete}
+                      buttonClassName="w-full h-40 border-2 border-dashed border-indigo-300 hover:border-indigo-400 bg-indigo-50/30 hover:bg-indigo-50/50 transition-all duration-200 rounded-xl"
+                    >
+                      <div className="text-center">
+                        <Upload className="h-16 w-16 text-indigo-400 mb-4 mx-auto" />
+                        <p className="text-lg font-semibold text-indigo-900 mb-2">Drop audio files here</p>
+                        <p className="text-sm text-indigo-600">or click to browse • Max 100MB</p>
+                        <div className="mt-3 text-xs text-indigo-500">
+                          MP3, WAV, M4A, FLAC, WebM supported
+                        </div>
+                      </div>
+                    </ObjectUploader>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-gray-600" />
+                      <h3 className="font-semibold text-gray-700">Supporting Files</h3>
+                      <Badge variant="outline">Optional</Badge>
+                    </div>
+                    <ObjectUploader
+                      maxNumberOfFiles={10}
+                      maxFileSize={50 * 1024 * 1024}
+                      onGetUploadParameters={handleFileUpload}
+                      onComplete={handleUploadComplete}
+                      buttonClassName="w-full h-40 border-2 border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100 transition-all duration-200 rounded-xl"
+                    >
+                      <div className="text-center">
+                        <Plus className="h-12 w-12 text-gray-400 mb-3 mx-auto" />
+                        <p className="text-sm font-medium text-gray-700 mb-1">Photos, documents, clippings</p>
+                        <p className="text-xs text-gray-500">JPG, PNG, PDF, DOC • Max 50MB each</p>
+                      </div>
+                    </ObjectUploader>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="record" className="mt-6">
+                <div className="max-w-2xl mx-auto">
+                  <div className="bg-indigo-50 p-6 rounded-xl border border-indigo-200">
+                    <div className="flex items-center mb-4">
+                      <Mic className="h-6 w-6 text-indigo-600 mr-3" />
+                      <h3 className="text-lg font-semibold text-indigo-900">Record Your Story</h3>
+                    </div>
+                    <p className="text-sm text-indigo-700 mb-6">Record your story directly in your browser. Perfect for sharing memories or experiences.</p>
+                    <AudioRecorder
+                      onRecordingComplete={handleRecordingComplete}
+                      maxDuration={1800} // 30 minutes
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="import" className="mt-6">
+                <div className="max-w-2xl mx-auto">
+                  <div className="bg-blue-50 p-6 rounded-xl border border-blue-200">
+                    <div className="flex items-center mb-4">
+                      <Link className="h-6 w-6 text-blue-600 mr-3" />
+                      <h3 className="text-lg font-semibold text-blue-900">Import from Web URLs</h3>
+                    </div>
+                    <p className="text-sm text-blue-700 mb-6">Import content from web pages, articles, and media across the internet.</p>
+                    
+                    <div className="space-y-4">
+                      <div>
+                        <label htmlFor="import-url" className="text-sm font-medium text-blue-900 block mb-2">Web URL</label>
+                        <Input
+                          id="import-url"
+                          type="url"
+                          placeholder="https://example.com/article or https://youtube.com/watch?v=..."
+                          value={importUrl}
+                          onChange={(e) => setImportUrl(e.target.value)}
+                          disabled={isProcessingUrl}
+                          data-testid="input-import-url"
+                        />
+                      </div>
+                      
+                      <Button 
+                        onClick={handleUrlImport}
+                        disabled={!importUrl.trim() || isProcessingUrl}
+                        className="w-full bg-blue-600 hover:bg-blue-700"
+                        data-testid="button-import-url"
+                      >
+                        {isProcessingUrl ? (
+                          <>Processing...</>
+                        ) : (
+                          <>
+                            <Link className="mr-2 h-4 w-4" />
+                            Import from URL
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            {/* Uploaded Files Preview */}
+            {uploadedFiles.length > 0 && (
+              <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold mb-3">Uploaded Files ({uploadedFiles.length})</h3>
+                <div className="space-y-2">
+                  {uploadedFiles.map((file, index) => (
+                    <div key={index} className="flex items-center justify-between p-3 bg-white rounded border">
+                      <div className="flex items-center space-x-3">
+                        {getFileIcon(file.type)}
+                        <span className="font-medium">{file.name}</span>
+                        <Badge variant="outline" className="text-xs capitalize">{file.type}</Badge>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => removeFile(index)}
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Story Details Form */}
+            {uploadedFiles.length > 0 && (
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mt-8">
+                  <div className="border-t pt-6">
+                    <h3 className="text-lg font-semibold mb-4">Tell Us About Your Contribution</h3>
+                    
+                    <div className="grid gap-4">
+                      <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Story Title</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Give your story a descriptive title" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="contributor_name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Your Name</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Your full name" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="credit_name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Credit Name (if different)</FormLabel>
+                              <FormControl>
+                                <Input placeholder="How you'd like to be credited" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="time_period"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Time Period</FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g., 1960s, Early 2000s" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="location"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Location</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Where the story takes place" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="notes"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Additional Notes</FormLabel>
+                            <FormControl>
+                              <Textarea placeholder="Any additional context or notes" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="has_consent"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                              <FormLabel>
+                                I consent to sharing this content
+                              </FormLabel>
+                              <p className="text-sm text-muted-foreground">
+                                I have the right to share this content and consent to its inclusion in community history projects.
+                              </p>
+                            </div>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <Button 
+                      type="submit" 
+                      disabled={isSubmitting}
+                      className="w-full mt-6 bg-indigo-600 hover:bg-indigo-700"
+                    >
+                      {isSubmitting ? (
+                        <>Submitting...</>
+                      ) : (
+                        <>
+                          Submit Your Contribution
+                          <ArrowRight className="ml-2 h-4 w-4" />
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
