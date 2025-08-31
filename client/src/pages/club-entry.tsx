@@ -59,14 +59,6 @@ export default function ClubEntry() {
       {/* Hero Section */}
       <div className="relative">
         <div className="max-w-4xl mx-auto px-6 py-16 text-center">
-          {/* Floating Elements */}
-          <div className="absolute top-20 left-10 opacity-20">
-            <Sparkles className="h-8 w-8 text-yellow-300 animate-pulse" />
-          </div>
-          <div className="absolute top-32 right-16 opacity-20">
-            <Crown className="h-6 w-6 text-yellow-400 animate-bounce" style={{ animationDelay: '1s' }} />
-          </div>
-          
           {/* Logo */}
           <div className="w-56 h-56 mx-auto mb-12 rounded-3xl overflow-hidden shadow-2xl ring-4 ring-white/20 backdrop-blur-sm">
             <img 
@@ -160,7 +152,7 @@ export default function ClubEntry() {
               <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">Professional Publishing</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
                 From first story to finished book - we handle the entire 
-                <span className="font-semibold text-gray-800"> publishing process</span> 
+                <span className="font-semibold text-gray-800"> publishing process </span> 
                 for your club's history.
               </p>
             </div>
