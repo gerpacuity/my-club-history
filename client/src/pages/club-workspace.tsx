@@ -68,7 +68,11 @@ function PublicClubLanding({ project }: { project: any }) {
               <Button 
                 variant="outline"
                 className="w-full border-gray-300 hover:bg-gray-50"
-                onClick={() => window.location.href += '?admin=true'}
+                onClick={() => {
+                  const url = new URL(window.location.href);
+                  url.searchParams.set('admin', 'true');
+                  window.location.href = url.toString();
+                }}
                 data-testid="button-admin-access"
               >
                 <Lock className="h-4 w-4 mr-2" />
