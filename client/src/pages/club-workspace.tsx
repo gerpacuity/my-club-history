@@ -69,17 +69,7 @@ function PublicClubLanding({ project }: { project: any }) {
                 variant="outline"
                 className="w-full border-gray-300 hover:bg-gray-50"
                 onClick={() => {
-                  console.log('Admin button clicked');
-                  const currentUrl = window.location.href;
-                  console.log('Current URL:', currentUrl);
-                  
-                  // Simple approach: check if already has params
-                  const newUrl = currentUrl.includes('?') 
-                    ? currentUrl + '&admin=true'
-                    : currentUrl + '?admin=true';
-                  
-                  console.log('New URL:', newUrl);
-                  window.location.href = newUrl;
+                  window.location.search = '?admin=true';
                 }}
                 data-testid="button-admin-access"
               >
