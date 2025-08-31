@@ -256,7 +256,7 @@ export default function ClubWorkspace() {
   const shareId = params?.shareId;
 
   // Check if admin access is requested
-  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const urlParams = new URLSearchParams(window.location.search);
   const isAdminRequest = urlParams.get('admin') === 'true';
 
   // Check session storage for existing auth
