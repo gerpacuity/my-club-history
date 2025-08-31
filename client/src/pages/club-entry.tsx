@@ -127,7 +127,7 @@ export default function ClubEntry() {
               <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">Collect Stories</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
                 Members can easily upload audio recordings, photos, documents, and memories through your club's 
-                <span className="font-semibold text-gray-800">private workspace</span>.
+                <span className="font-semibold text-gray-800"> private workspace</span>.
               </p>
             </div>
 
