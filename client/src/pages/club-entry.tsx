@@ -143,7 +143,7 @@ export default function ClubEntry() {
               <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">AI-Powered Drafts</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
                 Our AI transforms your collected stories into 
-                <span className="font-semibold text-gray-800">polished chapter drafts</span>, 
+                <span className="font-semibold text-gray-800"> polished chapter drafts</span>, 
                 maintaining your club's unique voice and style.
               </p>
             </div>
@@ -160,7 +160,7 @@ export default function ClubEntry() {
               <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">Professional Publishing</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
                 From first story to finished book - we handle the entire 
-                <span className="font-semibold text-gray-800">publishing process</span> 
+                <span className="font-semibold text-gray-800"> publishing process</span> 
                 for your club's history.
               </p>
             </div>
