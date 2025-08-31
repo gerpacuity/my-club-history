@@ -174,7 +174,7 @@ export default function ClubEntry() {
                 <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/10 to-amber-400/10"></div>
                 <div className="relative">
                   <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
-                    <Crown className="h-8 w-8 text-yellow-300" />
+                    <Users className="h-8 w-8 text-yellow-300" />
                   </div>
                   <h3 className="text-2xl font-bold text-white mb-2 tracking-normal">Access Your Club</h3>
                   <p className="text-blue-100 text-sm">Enter your exclusive club workspace</p>
