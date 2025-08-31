@@ -72,25 +72,60 @@ export default function ClubEntry() {
           <h1 className="text-5xl font-bold text-white mb-6">
             My Club History
           </h1>
-          <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
+          <p className="text-xl text-blue-100 mb-12 max-w-2xl mx-auto">
             Transform your community stories into published history. 
             Enter your club code to access your private workspace.
           </p>
-          
-          {/* Hero Books Admin Link */}
-          <div className="mb-8">
-            <a 
-              href="/admin" 
-              className="inline-flex items-center text-sm text-yellow-400 hover:text-yellow-300 font-medium"
-              data-testid="link-hero-admin"
-            >
-              <Shield className="h-4 w-4 mr-1" />
-              Hero Books Admin Dashboard
-            </a>
+        </div>
+      </div>
+
+      {/* Features Section */}
+      <div className="bg-white py-16">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              Your Private Club Publishing Platform
+            </h2>
+            <p className="text-lg text-gray-600">
+              Everything your club needs to create, organize, and publish your community history.
+            </p>
           </div>
 
-          {/* Club Code Entry */}
-          <Card className="max-w-md mx-auto shadow-xl border-0 bg-white/80 backdrop-blur">
+          <div className="grid md:grid-cols-3 gap-8 mb-16">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <BookOpen className="h-8 w-8 text-yellow-600" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">Collect Stories</h3>
+              <p className="text-gray-600">
+                Members can easily upload audio recordings, photos, documents, and memories through your club's private workspace.
+              </p>
+            </div>
+
+            <div className="text-center">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-magic text-2xl text-blue-600"></i>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">AI-Powered Drafts</h3>
+              <p className="text-gray-600">
+                Our AI transforms your collected stories into polished chapter drafts, maintaining your club's unique voice and style.
+              </p>
+            </div>
+
+            <div className="text-center">
+              <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-book text-2xl text-indigo-600"></i>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">Professional Publishing</h3>
+              <p className="text-gray-600">
+                From first story to finished book - we handle the entire publishing process for your club's history.
+              </p>
+            </div>
+          </div>
+
+          {/* Club Code Entry - moved here */}
+          <div className="max-w-md mx-auto">
+            <Card className="shadow-xl border-0 bg-white backdrop-blur">
             <CardHeader className="text-center pb-4">
               <CardTitle className="flex items-center justify-center text-xl font-semibold text-gray-800">
                 <BookOpen className="h-6 w-6 mr-2 text-blue-600" />
@@ -132,51 +167,6 @@ export default function ClubEntry() {
               </div>
             </CardContent>
           </Card>
-        </div>
-      </div>
-
-      {/* Features Section */}
-      <div className="bg-white py-16">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Your Private Club Publishing Platform
-            </h2>
-            <p className="text-lg text-gray-600">
-              Everything your club needs to create, organize, and publish your community history.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <BookOpen className="h-8 w-8 text-yellow-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Collect Stories</h3>
-              <p className="text-gray-600">
-                Members can easily upload audio recordings, photos, documents, and memories through your club's private workspace.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="fas fa-magic text-2xl text-blue-600"></i>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">AI-Powered Drafts</h3>
-              <p className="text-gray-600">
-                Our AI transforms your collected stories into polished chapter drafts, maintaining your club's unique voice and style.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="fas fa-book text-2xl text-indigo-600"></i>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Professional Publishing</h3>
-              <p className="text-gray-600">
-                From first story to finished book - we handle the entire publishing process for your club's history.
-              </p>
-            </div>
           </div>
         </div>
       </div>
