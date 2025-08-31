@@ -80,7 +80,7 @@ export default function ClubEntry() {
           
           <p className="text-2xl text-slate-200 mb-16 max-w-3xl mx-auto leading-relaxed font-light">
             Transform your community stories into 
-            <span className="text-yellow-300 font-medium">published history</span>. 
+            <span className="text-yellow-300 font-medium"> published history</span>. 
             Enter your club code to access your private workspace.
           </p>
         </div>
