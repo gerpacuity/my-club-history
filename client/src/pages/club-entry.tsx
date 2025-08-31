@@ -106,7 +106,7 @@ export default function ClubEntry() {
           <div className="grid md:grid-cols-3 gap-10 mb-20">
             <div className="group text-center hover:transform hover:scale-105 transition-all duration-300">
               <div className="relative">
-                <div className="w-24 h-24 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
+                <div className="w-24 h-24 bg-gradient-to-br from-slate-600 to-slate-700 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
                   <Users className="h-12 w-12 text-white" />
                 </div>
                 
@@ -120,7 +120,7 @@ export default function ClubEntry() {
 
             <div className="group text-center hover:transform hover:scale-105 transition-all duration-300">
               <div className="relative">
-                <div className="w-24 h-24 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
+                <div className="w-24 h-24 bg-gradient-to-br from-slate-600 to-slate-700 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
                   <Wand2 className="h-12 w-12 text-white" />
                 </div>
                 
@@ -135,7 +135,7 @@ export default function ClubEntry() {
 
             <div className="group text-center hover:transform hover:scale-105 transition-all duration-300">
               <div className="relative">
-                <div className="w-24 h-24 bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
+                <div className="w-24 h-24 bg-gradient-to-br from-slate-600 to-slate-700 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
                   <BookOpen className="h-12 w-12 text-white" />
                 </div>
                 
@@ -153,7 +153,7 @@ export default function ClubEntry() {
           <div className="max-w-lg mx-auto">
             <Card className="shadow-2xl border-0 bg-white/95 backdrop-blur-xl rounded-3xl overflow-hidden relative">
               {/* Premium Card Header */}
-              <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 p-8 text-center relative overflow-hidden">
+              <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-8 text-center relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/10 to-amber-400/10"></div>
                 <div className="relative">
                   <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
@@ -193,7 +193,7 @@ export default function ClubEntry() {
                       </div>
                     ) : (
                       <div className="flex items-center justify-center">
-                        <Crown className="h-5 w-5 mr-3" />
+                        <Users className="h-5 w-5 mr-3" />
                         Enter Club Workspace
                         <ArrowRight className="h-5 w-5 ml-3" />
                       </div>
@@ -219,7 +219,7 @@ export default function ClubEntry() {
           <div className="text-center mb-8">
             <a 
               href="/admin" 
-              className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
+              className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-slate-700 to-slate-800 hover:from-slate-800 hover:to-slate-900 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
               data-testid="link-hero-admin"
             >
               <Shield className="h-5 w-5 mr-2" />
