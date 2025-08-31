@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'wouter';
 import { useBookProjects, useCreateBookProject, useDeleteBookProject, type BookProjectWithStats } from '@/hooks/use-book-projects';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, BookOpen, Users, FileText, Trash2, Settings, Upload, FileAudio, Share2, Copy, QrCode, Lock, Shield } from 'lucide-react';
+import { Plus, BookOpen, Users, FileText, Trash2, Settings, Upload, FileAudio, Share2, Copy, QrCode } from 'lucide-react';
 import clubBooksImage from '@assets/club-books.png';
 import {
   Dialog,
@@ -22,80 +22,6 @@ import { insertBookProjectSchema } from '@shared/schema';
 import type { NewBookProject } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
 import QRCode from 'qrcode';
-
-function AdminPasswordCheck({ children }: { children: React.ReactNode }) {
-  const [password, setPassword] = useState('');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [showError, setShowError] = useState(false);
-  const { toast } = useToast();
-
-  // Check if already authenticated in session storage
-  useEffect(() => {
-    const adminAuth = sessionStorage.getItem('admin_authenticated');
-    if (adminAuth === 'true') {
-      setIsAuthenticated(true);
-    }
-  }, []);
-
-  const handlePasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password === 'hero-admin-2024') {
-      setIsAuthenticated(true);
-      sessionStorage.setItem('admin_authenticated', 'true');
-      setShowError(false);
-      toast({
-        title: "Access Granted",
-        description: "Welcome to the admin dashboard",
-      });
-    } else {
-      setShowError(true);
-      toast({
-        title: "Access Denied",
-        description: "Incorrect password",
-        variant: "destructive"
-      });
-    }
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 to-white flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <Shield className="h-12 w-12 text-red-600 mx-auto mb-4" />
-            <CardTitle className="text-xl font-bold text-gray-900">Admin Access Required</CardTitle>
-            <p className="text-sm text-gray-600 mt-2">
-              Project management requires admin access.
-            </p>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handlePasswordSubmit} className="space-y-4">
-              <div>
-                <Input
-                  type="password"
-                  placeholder="Enter admin password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={showError ? "border-red-500" : ""}
-                  data-testid="input-admin-password"
-                />
-                {showError && (
-                  <p className="text-sm text-red-600 mt-1">Incorrect password</p>
-                )}
-              </div>
-              <Button type="submit" className="w-full bg-red-600 hover:bg-red-700" data-testid="button-admin-login">
-                <Lock className="h-4 w-4 mr-2" />
-                Access Dashboard
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  return <>{children}</>;
-}
 
 // Share Project Dialog Component
 function ShareProjectDialog({ project }: { project: BookProjectWithStats }) {
@@ -299,8 +225,7 @@ export default function BookProjectsPage() {
   }
 
   return (
-    <AdminPasswordCheck>
-      <div className="max-w-6xl mx-auto p-6">
+    <div className="max-w-6xl mx-auto p-6">
       {/* Hero Section - My Club History */}
       <div 
         className="relative rounded-3xl mb-12 overflow-hidden min-h-[700px] shadow-2xl"
@@ -549,7 +474,6 @@ export default function BookProjectsPage() {
           ))}
         </div>
       )}
-      </div>
-    </AdminPasswordCheck>
+    </div>
   );
 }
