@@ -19,6 +19,7 @@ import BookProjectsPage from "@/pages/book-projects";
 import DraftsPage from "@/pages/drafts";
 import ContributePage from "@/pages/contribute";
 import PublicProjectPage from "@/pages/public-project";
+import BookProjectView from "@/pages/book-project-view";
 
 import NotFound from "@/pages/not-found";
 
@@ -342,6 +343,7 @@ function Router() {
               <MobileNavigation />
               <Switch>
                 <Route path="/" component={BookProjectsPage} />
+                <Route path="/project/:id/manage" component={BookProjectView} />
                 <Route path="/contribute/:id" component={ContributePage} />
                 <Route path="/upload" component={UploadPage} />
                 <Route path="/status" component={StatusPage} />

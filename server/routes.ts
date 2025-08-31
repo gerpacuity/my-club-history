@@ -316,14 +316,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all submissions for status tracking (admin only)
   app.get("/api/submissions", async (req, res) => {
     try {
-      const allSubmissions = await db.select()
-        .from(submissions)
-        .orderBy(desc(submissions.created_at));
+      const { project_id } = req.query;
+      
+      let query = db.select().from(submissions);
+      
+      // Filter by project if specified
+      if (project_id) {
+        query = query.where(eq(submissions.book_project_id, project_id as string));
+      }
+      
+      const allSubmissions = await query.orderBy(desc(submissions.created_at));
 
       res.json({ submissions: allSubmissions });
     } catch (error) {
       console.error("Submissions fetch error:", error);
       res.status(500).json({ error: "Failed to fetch submissions" });
+    }
+  });
+
+  // Get chapters filtered by project
+  app.get("/api/chapters", async (req, res) => {
+    try {
+      const { project_id } = req.query;
+      
+      let query = db.select().from(chapters);
+      
+      // Filter by project if specified  
+      if (project_id) {
+        query = query.where(eq(chapters.book_project_id, project_id as string));
+      }
+      
+      const allChapters = await query.orderBy(desc(chapters.updated_at));
+
+      res.json({ chapters: allChapters });
+    } catch (error) {
+      console.error("Chapters fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch chapters" });
     }
   });
 
