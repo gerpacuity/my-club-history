@@ -263,13 +263,15 @@ function CollectionsTab({ projectId }: { projectId: string }) {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
 
-  const { data: submissions = [], isLoading } = useQuery({
+  const { data: submissionsData, isLoading } = useQuery({
     queryKey: ['/api/submissions', projectId],
     queryFn: async () => {
       const response = await fetch(`/api/submissions?project_id=${projectId}`);
       return response.json();
     },
   });
+
+  const submissions = submissionsData?.submissions || [];
 
   const filteredSubmissions = submissions.filter((submission: Submission) => {
     const matchesSearch = submission.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -394,13 +396,15 @@ function DraftsTab({ projectId }: { projectId: string }) {
   const [editingChapter, setEditingChapter] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
 
-  const { data: chapters = [], isLoading } = useQuery({
+  const { data: chaptersData, isLoading } = useQuery({
     queryKey: ['/api/chapters', projectId],
     queryFn: async () => {
       const response = await fetch(`/api/chapters?project_id=${projectId}`);
       return response.json();
     },
   });
+
+  const chapters = chaptersData?.chapters || [];
 
   if (isLoading) {
     return <div className="text-center py-8">Loading drafts...</div>;
