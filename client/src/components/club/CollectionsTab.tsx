@@ -89,15 +89,36 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
     }
   };
 
+  const getStatusVariant = (fileType: string | null, status: string) => {
+    if (fileType === 'photo' || fileType === 'image') {
+      return status === 'uploaded' ? 'default' : 'secondary';
+    }
+    return status === 'transcribed' ? 'default' : 'secondary';
+  };
+
+  const getStatusLabel = (fileType: string | null, status: string) => {
+    if (fileType === 'photo' || fileType === 'image') {
+      return status === 'uploaded' ? 'ready' : status;
+    }
+    return status;
+  };
+
+  const isReadyForDraft = (submission: Submission) => {
+    if (submission.file_type === 'photo' || submission.file_type === 'image') {
+      return submission.status === 'uploaded'; // Images are ready when uploaded
+    }
+    return submission.status === 'transcribed'; // Audio/docs need transcription
+  };
+
   const handleDownload = async (submission: Submission) => {
-    if (submission.file_url) {
+    if (submission.audio_file_path) {
       try {
-        const response = await fetch(submission.file_url);
+        const response = await fetch(submission.audio_file_path);
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = submission.title || 'download';
+        a.download = submission.original_filename || submission.title || 'download';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -115,10 +136,12 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
   const handlePlayAudio = (submissionId: string, audioUrl: string) => {
     if (playingAudio === submissionId) {
       setPlayingAudio(null);
-      // Stop audio
+      // Stop any playing audio
+      const audioElements = document.querySelectorAll('audio');
+      audioElements.forEach(audio => audio.pause());
     } else {
       setPlayingAudio(submissionId);
-      // Play audio
+      // Audio will be played by the controls in the viewer
     }
   };
 
@@ -217,8 +240,8 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={submission.status === 'transcribed' ? 'default' : 'secondary'}>
-                    {submission.status}
+                  <Badge variant={getStatusVariant(submission.file_type, submission.status)}>
+                    {getStatusLabel(submission.file_type, submission.status)}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -246,11 +269,11 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                     </Dialog>
 
                     {/* Play Audio */}
-                    {(submission.file_type === 'audio' && submission.file_url) && (
+                    {(submission.file_type === 'audio' && submission.audio_file_path) && (
                       <Button 
                         variant="ghost" 
                         size="sm"
-                        onClick={() => handlePlayAudio(submission.id, submission.file_url!)}
+                        onClick={() => handlePlayAudio(submission.id, submission.audio_file_path!)}
                         data-testid={`button-play-${submission.id}`}
                       >
                         {playingAudio === submission.id ? 
@@ -261,7 +284,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                     )}
 
                     {/* Download */}
-                    {submission.file_url && (
+                    {submission.audio_file_path && (
                       <Button 
                         variant="ghost" 
                         size="sm"
@@ -273,7 +296,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                     )}
 
                     {/* Use in Draft */}
-                    {submission.status === 'transcribed' && (
+                    {isReadyForDraft(submission) && (
                       <Button 
                         variant="ghost" 
                         size="sm" 
@@ -322,6 +345,20 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
 function ContentViewer({ submission }: { submission: Submission }) {
   const fileType = submission.file_type || submission.source_type || '';
   
+  const getStatusVariant = (fileType: string | null, status: string) => {
+    if (fileType === 'photo' || fileType === 'image') {
+      return status === 'uploaded' ? 'default' : 'secondary';
+    }
+    return status === 'transcribed' ? 'default' : 'secondary';
+  };
+
+  const getStatusLabel = (fileType: string | null, status: string) => {
+    if (fileType === 'photo' || fileType === 'image') {
+      return status === 'uploaded' ? 'ready' : status;
+    }
+    return status;
+  };
+  
   return (
     <div className="space-y-4">
       {/* Metadata */}
@@ -340,18 +377,18 @@ function ContentViewer({ submission }: { submission: Submission }) {
         </div>
         <div>
           <span className="text-sm font-medium text-gray-500">Status:</span>
-          <Badge variant={submission.status === 'transcribed' ? 'default' : 'secondary'}>
-            {submission.status}
+          <Badge variant={getStatusVariant(submission.file_type, submission.status)}>
+            {getStatusLabel(submission.file_type, submission.status)}
           </Badge>
         </div>
       </div>
 
       {/* Content Preview */}
       <div className="border rounded-lg p-4">
-        {fileType === 'audio' && submission.file_url && (
+        {fileType === 'audio' && submission.audio_file_path && (
           <div className="space-y-4">
             <audio controls className="w-full">
-              <source src={submission.file_url} />
+              <source src={submission.audio_file_path} />
               Your browser does not support the audio element.
             </audio>
             {submission.transcript && (
@@ -365,17 +402,17 @@ function ContentViewer({ submission }: { submission: Submission }) {
           </div>
         )}
         
-        {(fileType === 'photo' || fileType === 'image') && submission.file_url && (
+        {(fileType === 'photo' || fileType === 'image') && submission.audio_file_path && (
           <div className="text-center">
             <img 
-              src={submission.file_url} 
+              src={submission.audio_file_path} 
               alt={submission.title || 'Uploaded image'}
               className="max-w-full max-h-96 mx-auto rounded-lg shadow-sm"
             />
           </div>
         )}
         
-        {fileType === 'document' && submission.file_url && (
+        {fileType === 'document' && submission.audio_file_path && (
           <div className="space-y-4">
             <div className="flex items-center justify-center p-8 border-2 border-dashed border-gray-300 rounded-lg">
               <div className="text-center">
@@ -385,7 +422,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
                   variant="outline" 
                   size="sm" 
                   className="mt-2"
-                  onClick={() => window.open(submission.file_url!, '_blank')}
+                  onClick={() => window.open(submission.audio_file_path!, '_blank')}
                 >
                   <ExternalLink className="h-4 w-4 mr-2" />
                   Open Document
@@ -403,17 +440,17 @@ function ContentViewer({ submission }: { submission: Submission }) {
           </div>
         )}
         
-        {fileType === 'url' && (
+        {fileType === 'url' && submission.source_url && (
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <ExternalLink className="h-4 w-4" />
               <a 
-                href={submission.file_url || ''} 
+                href={submission.source_url || ''} 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="text-blue-600 hover:underline"
               >
-                {submission.file_url}
+                {submission.source_url}
               </a>
             </div>
             {submission.transcript && (
