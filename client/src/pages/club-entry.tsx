@@ -104,10 +104,7 @@ export default function ClubEntry() {
         
         <div className="max-w-7xl mx-auto px-8 relative">
           <div className="text-center mb-20">
-            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-yellow-100 to-yellow-200 rounded-full text-yellow-800 font-semibold text-sm mb-6">
-              <Crown className="h-4 w-4 mr-2" />
-              Premium Publishing Platform
-            </div>
+            
             <h2 className="text-5xl md:text-6xl font-bold text-gray-900 mb-8 leading-tight">
               Your Private Club
               <span className="block text-transparent bg-clip-text bg-gradient-to-r from-yellow-600 to-amber-600">Publishing Platform</span>
