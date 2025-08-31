@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpen, ArrowRight, Shield } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import myClubHistoryLogo from '@assets/my-club-history-logo.png';
+import booksBackground from '@assets/Screenshot 2025-08-24 132042_1756670685351.png';
 
 export default function ClubEntry() {
   const [clubCode, setClubCode] = useState('');
@@ -46,7 +47,15 @@ export default function ClubEntry() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
+    <div 
+      className="min-h-screen relative"
+      style={{
+        backgroundImage: `linear-gradient(rgba(30, 58, 138, 0.85), rgba(67, 56, 202, 0.85)), url(${booksBackground})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat'
+      }}
+    >
       {/* Hero Section */}
       <div className="relative">
         <div className="max-w-4xl mx-auto px-6 py-16 text-center">
