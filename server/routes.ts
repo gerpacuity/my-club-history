@@ -586,6 +586,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get project by share_id for club entry
+  app.get("/api/book-projects/by-share-id/:shareId", async (req, res) => {
+    try {
+      const { shareId } = req.params;
+      const [project] = await db.select()
+        .from(bookProjects)
+        .where(eq(bookProjects.share_id, shareId));
+      
+      if (!project) {
+        return res.status(404).json({ error: 'Club not found' });
+      }
+      
+      res.json({ project });
+    } catch (error) {
+      console.error('Error fetching project by share_id:', error);
+      res.status(500).json({ error: 'Failed to fetch club' });
+    }
+  });
+
   app.put("/api/book-projects/:id", async (req, res) => {
     try {
       const { id } = req.params;

@@ -20,6 +20,9 @@ import DraftsPage from "@/pages/drafts";
 import ContributePage from "@/pages/contribute";
 import PublicProjectPage from "@/pages/public-project";
 import BookProjectView from "@/pages/book-project-view";
+import ClubEntry from "@/pages/club-entry";
+import ClubWorkspace from "@/pages/club-workspace";
+import HeroAdmin from "@/pages/hero-admin";
 
 import NotFound from "@/pages/not-found";
 
@@ -331,24 +334,28 @@ function AppFooter() {
 function Router() {
   return (
     <Switch>
-      {/* Public route - no auth required */}
+      {/* Public routes - no auth required */}
       <Route path="/project/:shareId" component={PublicProjectPage} />
+      <Route path="/club/:shareId" component={ClubWorkspace} />
       
-      {/* Protected routes - require auth */}
-      <Route>
+      {/* New landing page - no auth required */}
+      <Route path="/" component={ClubEntry} />
+      
+      {/* Protected routes - require auth (legacy admin interface) */}
+      <Route path="/admin">
         <AuthGuard>
           <div className="min-h-screen bg-background">
             <AppHeader />
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
               <MobileNavigation />
               <Switch>
-                <Route path="/" component={BookProjectsPage} />
-                <Route path="/project/:id/manage" component={BookProjectView} />
-                <Route path="/contribute/:id" component={ContributePage} />
-                <Route path="/upload" component={UploadPage} />
-                <Route path="/status" component={StatusPage} />
-                <Route path="/drafts" component={DraftsPage} />
-                <Route path="/book-projects" component={BookProjectsPage} />
+                <Route path="/admin" component={HeroAdmin} />
+                <Route path="/admin/project/:id/manage" component={BookProjectView} />
+                <Route path="/admin/contribute/:id" component={ContributePage} />
+                <Route path="/admin/upload" component={UploadPage} />
+                <Route path="/admin/status" component={StatusPage} />
+                <Route path="/admin/drafts" component={DraftsPage} />
+                <Route path="/admin/book-projects" component={BookProjectsPage} />
                 <Route component={NotFound} />
               </Switch>
             </div>
@@ -357,6 +364,9 @@ function Router() {
           </div>
         </AuthGuard>
       </Route>
+      
+      {/* Fallback */}
+      <Route component={NotFound} />
     </Switch>
   );
 }

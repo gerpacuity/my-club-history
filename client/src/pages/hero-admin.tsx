@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Shield, 
+  Users, 
+  BookOpen, 
+  Upload, 
+  Calendar,
+  ExternalLink,
+  Plus,
+  Search,
+  Filter,
+  BarChart3
+} from 'lucide-react';
+import type { BookProject } from '@shared/schema';
+
+export default function HeroAdmin() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  const { data: projectsData, isLoading } = useQuery({
+    queryKey: ['/api/book-projects'],
+    queryFn: async () => {
+      const response = await fetch('/api/book-projects');
+      return response.json();
+    },
+  });
+
+  const projects = projectsData?.projects || [];
+  const filteredProjects = projects.filter((project: BookProject) =>
+    project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    project.description?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-red-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading Hero Books admin dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-red-50">
+      <div className="max-w-7xl mx-auto p-6">
+        {/* Hero Header */}
+        <div className="bg-gradient-to-r from-red-600 to-red-700 rounded-xl p-8 text-white mb-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <Shield className="h-10 w-10" />
+                <h1 className="text-3xl font-bold">Hero Books Admin</h1>
+              </div>
+              <p className="text-red-100 text-lg">
+                Platform oversight and club management dashboard
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-bold">{projects.length}</div>
+              <div className="text-red-100">Active Clubs</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <Card>
+            <CardContent className="p-6 text-center">
+              <Users className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+              <div className="text-2xl font-bold text-gray-900">{projects.length}</div>
+              <div className="text-sm text-gray-600">Total Clubs</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6 text-center">
+              <BookOpen className="h-8 w-8 text-green-600 mx-auto mb-2" />
+              <div className="text-2xl font-bold text-gray-900">
+                {projects.filter((p: BookProject) => p.status === 'active').length}
+              </div>
+              <div className="text-sm text-gray-600">Active Projects</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6 text-center">
+              <Upload className="h-8 w-8 text-purple-600 mx-auto mb-2" />
+              <div className="text-2xl font-bold text-gray-900">-</div>
+              <div className="text-sm text-gray-600">Total Submissions</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6 text-center">
+              <BarChart3 className="h-8 w-8 text-orange-600 mx-auto mb-2" />
+              <div className="text-2xl font-bold text-gray-900">-</div>
+              <div className="text-sm text-gray-600">This Month</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Tabs defaultValue="clubs" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="clubs" data-testid="tab-clubs">
+              <Users className="h-4 w-4 mr-2" />
+              Club Management
+            </TabsTrigger>
+            <TabsTrigger value="analytics" data-testid="tab-analytics">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Platform Analytics
+            </TabsTrigger>
+            <TabsTrigger value="settings" data-testid="tab-settings">
+              <Shield className="h-4 w-4 mr-2" />
+              System Settings
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="clubs" className="mt-6">
+            <div className="space-y-6">
+              {/* Club Management Header */}
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold text-gray-900">All Clubs</h2>
+                <Button data-testid="button-create-club" onClick={() => setShowCreateModal(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Club
+                </Button>
+              </div>
+
+              {/* Search and Filter */}
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="h-4 w-4 absolute left-3 top-3 text-gray-400" />
+                    <Input
+                      placeholder="Search clubs by name or description..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10"
+                      data-testid="input-search-clubs"
+                    />
+                  </div>
+                </div>
+                <Button variant="outline">
+                  <Filter className="h-4 w-4 mr-2" />
+                  Filter
+                </Button>
+              </div>
+
+              {/* Clubs Grid */}
+              <div className="grid gap-4">
+                {filteredProjects.map((project: BookProject) => (
+                  <Card key={project.id} className="border-l-4 border-l-red-500">
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <h3 className="font-semibold text-lg" data-testid={`text-club-title-${project.id}`}>
+                              {project.title}
+                            </h3>
+                            <Badge variant={project.status === 'active' ? 'default' : 'secondary'}>
+                              {project.status}
+                            </Badge>
+                            <code className="text-xs bg-gray-100 px-2 py-1 rounded">
+                              {project.share_id}
+                            </code>
+                          </div>
+                          
+                          {project.description && (
+                            <p className="text-gray-600 mb-3">{project.description}</p>
+                          )}
+
+                          <div className="flex items-center gap-4 text-sm text-gray-500">
+                            <span className="flex items-center gap-1">
+                              <Calendar className="h-4 w-4" />
+                              Created {project.created_at ? new Date(project.created_at).toLocaleDateString() : 'Unknown'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => window.open(`/club/${project.share_id}`, '_blank')}
+                            data-testid={`button-view-public-${project.id}`}
+                          >
+                            <ExternalLink className="h-4 w-4 mr-1" />
+                            Public Page
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => window.open(`/club/${project.share_id}?admin=true`, '_blank')}
+                            data-testid={`button-admin-access-${project.id}`}
+                          >
+                            <Shield className="h-4 w-4 mr-1" />
+                            Admin Access
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              {filteredProjects.length === 0 && (
+                <div className="text-center py-12">
+                  <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-600 mb-2">No clubs found</h3>
+                  <p className="text-gray-500 mb-4">
+                    {searchTerm ? 'Try adjusting your search terms' : 'Create your first club to get started'}
+                  </p>
+                  <Button onClick={() => setShowCreateModal(true)} data-testid="button-create-first-club">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create First Club
+                  </Button>
+                </div>
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="analytics" className="mt-6">
+            <div className="text-center py-12 border-2 border-dashed border-gray-300 rounded-lg">
+              <BarChart3 className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-600 mb-2">Platform Analytics</h3>
+              <p className="text-gray-500">
+                Usage statistics, submission trends, and performance metrics will be displayed here
+              </p>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="settings" className="mt-6">
+            <div className="text-center py-12 border-2 border-dashed border-gray-300 rounded-lg">
+              <Shield className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-600 mb-2">System Settings</h3>
+              <p className="text-gray-500">
+                Platform configuration, API settings, and administrative controls
+              </p>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+}
