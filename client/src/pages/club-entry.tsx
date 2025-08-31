@@ -109,9 +109,7 @@ export default function ClubEntry() {
                 <div className="w-24 h-24 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
                   <Users className="h-12 w-12 text-white" />
                 </div>
-                <div className="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                  <Sparkles className="h-3 w-3 text-white" />
-                </div>
+                
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">Collect Stories</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
@@ -125,9 +123,7 @@ export default function ClubEntry() {
                 <div className="w-24 h-24 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
                   <Wand2 className="h-12 w-12 text-white" />
                 </div>
-                <div className="absolute -top-2 -right-2 w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
-                  <Crown className="h-3 w-3 text-white" />
-                </div>
+                
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">AI-Powered Drafts</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
@@ -142,9 +138,7 @@ export default function ClubEntry() {
                 <div className="w-24 h-24 bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl group-hover:shadow-2xl transition-all duration-300">
                   <BookOpen className="h-12 w-12 text-white" />
                 </div>
-                <div className="absolute -top-2 -right-2 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center">
-                  <Crown className="h-3 w-3 text-white" />
-                </div>
+                
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">Professional Publishing</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
