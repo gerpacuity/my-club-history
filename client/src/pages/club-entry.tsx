@@ -95,7 +95,7 @@ export default function ClubEntry() {
             
             <h2 className="text-5xl md:text-6xl font-bold text-gray-900 mb-8 leading-tight tracking-normal">
               Your Private Club
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-yellow-600 to-amber-600">Publishing Platform</span>
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-yellow-600 to-amber-600 pt-[10px] pb-[10px]">Publishing Platform</span>
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
               Everything your club needs to create, organize, and publish your community history with 
