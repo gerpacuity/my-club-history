@@ -1,0 +1,98 @@
+## Complete Platform Architecture
+
+### **Three-Tier Access Structure**
+
+---
+
+## **Tier 1: Public Entry & Contribution**
+**URL**: `yoursite.com/club/carbury-gaa`
+**Access**: No authentication required
+
+### What Anyone Can Do:
+- Submit stories and memories via forms
+- Upload photos and documents
+- Record voice interviews/memories
+- Comment on draft chapters (read-only view)
+- View published/shared content
+
+### User Experience:
+- Land on club's public page
+- See club branding/identity
+- Simple forms: "Share your memory," "Upload a photo"
+- No barriers to participation
+
+---
+
+## **Tier 2: Club Management**
+**URL**: `yoursite.com/club/carbury-gaa?admin=token123`
+**Access**: Magic link or club admin password
+
+### What Club Coordinators Can Do:
+- **Content Management**: Organize all submissions
+- **AI Draft Generation**: Create chapter drafts from collected materials
+- **Chapter Workflow**: Manage Draft → Review → Submitted stages
+- **Live Scoring**: See chapter quality scores and suggestions
+- **Volunteer Coordination**: Assign interview tasks, send reminders
+- **Final Approval**: Submit chapters to Hero Books
+- **Club Voice Guide**: Set tone and style parameters
+
+### User Experience:
+- Full workspace with admin controls
+- Dashboard showing chapter progress
+- Content library of all submissions
+- AI tools for draft creation
+- Approval workflows
+
+---
+
+## **Tier 3: Hero Books Admin**
+**URL**: `yoursite.com/admin` 
+**Access**: Hero Books password protected
+
+### What Liam/You Can Do:
+- **Global Dashboard**: All clubs and their status
+- **Project Pipeline**: Visual overview of all active books
+- **Quick Access**: Jump into any club workspace with admin privileges
+- **Quality Control**: Cross-project consistency checks
+- **Analytics**: Progress metrics, bottlenecks, completion rates
+- **Bulk Operations**: Template updates across all clubs
+- **Final Production**: Edit submitted chapters for publication
+
+### User Experience:
+- Master dashboard of all projects
+- One-click access to any club workspace
+- Operational metrics and reporting
+- Production workflow management
+
+---
+
+## **Privacy & Isolation**
+
+### **Club Level Isolation**:
+- Each club only sees their own content
+- No knowledge other clubs exist
+- All searches/navigation scoped to their club
+- Club-specific branding and identity
+
+### **Cross-Club Invisibility**:
+- No global project listings
+- No shared spaces between clubs
+- Each club feels like their private workspace
+
+### **Admin Oversight**:
+- Hero Books can see and access everything
+- Jump between club workspaces seamlessly
+- Maintain operational control and quality standards
+
+---
+
+## **Route Structure**
+```
+/ → "Enter your club code" landing page
+/club/<slug> → Public club contribution page
+/club/<slug>?admin=token → Club management workspace  
+/admin → Hero Books global dashboard
+/admin/club/<slug> → Admin view of specific club
+```
+
+This gives you **open community participation**, **controlled club management**, and **full operational oversight** - perfect for scaling community publishing while maintaining quality and privacy.
