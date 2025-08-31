@@ -1,16 +1,25 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
 import { 
   Eye,
+  Download,
+  Play,
+  Pause,
+  Trash2,
   Plus,
   FolderOpen,
-  Calendar,
-  User
+  User,
+  FileText,
+  Image,
+  Volume2,
+  ExternalLink
 } from 'lucide-react';
 import type { Submission } from '@shared/schema';
 
@@ -22,12 +31,41 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
+  const [selectedContent, setSelectedContent] = useState<Submission | null>(null);
+  const [playingAudio, setPlayingAudio] = useState<string | null>(null);
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: submissionsData, isLoading } = useQuery({
     queryKey: ['/api/submissions', projectId],
     queryFn: async () => {
       const response = await fetch(`/api/submissions?project_id=${projectId}`);
       return response.json();
+    },
+  });
+
+  const deleteSubmission = useMutation({
+    mutationFn: async (submissionId: string) => {
+      const response = await fetch(`/api/submissions/${submissionId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete submission');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
+      toast({
+        title: "Content Deleted",
+        description: "The submission has been removed from your collection.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Delete Failed",
+        description: "Unable to delete the submission. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -41,12 +79,63 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
     return matchesSearch && matchesStatus && matchesType;
   });
 
+  const getFileIcon = (type: string) => {
+    switch (type) {
+      case 'audio': return <Volume2 className="h-4 w-4" />;
+      case 'photo': case 'image': return <Image className="h-4 w-4" />;
+      case 'document': return <FileText className="h-4 w-4" />;
+      case 'url': return <ExternalLink className="h-4 w-4" />;
+      default: return <FileText className="h-4 w-4" />;
+    }
+  };
+
+  const handleDownload = async (submission: Submission) => {
+    if (submission.file_url) {
+      try {
+        const response = await fetch(submission.file_url);
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = submission.title || 'download';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      } catch (error) {
+        toast({
+          title: "Download Failed",
+          description: "Unable to download the file. Please try again.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  const handlePlayAudio = (submissionId: string, audioUrl: string) => {
+    if (playingAudio === submissionId) {
+      setPlayingAudio(null);
+      // Stop audio
+    } else {
+      setPlayingAudio(submissionId);
+      // Play audio
+    }
+  };
+
   if (isLoading) {
     return <div className="text-center py-8">Loading collections...</div>;
   }
 
   return (
     <div className="space-y-6">
+      {/* Header with stats */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Content Collections</h2>
+          <p className="text-gray-600">{filteredSubmissions.length} items in collection</p>
+        </div>
+      </div>
+
       {/* Filters */}
       <div className="flex flex-wrap gap-4">
         <div className="flex-1 min-w-64">
@@ -83,57 +172,135 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
         </Select>
       </div>
 
-      {/* Submissions Grid */}
-      <div className="grid gap-4">
-        {filteredSubmissions.map((submission: Submission) => (
-          <Card key={submission.id} className="border-l-4 border-l-blue-500">
-            <CardContent className="p-6">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-semibold text-lg" data-testid={`text-submission-title-${submission.id}`}>
+      {/* Content Table */}
+      <div className="border rounded-lg overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-12">Type</TableHead>
+              <TableHead>Title</TableHead>
+              <TableHead>Contributor</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredSubmissions.map((submission: Submission) => (
+              <TableRow key={submission.id} className="hover:bg-gray-50">
+                <TableCell>
+                  <div className="flex items-center justify-center">
+                    {getFileIcon(submission.file_type || submission.source_type || '')}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div>
+                    <div className="font-medium" data-testid={`text-submission-title-${submission.id}`}>
                       {submission.title || 'Untitled Submission'}
-                    </h3>
-                    <Badge variant={submission.status === 'transcribed' ? 'default' : 'secondary'}>
-                      {submission.status}
-                    </Badge>
-                    <Badge variant="outline">
-                      {submission.file_type || submission.source_type}
-                    </Badge>
+                    </div>
+                    {submission.notes && (
+                      <div className="text-sm text-gray-500 truncate max-w-xs">
+                        {submission.notes}
+                      </div>
+                    )}
                   </div>
-                  
-                  <div className="flex items-center gap-4 text-sm text-gray-600 mb-3">
-                    <span className="flex items-center gap-1">
-                      <User className="h-4 w-4" />
-                      {submission.contributor_name || 'Anonymous'}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Calendar className="h-4 w-4" />
-                      {submission.created_at ? new Date(submission.created_at).toLocaleDateString() : 'Unknown'}
-                    </span>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1">
+                    <User className="h-3 w-3 text-gray-400" />
+                    <span className="text-sm">{submission.contributor_name || 'Anonymous'}</span>
                   </div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-sm text-gray-600">
+                    {submission.created_at ? new Date(submission.created_at).toLocaleDateString() : 'Unknown'}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={submission.status === 'transcribed' ? 'default' : 'secondary'}>
+                    {submission.status}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1 justify-end">
+                    {/* View Content */}
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => setSelectedContent(submission)}
+                          data-testid={`button-view-${submission.id}`}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle>{selectedContent?.title || 'Content Details'}</DialogTitle>
+                        </DialogHeader>
+                        {selectedContent && (
+                          <ContentViewer submission={selectedContent} />
+                        )}
+                      </DialogContent>
+                    </Dialog>
 
-                  {submission.notes && (
-                    <p className="text-gray-700 mb-3">{submission.notes}</p>
-                  )}
-                </div>
+                    {/* Play Audio */}
+                    {(submission.file_type === 'audio' && submission.file_url) && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => handlePlayAudio(submission.id, submission.file_url!)}
+                        data-testid={`button-play-${submission.id}`}
+                      >
+                        {playingAudio === submission.id ? 
+                          <Pause className="h-4 w-4" /> : 
+                          <Play className="h-4 w-4" />
+                        }
+                      </Button>
+                    )}
 
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" data-testid={`button-view-${submission.id}`}>
-                    <Eye className="h-4 w-4 mr-1" />
-                    View
-                  </Button>
-                  {submission.status === 'transcribed' && (
-                    <Button variant="outline" size="sm" data-testid={`button-use-in-draft-${submission.id}`}>
-                      <Plus className="h-4 w-4 mr-1" />
-                      Use in Draft
+                    {/* Download */}
+                    {submission.file_url && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => handleDownload(submission)}
+                        data-testid={`button-download-${submission.id}`}
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    )}
+
+                    {/* Use in Draft */}
+                    {submission.status === 'transcribed' && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                        data-testid={`button-use-in-draft-${submission.id}`}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    )}
+
+                    {/* Delete */}
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => deleteSubmission.mutate(submission.id)}
+                      disabled={deleteSubmission.isPending}
+                      data-testid={`button-delete-${submission.id}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
                     </Button>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
 
       {filteredSubmissions.length === 0 && (
@@ -145,6 +312,127 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
               ? 'Try adjusting your filters or search terms'
               : 'Upload some content to get started'}
           </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Content Viewer Component
+function ContentViewer({ submission }: { submission: Submission }) {
+  const fileType = submission.file_type || submission.source_type || '';
+  
+  return (
+    <div className="space-y-4">
+      {/* Metadata */}
+      <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
+        <div>
+          <span className="text-sm font-medium text-gray-500">Contributor:</span>
+          <p className="text-sm">{submission.contributor_name || 'Anonymous'}</p>
+        </div>
+        <div>
+          <span className="text-sm font-medium text-gray-500">Date:</span>
+          <p className="text-sm">{submission.created_at ? new Date(submission.created_at).toLocaleDateString() : 'Unknown'}</p>
+        </div>
+        <div>
+          <span className="text-sm font-medium text-gray-500">Type:</span>
+          <p className="text-sm">{fileType}</p>
+        </div>
+        <div>
+          <span className="text-sm font-medium text-gray-500">Status:</span>
+          <Badge variant={submission.status === 'transcribed' ? 'default' : 'secondary'}>
+            {submission.status}
+          </Badge>
+        </div>
+      </div>
+
+      {/* Content Preview */}
+      <div className="border rounded-lg p-4">
+        {fileType === 'audio' && submission.file_url && (
+          <div className="space-y-4">
+            <audio controls className="w-full">
+              <source src={submission.file_url} />
+              Your browser does not support the audio element.
+            </audio>
+            {submission.transcript && (
+              <div>
+                <h4 className="font-medium mb-2">Transcript:</h4>
+                <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm">
+                  {submission.transcript}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        
+        {(fileType === 'photo' || fileType === 'image') && submission.file_url && (
+          <div className="text-center">
+            <img 
+              src={submission.file_url} 
+              alt={submission.title || 'Uploaded image'}
+              className="max-w-full max-h-96 mx-auto rounded-lg shadow-sm"
+            />
+          </div>
+        )}
+        
+        {fileType === 'document' && submission.file_url && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-center p-8 border-2 border-dashed border-gray-300 rounded-lg">
+              <div className="text-center">
+                <FileText className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                <p className="text-sm text-gray-600">Document Preview</p>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="mt-2"
+                  onClick={() => window.open(submission.file_url!, '_blank')}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Open Document
+                </Button>
+              </div>
+            </div>
+            {submission.transcript && (
+              <div>
+                <h4 className="font-medium mb-2">Extracted Text:</h4>
+                <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm">
+                  {submission.transcript}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        
+        {fileType === 'url' && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <ExternalLink className="h-4 w-4" />
+              <a 
+                href={submission.file_url || ''} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-blue-600 hover:underline"
+              >
+                {submission.file_url}
+              </a>
+            </div>
+            {submission.transcript && (
+              <div>
+                <h4 className="font-medium mb-2">Content Summary:</h4>
+                <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm">
+                  {submission.transcript}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Notes */}
+      {submission.notes && (
+        <div>
+          <h4 className="font-medium mb-2">Notes:</h4>
+          <p className="text-sm text-gray-700 p-3 bg-gray-50 rounded">{submission.notes}</p>
         </div>
       )}
     </div>
