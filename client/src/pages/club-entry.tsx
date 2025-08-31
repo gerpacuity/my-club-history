@@ -46,7 +46,7 @@ export default function ClubEntry() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
+    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
       {/* Hero Section */}
       <div className="relative">
         <div className="max-w-4xl mx-auto px-6 py-16 text-center">
@@ -60,10 +60,10 @@ export default function ClubEntry() {
           </div>
           
           {/* Main Heading */}
-          <h1 className="text-5xl font-bold text-gray-900 mb-6">
+          <h1 className="text-5xl font-bold text-white mb-6">
             My Club History
           </h1>
-          <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+          <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
             Transform your community stories into published history. 
             Enter your club code to access your private workspace.
           </p>
@@ -72,7 +72,7 @@ export default function ClubEntry() {
           <div className="mb-8">
             <a 
               href="/admin" 
-              className="inline-flex items-center text-sm text-red-600 hover:text-red-700 font-medium"
+              className="inline-flex items-center text-sm text-yellow-400 hover:text-yellow-300 font-medium"
               data-testid="link-hero-admin"
             >
               <Shield className="h-4 w-4 mr-1" />
@@ -84,7 +84,7 @@ export default function ClubEntry() {
           <Card className="max-w-md mx-auto shadow-xl border-0 bg-white/80 backdrop-blur">
             <CardHeader className="text-center pb-4">
               <CardTitle className="flex items-center justify-center text-xl font-semibold text-gray-800">
-                <BookOpen className="h-6 w-6 mr-2 text-indigo-600" />
+                <BookOpen className="h-6 w-6 mr-2 text-blue-600" />
                 Access Your Club
               </CardTitle>
             </CardHeader>
@@ -102,7 +102,7 @@ export default function ClubEntry() {
                 </div>
                 <Button 
                   type="submit" 
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-lg p-4"
+                  className="w-full bg-yellow-500 hover:bg-yellow-600 text-lg p-4 text-gray-900 font-semibold"
                   disabled={isLoading || !clubCode.trim()}
                   data-testid="button-enter-club"
                 >
@@ -117,7 +117,7 @@ export default function ClubEntry() {
                 </Button>
               </form>
               
-              <div className="mt-6 text-sm text-gray-500 text-center">
+              <div className="mt-6 text-sm text-gray-600 text-center">
                 <p>Don't have a club code?</p>
                 <p>Contact your club coordinator or visit your club's contribution page directly.</p>
               </div>
@@ -140,8 +140,8 @@ export default function ClubEntry() {
 
           <div className="grid md:grid-cols-3 gap-8">
             <div className="text-center">
-              <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <BookOpen className="h-8 w-8 text-indigo-600" />
+              <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <BookOpen className="h-8 w-8 text-yellow-600" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Collect Stories</h3>
               <p className="text-gray-600">
@@ -150,8 +150,8 @@ export default function ClubEntry() {
             </div>
 
             <div className="text-center">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="fas fa-magic text-2xl text-green-600"></i>
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-magic text-2xl text-blue-600"></i>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">AI-Powered Drafts</h3>
               <p className="text-gray-600">
@@ -160,8 +160,8 @@ export default function ClubEntry() {
             </div>
 
             <div className="text-center">
-              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="fas fa-book text-2xl text-blue-600"></i>
+              <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-book text-2xl text-indigo-600"></i>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Professional Publishing</h3>
               <p className="text-gray-600">
