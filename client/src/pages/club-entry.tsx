@@ -78,7 +78,7 @@ export default function ClubEntry() {
           
           {/* Main Heading */}
           <div className="relative">
-            <h1 className="text-6xl md:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-yellow-100 to-yellow-200 mb-8 tracking-tight">
+            <h1 className="text-6xl md:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-yellow-100 to-yellow-200 mb-8 tracking-normal">
               My Club History
             </h1>
             <div className="absolute -top-4 -right-4">
@@ -88,7 +88,7 @@ export default function ClubEntry() {
           
           <p className="text-2xl text-slate-200 mb-16 max-w-3xl mx-auto leading-relaxed font-light">
             Transform your community stories into 
-            <span className="text-yellow-300 font-medium"> published history</span>. 
+            <span className="text-yellow-300 font-medium">published history</span>. 
             Enter your club code to access your private workspace.
           </p>
         </div>
@@ -104,7 +104,7 @@ export default function ClubEntry() {
         <div className="max-w-7xl mx-auto px-8 relative">
           <div className="text-center mb-20">
             
-            <h2 className="text-5xl md:text-6xl font-bold text-gray-900 mb-8 leading-tight">
+            <h2 className="text-5xl md:text-6xl font-bold text-gray-900 mb-8 leading-tight tracking-normal">
               Your Private Club
               <span className="block text-transparent bg-clip-text bg-gradient-to-r from-yellow-600 to-amber-600">Publishing Platform</span>
             </h2>
@@ -124,7 +124,7 @@ export default function ClubEntry() {
                   <Sparkles className="h-3 w-3 text-white" />
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">Collect Stories</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">Collect Stories</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
                 Members can easily upload audio recordings, photos, documents, and memories through your club's 
                 <span className="font-semibold text-gray-800">private workspace</span>.
@@ -140,7 +140,7 @@ export default function ClubEntry() {
                   <Crown className="h-3 w-3 text-white" />
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">AI-Powered Drafts</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">AI-Powered Drafts</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
                 Our AI transforms your collected stories into 
                 <span className="font-semibold text-gray-800">polished chapter drafts</span>, 
@@ -157,7 +157,7 @@ export default function ClubEntry() {
                   <Crown className="h-3 w-3 text-white" />
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">Professional Publishing</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-normal">Professional Publishing</h3>
               <p className="text-gray-600 leading-relaxed text-lg">
                 From first story to finished book - we handle the entire 
                 <span className="font-semibold text-gray-800">publishing process</span> 
@@ -176,7 +176,7 @@ export default function ClubEntry() {
                   <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
                     <Crown className="h-8 w-8 text-yellow-300" />
                   </div>
-                  <h3 className="text-2xl font-bold text-white mb-2">Access Your Club</h3>
+                  <h3 className="text-2xl font-bold text-white mb-2 tracking-normal">Access Your Club</h3>
                   <p className="text-blue-100 text-sm">Enter your exclusive club workspace</p>
                 </div>
               </div>
@@ -199,7 +199,7 @@ export default function ClubEntry() {
                   
                   <Button 
                     type="submit" 
-                    className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-600 hover:to-amber-600 text-lg p-6 text-gray-900 font-bold rounded-2xl shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
+                    className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-600 hover:to-amber-600 text-lg p-6 text-gray-900 font-bold tracking-normal rounded-2xl shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
                     disabled={isLoading || !clubCode.trim()}
                     data-testid="button-enter-club"
                   >
@@ -256,7 +256,7 @@ export default function ClubEntry() {
                 />
               </div>
               <div className="text-left">
-                <span className="font-bold text-xl text-gray-900">My Club History</span>
+                <span className="font-bold text-xl text-gray-900 tracking-normal">My Club History</span>
                 <p className="text-sm text-gray-500">Premium Publishing Platform</p>
               </div>
             </div>
