@@ -73,9 +73,6 @@ export default function ClubEntry() {
             <h1 className="text-6xl md:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-yellow-100 to-yellow-200 mb-8 tracking-normal">
               My Club History
             </h1>
-            <div className="absolute -top-4 -right-4">
-              <Sparkles className="h-6 w-6 text-yellow-300 opacity-60 animate-pulse" />
-            </div>
           </div>
           
           <p className="text-2xl text-slate-200 mb-16 max-w-3xl mx-auto leading-relaxed font-light">
