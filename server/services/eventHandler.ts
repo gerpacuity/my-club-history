@@ -64,10 +64,18 @@ async function processUploadedSubmissions(): Promise<void> {
       // Only process audio files for transcription
       if (fileType !== 'audio') {
         console.log(`Skipping transcription for ${submission.id} - file type: ${fileType}`);
-        // For non-audio files, mark as transcribed immediately (no transcription needed)
+        
+        // Set appropriate status based on file type
+        let finalStatus: string;
+        if (fileType === 'photo' || fileType === 'image') {
+          finalStatus = 'uploaded'; // Images are ready when uploaded
+        } else {
+          finalStatus = 'transcribed'; // Documents/other files still marked as transcribed
+        }
+        
         await db.update(submissions)
           .set({ 
-            status: 'transcribed',
+            status: finalStatus,
             updated_at: new Date()
           })
           .where(eq(submissions.id, submission.id));
