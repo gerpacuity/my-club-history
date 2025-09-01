@@ -194,7 +194,14 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
               <TableHead>Contributor</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-right">
+                <div className="flex items-center justify-end gap-4 text-xs text-gray-500">
+                  <span>View</span>
+                  <span>Download</span>
+                  <span>Use</span>
+                  <span>Delete</span>
+                </div>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
