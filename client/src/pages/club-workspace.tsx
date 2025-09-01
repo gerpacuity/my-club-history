@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Lock, Shield, Users, Upload, FolderOpen, BookOpen, Settings } from 'lucide-react';
+import { ArrowLeft, Lock, Shield, Users, Upload, FolderOpen, BookOpen, Settings, QrCode, Copy, Share2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import QRCode from 'qrcode';
 
 // Import the club components
 import { UploadTab } from '@/components/club/UploadTab';
@@ -187,6 +188,68 @@ function AdminAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
 // Club Admin Workspace Component (Tier 2)
 function ClubAdminWorkspace({ project }: { project: any }) {
   const [, setLocation] = useLocation();
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+  const { toast } = useToast();
+
+  // Generate QR code for the club URL
+  useEffect(() => {
+    const generateQRCode = async () => {
+      try {
+        const clubUrl = `${window.location.origin}/club/${project.share_id}`;
+        const qrDataUrl = await QRCode.toDataURL(clubUrl, {
+          width: 200,
+          margin: 2,
+          color: {
+            dark: '#1e293b', // slate-800
+            light: '#ffffff'
+          }
+        });
+        setQrCodeDataUrl(qrDataUrl);
+      } catch (error) {
+        console.error('Error generating QR code:', error);
+      }
+    };
+
+    if (project?.share_id) {
+      generateQRCode();
+    }
+  }, [project?.share_id]);
+
+  const handleCopyLink = async () => {
+    const clubUrl = `${window.location.origin}/club/${project.share_id}`;
+    try {
+      await navigator.clipboard.writeText(clubUrl);
+      toast({
+        title: "Link Copied",
+        description: "Club link has been copied to your clipboard.",
+      });
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Unable to copy link. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleShare = async () => {
+    const clubUrl = `${window.location.origin}/club/${project.share_id}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: project.title,
+          text: `Join our club history project: ${project.title}`,
+          url: clubUrl,
+        });
+      } catch (error) {
+        // User cancelled or share failed, fall back to copy
+        handleCopyLink();
+      }
+    } else {
+      // Share API not supported, fall back to copy
+      handleCopyLink();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
@@ -212,6 +275,55 @@ function ClubAdminWorkspace({ project }: { project: any }) {
               </p>
             </div>
           </div>
+          
+          {/* Share Club Section */}
+          <Card className="w-80">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <QrCode className="h-5 w-5" />
+                Share Your Club
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* QR Code */}
+              <div className="text-center">
+                {qrCodeDataUrl && (
+                  <img 
+                    src={qrCodeDataUrl} 
+                    alt="Club QR Code" 
+                    className="mx-auto mb-2 rounded-lg border border-gray-200"
+                  />
+                )}
+                <p className="text-sm text-gray-600">
+                  Scan to join: <span className="font-mono text-xs">{project.share_id}</span>
+                </p>
+              </div>
+              
+              {/* Share Actions */}
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleCopyLink}
+                  className="flex-1"
+                  data-testid="button-copy-club-link"
+                >
+                  <Copy className="h-4 w-4 mr-1" />
+                  Copy Link
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleShare}
+                  className="flex-1"
+                  data-testid="button-share-club"
+                >
+                  <Share2 className="h-4 w-4 mr-1" />
+                  Share
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Admin Workspace Tabs */}
