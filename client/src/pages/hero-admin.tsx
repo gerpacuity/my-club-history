@@ -98,7 +98,9 @@ export default function HeroAdmin() {
   const [isCreatingClub, setIsCreatingClub] = useState(false);
   const [newClubData, setNewClubData] = useState({
     title: '',
-    description: ''
+    description: '',
+    share_id: '',
+    admin_password: ''
   });
   const { toast } = useToast();
 
@@ -192,6 +194,24 @@ export default function HeroAdmin() {
       return;
     }
 
+    if (!newClubData.share_id.trim()) {
+      toast({
+        title: "Club Code Required",
+        description: "Please enter a club code (e.g., historic-heritage-999)",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!newClubData.admin_password.trim()) {
+      toast({
+        title: "Admin Password Required",
+        description: "Please enter an admin password",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setIsCreatingClub(true);
     try {
       const response = await fetch('/api/book-projects', {
@@ -202,6 +222,8 @@ export default function HeroAdmin() {
         body: JSON.stringify({
           title: newClubData.title,
           description: newClubData.description || null,
+          share_id: newClubData.share_id,
+          admin_password: newClubData.admin_password,
           status: 'active'
         }),
       });
@@ -214,7 +236,7 @@ export default function HeroAdmin() {
         });
         
         // Reset form and close modal
-        setNewClubData({ title: '', description: '' });
+        setNewClubData({ title: '', description: '', share_id: '', admin_password: '' });
         setShowCreateModal(false);
         
         // Refresh the page to show the new club
@@ -501,6 +523,28 @@ export default function HeroAdmin() {
                   onChange={(e) => setNewClubData(prev => ({ ...prev, description: e.target.value }))}
                   data-testid="textarea-club-description"
                 />
+              </div>
+              <div>
+                <Label htmlFor="club-code">Club Code *</Label>
+                <Input
+                  id="club-code"
+                  placeholder="e.g., historic-heritage-999"
+                  value={newClubData.share_id}
+                  onChange={(e) => setNewClubData(prev => ({ ...prev, share_id: e.target.value }))}
+                  data-testid="input-club-code"
+                />
+                <p className="text-xs text-gray-500 mt-1">This will be the URL: /club/your-club-code</p>
+              </div>
+              <div>
+                <Label htmlFor="admin-password">Admin Password *</Label>
+                <Input
+                  id="admin-password"
+                  placeholder="e.g., heritage-admin-2024"
+                  value={newClubData.admin_password}
+                  onChange={(e) => setNewClubData(prev => ({ ...prev, admin_password: e.target.value }))}
+                  data-testid="input-admin-password"
+                />
+                <p className="text-xs text-gray-500 mt-1">Club admins will use this to access their workspace</p>
               </div>
               <div className="flex gap-2 justify-end">
                 <Button 
