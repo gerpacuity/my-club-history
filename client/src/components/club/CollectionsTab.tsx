@@ -369,7 +369,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
         {fileType === 'audio' && submission.audio_file_path && (
           <div className="space-y-4">
             <audio controls className="w-full">
-              <source src={`/objects${submission.audio_file_path}`} />
+              <source src={submission.audio_file_path} />
               Your browser does not support the audio element.
             </audio>
             <p className="text-sm text-gray-500">
@@ -389,7 +389,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
         {(fileType === 'photo' || fileType === 'image') && submission.audio_file_path && (
           <div className="text-center">
             <img 
-              src={`/objects${submission.audio_file_path}`} 
+              src={submission.audio_file_path} 
               alt={submission.title || 'Uploaded image'}
               className="max-w-full max-h-96 mx-auto rounded-lg shadow-sm"
               onError={(e) => {
@@ -416,7 +416,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
                   variant="outline" 
                   size="sm" 
                   className="mt-2"
-                  onClick={() => window.open(`/objects${submission.audio_file_path}`, '_blank')}
+                  onClick={() => window.open(submission.audio_file_path, '_blank')}
                 >
                   <ExternalLink className="h-4 w-4 mr-2" />
                   Open Document
