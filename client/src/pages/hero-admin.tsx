@@ -21,7 +21,9 @@ import {
   BarChart3,
   Copy,
   RefreshCw,
-  Lock
+  Lock,
+  Edit,
+  Trash2
 } from 'lucide-react';
 import type { BookProject } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
@@ -96,7 +98,18 @@ export default function HeroAdmin() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCreatingClub, setIsCreatingClub] = useState(false);
+  const [editingClub, setEditingClub] = useState<BookProject | null>(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [clubToDelete, setClubToDelete] = useState<BookProject | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [newClubData, setNewClubData] = useState({
+    title: '',
+    description: '',
+    share_id: '',
+    admin_password: ''
+  });
+  const [editClubData, setEditClubData] = useState({
     title: '',
     description: '',
     share_id: '',
@@ -252,6 +265,102 @@ export default function HeroAdmin() {
       });
     } finally {
       setIsCreatingClub(false);
+    }
+  };
+
+  const handleEditClub = (club: BookProject) => {
+    setEditingClub(club);
+    setEditClubData({
+      title: club.title,
+      description: club.description || '',
+      share_id: club.share_id,
+      admin_password: club.admin_password
+    });
+    setShowEditModal(true);
+  };
+
+  const handleUpdateClub = async () => {
+    if (!editingClub) return;
+
+    if (!editClubData.title.trim() || !editClubData.share_id.trim() || !editClubData.admin_password.trim()) {
+      toast({
+        title: "Required Fields Missing",
+        description: "Please fill in all required fields",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsCreatingClub(true);
+    try {
+      const response = await fetch(`/api/book-projects/${editingClub.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: editClubData.title,
+          description: editClubData.description || null,
+          share_id: editClubData.share_id,
+          admin_password: editClubData.admin_password,
+        }),
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Club Updated",
+          description: `${editClubData.title} has been updated successfully`,
+        });
+        setShowEditModal(false);
+        setEditingClub(null);
+        window.location.reload();
+      } else {
+        throw new Error('Failed to update club');
+      }
+    } catch (error) {
+      toast({
+        title: "Update Failed",
+        description: "Unable to update club. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsCreatingClub(false);
+    }
+  };
+
+  const handleDeleteClick = (club: BookProject) => {
+    setClubToDelete(club);
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteClub = async () => {
+    if (!clubToDelete) return;
+
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`/api/book-projects/${clubToDelete.id}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Club Deleted",
+          description: `${clubToDelete.title} has been permanently deleted`,
+        });
+        setShowDeleteModal(false);
+        setClubToDelete(null);
+        window.location.reload();
+      } else {
+        throw new Error('Failed to delete club');
+      }
+    } catch (error) {
+      toast({
+        title: "Delete Failed",
+        description: "Unable to delete club. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -453,6 +562,28 @@ export default function HeroAdmin() {
                               </div>
                             </div>
                           </div>
+                          
+                          <div className="flex gap-2 mt-3">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditClub(project)}
+                              data-testid={`button-edit-club-${project.id}`}
+                            >
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit Club
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDeleteClick(project)}
+                              className="text-red-600 border-red-200 hover:bg-red-50"
+                              data-testid={`button-delete-club-${project.id}`}
+                            >
+                              <Trash2 className="h-4 w-4 mr-1" />
+                              Delete
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </CardContent>
@@ -560,6 +691,115 @@ export default function HeroAdmin() {
                   data-testid="button-confirm-create"
                 >
                   {isCreatingClub ? 'Creating...' : 'Create Club'}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Club Modal */}
+        <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Edit Club</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-club-title">Club Title *</Label>
+                <Input
+                  id="edit-club-title"
+                  placeholder="Enter club name..."
+                  value={editClubData.title}
+                  onChange={(e) => setEditClubData(prev => ({ ...prev, title: e.target.value }))}
+                  data-testid="input-edit-club-title"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-club-description">Description</Label>
+                <Textarea
+                  id="edit-club-description"
+                  placeholder="Optional description..."
+                  value={editClubData.description}
+                  onChange={(e) => setEditClubData(prev => ({ ...prev, description: e.target.value }))}
+                  data-testid="textarea-edit-club-description"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-club-code">Club Code *</Label>
+                <Input
+                  id="edit-club-code"
+                  placeholder="e.g., historic-heritage-999"
+                  value={editClubData.share_id}
+                  onChange={(e) => setEditClubData(prev => ({ ...prev, share_id: e.target.value }))}
+                  data-testid="input-edit-club-code"
+                />
+                <p className="text-xs text-gray-500 mt-1">This will be the URL: /club/your-club-code</p>
+              </div>
+              <div>
+                <Label htmlFor="edit-admin-password">Admin Password *</Label>
+                <Input
+                  id="edit-admin-password"
+                  placeholder="e.g., heritage-admin-2024"
+                  value={editClubData.admin_password}
+                  onChange={(e) => setEditClubData(prev => ({ ...prev, admin_password: e.target.value }))}
+                  data-testid="input-edit-admin-password"
+                />
+                <p className="text-xs text-gray-500 mt-1">Club admins will use this to access their workspace</p>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowEditModal(false)}
+                  data-testid="button-cancel-edit"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleUpdateClub}
+                  disabled={isCreatingClub}
+                  data-testid="button-confirm-edit"
+                >
+                  {isCreatingClub ? 'Updating...' : 'Update Club'}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirmation Modal */}
+        <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Delete Club</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="text-center py-4">
+                <Trash2 className="h-16 w-16 text-red-500 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Are you absolutely sure?</h3>
+                <p className="text-gray-600 mb-4">
+                  This will permanently delete <strong>{clubToDelete?.title}</strong> and all of its submissions, transcripts, and data.
+                </p>
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+                  <p className="text-sm text-red-800">
+                    <strong>This action cannot be undone.</strong> All club content will be permanently lost.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowDeleteModal(false)}
+                  data-testid="button-cancel-delete"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  variant="destructive"
+                  onClick={handleDeleteClub}
+                  disabled={isDeleting}
+                  data-testid="button-confirm-delete"
+                >
+                  {isDeleting ? 'Deleting...' : 'Delete Permanently'}
                 </Button>
               </div>
             </div>
