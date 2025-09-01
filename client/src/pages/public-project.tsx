@@ -99,26 +99,66 @@ export default function PublicProjectPage() {
     }
   };
 
-  const handleUploadComplete = async (uploadResults: any[]) => {
+  const handleUploadComplete = async (result: any) => {
     try {
+      console.log('Upload completion result:', result);
+      
+      // Check if result has the expected structure
+      if (!result || !result.successful || !Array.isArray(result.successful)) {
+        console.error('Unexpected result structure:', result);
+        toast({
+          title: "Upload Error",
+          description: "Unexpected upload result format",
+          variant: "destructive"
+        });
+        return;
+      }
+
       const newFiles: FileWithMetadata[] = [];
       
-      uploadResults.forEach((result: any) => {
-        if (result.status === 'success') {
-          const url = new URL(result.uploadURL);
-          const objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
+      result.successful.forEach((file: any) => {
+        try {
+          console.log('Processing uploaded file:', file.name, 'Response structure:', {
+            hasResponse: !!file.response,
+            responseKeys: file.response ? Object.keys(file.response) : [],
+            hasS3Multipart: !!file.s3Multipart,
+            fileId: file.id
+          });
           
-          const fileType = determineFileType(result.file.name, result.file.type);
+          let objectPath = '';
+          
+          if (file.response && file.response.uploadURL) {
+            const url = new URL(file.response.uploadURL);
+            objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
+          } else if (file.s3Multipart && file.s3Multipart.key) {
+            objectPath = `/objects/${file.s3Multipart.key.replace(/.*uploads\//, '')}`;
+          } else {
+            console.warn('Could not determine object path, using fallback for file:', file.name);
+            objectPath = `/objects/uploads/${file.id}`;
+          }
+          
+          const fileType = file.meta?.detectedType || determineFileType(file.name || 'unknown', file.meta?.type);
           
           const fileInfo: FileWithMetadata = {
             url: objectPath,
             type: fileType,
-            name: result.file.name
+            name: file.name || 'Unknown file'
           };
           
           newFiles.push(fileInfo);
+        } catch (fileError) {
+          console.error('Error processing individual file:', file.name, fileError);
         }
       });
+      
+      if (newFiles.length === 0) {
+        toast({
+          title: "Upload Warning",
+          description: "No files were successfully processed",
+          variant: "destructive"
+        });
+        return;
+      }
       
       setUploadedFiles(prev => [...prev, ...newFiles]);
       

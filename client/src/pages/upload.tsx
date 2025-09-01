@@ -148,39 +148,72 @@ export default function UploadPage() {
 
   const handleUploadComplete = async (result: any) => {
     try {
+      console.log('Upload completion result:', result);
+      
+      // Check if result has the expected structure
+      if (!result || !result.successful || !Array.isArray(result.successful)) {
+        console.error('Unexpected result structure:', result);
+        toast({
+          title: "Upload Error",
+          description: "Unexpected upload result format",
+          variant: "destructive"
+        });
+        return;
+      }
+
       // Process ALL successful uploads, not just the first one
       const newFiles: FileWithMetadata[] = [];
       
       result.successful.forEach((file: any, index: number) => {
-        // Debug: log the actual response structure
-        console.log('Processing uploaded file:', file.name, 'Response keys:', Object.keys(file.response || {}));
-        
-        // For Uppy AWS S3, we need to reconstruct the URL from the upload location
-        // The file was uploaded successfully, so we can use the S3 response location
-        let objectPath = '';
-        
-        if (file.response && file.response.uploadURL) {
-          // Extract path from the upload URL  
-          const url = new URL(file.response.uploadURL);
-          objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
-        } else if (file.s3Multipart && file.s3Multipart.key) {
-          // Use the S3 key if available
-          objectPath = `/objects/${file.s3Multipart.key.replace(/.*uploads\//, '')}`;
-        } else {
-          // Fallback: generate object path from file ID
-          console.warn('Could not determine object path, using fallback');
-          objectPath = `/objects/uploads/${file.id}`;
+        try {
+          // Debug: log the actual response structure
+          console.log('Processing uploaded file:', file.name, 'Response structure:', {
+            hasResponse: !!file.response,
+            responseKeys: file.response ? Object.keys(file.response) : [],
+            hasS3Multipart: !!file.s3Multipart,
+            fileId: file.id
+          });
+          
+          // For Uppy AWS S3, we need to reconstruct the URL from the upload location
+          // The file was uploaded successfully, so we can use the S3 response location
+          let objectPath = '';
+          
+          if (file.response && file.response.uploadURL) {
+            // Extract path from the upload URL  
+            const url = new URL(file.response.uploadURL);
+            objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
+          } else if (file.s3Multipart && file.s3Multipart.key) {
+            // Use the S3 key if available
+            objectPath = `/objects/${file.s3Multipart.key.replace(/.*uploads\//, '')}`;
+          } else {
+            // Fallback: generate object path from file ID
+            console.warn('Could not determine object path, using fallback for file:', file.name);
+            objectPath = `/objects/uploads/${file.id}`;
+          }
+          
+          const fileType = file.meta?.detectedType || determineFileType(file.name || 'unknown', file.meta?.type);
+          
+          const fileInfo: FileWithMetadata = {
+            url: objectPath,
+            type: fileType,
+            name: file.name || 'Unknown file'
+          };
+          
+          newFiles.push(fileInfo);
+        } catch (fileError) {
+          console.error('Error processing individual file:', file.name, fileError);
+          // Continue with other files
         }
-        const fileType = file.meta?.detectedType || determineFileType(file.name, file.meta?.type);
-        
-        const fileInfo: FileWithMetadata = {
-          url: objectPath,
-          type: fileType,
-          name: file.name
-        };
-        
-        newFiles.push(fileInfo);
       });
+      
+      if (newFiles.length === 0) {
+        toast({
+          title: "Upload Warning",
+          description: "No files were successfully processed",
+          variant: "destructive"
+        });
+        return;
+      }
       
       // Add all new files at once
       setUploadedFiles(prev => [...prev, ...newFiles]);
