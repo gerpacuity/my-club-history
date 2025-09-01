@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import QRCode from 'qrcode';
 
 // Import the club components
-import { UploadTab } from '@/components/club/UploadTab';
+// Upload functionality is available on the public club page
 import { CollectionsTab } from '@/components/club/CollectionsTab';
 import { DraftsTab } from '@/components/club/DraftsTab';
 
@@ -327,12 +327,8 @@ function ClubAdminWorkspace({ project }: { project: any }) {
         </div>
 
         {/* Admin Workspace Tabs */}
-        <Tabs defaultValue="uploads" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="uploads" className="flex items-center gap-2" data-testid="tab-uploads">
-              <Upload className="h-4 w-4" />
-              Content Upload
-            </TabsTrigger>
+        <Tabs defaultValue="collections" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="collections" className="flex items-center gap-2" data-testid="tab-collections">
               <FolderOpen className="h-4 w-4" />
               Collections Manager
@@ -342,10 +338,6 @@ function ClubAdminWorkspace({ project }: { project: any }) {
               Chapter Drafts
             </TabsTrigger>
           </TabsList>
-
-          <TabsContent value="uploads" className="mt-6">
-            <UploadTab projectId={project.id} />
-          </TabsContent>
 
           <TabsContent value="collections" className="mt-6">
             <CollectionsTab projectId={project.id} />
