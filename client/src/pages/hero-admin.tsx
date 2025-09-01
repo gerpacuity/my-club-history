@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,15 +17,95 @@ import {
   Filter,
   BarChart3,
   Copy,
-  RefreshCw
+  RefreshCw,
+  Lock
 } from 'lucide-react';
 import type { BookProject } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
 
+// Hero Books Admin Authentication Component  
+function HeroAdminAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
+  const [password, setPassword] = useState('');
+  const [showError, setShowError] = useState(false);
+  const { toast } = useToast();
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Hero Books master admin password
+    if (password === 'hero-admin-2024') {
+      onAuthenticated();
+      setShowError(false);
+      toast({
+        title: "Access Granted",
+        description: "Welcome to Hero Books Admin Dashboard",
+      });
+    } else {
+      setShowError(true);
+      toast({
+        title: "Access Denied", 
+        description: "Incorrect Hero Books admin password",
+        variant: "destructive"
+      });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-white flex items-center justify-center">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <Shield className="h-12 w-12 text-slate-600 mx-auto mb-4" />
+          <CardTitle className="text-2xl text-gray-900">Hero Books Admin</CardTitle>
+          <p className="text-gray-600">Enter your admin password to access the platform management dashboard.</p>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Input
+                type="password"
+                placeholder="Admin Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={showError ? 'border-red-500' : ''}
+                data-testid="input-hero-admin-password"
+              />
+              {showError && (
+                <p className="text-red-500 text-sm mt-1">Invalid password</p>
+              )}
+            </div>
+            <Button 
+              type="submit" 
+              className="w-full"
+              data-testid="button-hero-admin-login"
+            >
+              <Lock className="h-4 w-4 mr-2" />
+              Access Dashboard
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function HeroAdmin() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const { toast } = useToast();
+
+  // Check session storage for existing auth
+  useEffect(() => {
+    const heroAdminAuth = sessionStorage.getItem('hero_admin_auth');
+    if (heroAdminAuth === 'true') {
+      setIsAuthenticated(true);
+    }
+  }, []);
+
+  const handleAuthenticated = () => {
+    setIsAuthenticated(true);
+    sessionStorage.setItem('hero_admin_auth', 'true');
+  };
 
   const { data: projectsData, isLoading } = useQuery({
     queryKey: ['/api/book-projects'],
@@ -93,6 +173,11 @@ export default function HeroAdmin() {
       });
     }
   };
+
+  // Show authentication form if not authenticated
+  if (!isAuthenticated) {
+    return <HeroAdminAuth onAuthenticated={handleAuthenticated} />;
+  }
 
   if (isLoading) {
     return (
