@@ -113,13 +113,13 @@ async function processUploadedSubmissions(): Promise<void> {
         
         console.log(`Processing file: ${submission.title}, detected type: ${fileType}`);
         
-        const shouldAnalyzeAsImage = fileType === 'photo';
+        // This code only runs for audio files now, so we can remove image/document analysis
+        // Image and document analysis should happen in the non-audio section above
         
-        if (shouldAnalyzeAsImage) {
-          console.log(`Analyzing image for attribution: ${submission.id} (detected as image)`);
-          attributionMetadata = await attributionService.analyzeImage(audioBuffer, submission.title || submission.audio_file_path || '');
-          attributionSummary = attributionService.generateAttributionSummary(attributionMetadata);
-        } else if (fileType === 'document') {
+        // For audio files, we might still want to do attribution analysis if needed
+        // but for now, let's focus on transcription
+        
+        if (false) { // Placeholder to maintain structure
           console.log(`Analyzing document for attribution: ${submission.id}`);
           // For documents, we'd need to extract text first - simplified for now
           const textContent = audioBuffer.toString('utf8'); // This is a simplification

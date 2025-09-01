@@ -359,9 +359,12 @@ function ContentViewer({ submission }: { submission: Submission }) {
         {fileType === 'audio' && submission.audio_file_path && (
           <div className="space-y-4">
             <audio controls className="w-full">
-              <source src={submission.audio_file_path} />
+              <source src={`/objects${submission.audio_file_path}`} />
               Your browser does not support the audio element.
             </audio>
+            <p className="text-sm text-gray-500">
+              {submission.original_filename || submission.title}
+            </p>
             {submission.transcript && (
               <div>
                 <h4 className="font-medium mb-2">Transcript:</h4>
@@ -376,10 +379,17 @@ function ContentViewer({ submission }: { submission: Submission }) {
         {(fileType === 'photo' || fileType === 'image') && submission.audio_file_path && (
           <div className="text-center">
             <img 
-              src={submission.audio_file_path} 
+              src={`/objects${submission.audio_file_path}`} 
               alt={submission.title || 'Uploaded image'}
               className="max-w-full max-h-96 mx-auto rounded-lg shadow-sm"
+              onError={(e) => {
+                console.error('Image failed to load:', submission.audio_file_path);
+                e.currentTarget.style.display = 'none';
+              }}
             />
+            <p className="text-sm text-gray-500 mt-2">
+              {submission.original_filename || submission.title}
+            </p>
           </div>
         )}
         
@@ -389,11 +399,14 @@ function ContentViewer({ submission }: { submission: Submission }) {
               <div className="text-center">
                 <FileText className="h-12 w-12 text-gray-400 mx-auto mb-2" />
                 <p className="text-sm text-gray-600">Document Preview</p>
+                <p className="text-xs text-gray-500 mb-2">
+                  {submission.original_filename || submission.title}
+                </p>
                 <Button 
                   variant="outline" 
                   size="sm" 
                   className="mt-2"
-                  onClick={() => window.open(submission.audio_file_path!, '_blank')}
+                  onClick={() => window.open(`/objects${submission.audio_file_path}`, '_blank')}
                 >
                   <ExternalLink className="h-4 w-4 mr-2" />
                   Open Document
