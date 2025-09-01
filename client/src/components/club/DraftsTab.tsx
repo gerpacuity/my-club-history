@@ -16,7 +16,8 @@ import {
   Edit3,
   Clock,
   Save,
-  X
+  X,
+  Sparkles
 } from 'lucide-react';
 import type { Chapter } from '@shared/schema';
 
@@ -30,6 +31,8 @@ export function DraftsTab({ projectId }: DraftsTabProps) {
   const [editContent, setEditContent] = useState('');
   const [previewChapter, setPreviewChapter] = useState<Chapter | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [regeneratingChapter, setRegeneratingChapter] = useState<Chapter | null>(null);
+  const [regenerationPrompt, setRegenerationPrompt] = useState('');
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -64,6 +67,55 @@ export function DraftsTab({ projectId }: DraftsTabProps) {
         description: error.message || "Failed to update chapter",
         variant: "destructive"
       });
+    }
+  });
+
+  // Regenerate chapter with AI mutation
+  const regenerateChapter = useMutation({
+    mutationFn: async ({ chapterId, prompt }: { chapterId: string; prompt?: string }) => {
+      const chapter = chapters.find(c => c.id === chapterId);
+      if (!chapter || !chapter.source_interviews) {
+        throw new Error('Chapter source interviews not found');
+      }
+      
+      const transcriptIds = JSON.parse(chapter.source_interviews);
+      return apiRequest('POST', '/api/drafts/generate', {
+        transcriptIds,
+        prompt: prompt || undefined,
+        projectId,
+        title: chapter.title
+      });
+    },
+    onSuccess: (response: any) => {
+      toast({
+        title: "Chapter Regenerated",
+        description: "AI has created a new version of your chapter!",
+        variant: "default"
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/chapters'] });
+      setRegeneratingChapter(null);
+      setRegenerationPrompt('');
+      // Delete the old chapter after successful regeneration
+      if (regeneratingChapter) {
+        deleteChapter.mutate(regeneratingChapter.id);
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Regeneration Failed", 
+        description: error.message || "Failed to regenerate chapter",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Delete chapter mutation (for cleanup after regeneration)
+  const deleteChapter = useMutation({
+    mutationFn: async (chapterId: string) => {
+      return apiRequest('DELETE', `/api/drafts/${chapterId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/chapters'] });
     }
   });
 
@@ -185,6 +237,15 @@ export function DraftsTab({ projectId }: DraftsTabProps) {
                         <Eye className="h-4 w-4 mr-1" />
                         Preview
                       </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => setRegeneratingChapter(chapter)}
+                        data-testid={`button-regenerate-chapter-${chapter.id}`}
+                      >
+                        <Sparkles className="h-4 w-4 mr-1" />
+                        Regenerate
+                      </Button>
                     </div>
                   </div>
                 </CardHeader>
@@ -260,6 +321,85 @@ export function DraftsTab({ projectId }: DraftsTabProps) {
                 Edit Chapter
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Regenerate Chapter Dialog */}
+      <Dialog open={!!regeneratingChapter} onOpenChange={() => setRegeneratingChapter(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Sparkles className="h-5 w-5 mr-2" />
+              Regenerate Chapter with AI
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="p-4 bg-blue-50 rounded-lg">
+              <h4 className="font-medium text-blue-900 mb-2">Current Chapter: "{regeneratingChapter?.title}"</h4>
+              <p className="text-sm text-blue-700">
+                The AI will create a completely new version using the same source interviews but with your new instructions.
+              </p>
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">
+                New Writing Instructions (Optional)
+              </label>
+              <Textarea
+                value={regenerationPrompt}
+                onChange={(e) => setRegenerationPrompt(e.target.value)}
+                placeholder="e.g., Make it more formal, focus on the emotions, include more dialogue, write in chronological order..."
+                rows={4}
+                className="w-full"
+                data-testid="textarea-regeneration-prompt"
+              />
+              <p className="text-xs text-gray-500">
+                Leave blank to regenerate with the same approach, or provide new instructions for a different writing style.
+              </p>
+            </div>
+
+            <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
+              <p className="text-sm text-amber-800">
+                <strong>Note:</strong> This will create a new chapter and replace the current one. The original will be deleted.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setRegeneratingChapter(null);
+                setRegenerationPrompt('');
+              }}
+              disabled={regenerateChapter.isPending}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                if (regeneratingChapter) {
+                  regenerateChapter.mutate({
+                    chapterId: regeneratingChapter.id,
+                    prompt: regenerationPrompt.trim() || undefined
+                  });
+                }
+              }}
+              disabled={regenerateChapter.isPending}
+              data-testid="button-confirm-regenerate"
+            >
+              {regenerateChapter.isPending ? (
+                <>
+                  <Sparkles className="h-4 w-4 mr-1 animate-spin" />
+                  Regenerating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-1" />
+                  Regenerate Chapter
+                </>
+              )}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
