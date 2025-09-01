@@ -53,10 +53,7 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
 
   const generateChapter = useMutation({
     mutationFn: async (data: { transcriptIds: string[], prompt?: string, projectId: string, title: string }) => {
-      return apiRequest('/api/drafts/generate', {
-        method: 'POST',
-        body: JSON.stringify(data)
-      });
+      return apiRequest('POST', '/api/drafts/generate', data);
     },
     onSuccess: () => {
       toast({
