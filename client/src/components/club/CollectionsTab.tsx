@@ -10,8 +10,6 @@ import { useToast } from '@/hooks/use-toast';
 import { 
   Eye,
   Download,
-  Play,
-  Pause,
   Trash2,
   Plus,
   FolderOpen,
@@ -32,7 +30,6 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
   const [selectedContent, setSelectedContent] = useState<Submission | null>(null);
-  const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -133,17 +130,6 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
     }
   };
 
-  const handlePlayAudio = (submissionId: string, audioUrl: string) => {
-    if (playingAudio === submissionId) {
-      setPlayingAudio(null);
-      // Stop any playing audio
-      const audioElements = document.querySelectorAll('audio');
-      audioElements.forEach(audio => audio.pause());
-    } else {
-      setPlayingAudio(submissionId);
-      // Audio will be played by the controls in the viewer
-    }
-  };
 
   if (isLoading) {
     return <div className="text-center py-8">Loading collections...</div>;
@@ -267,21 +253,6 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                         )}
                       </DialogContent>
                     </Dialog>
-
-                    {/* Play Audio */}
-                    {(submission.file_type === 'audio' && submission.audio_file_path) && (
-                      <Button 
-                        variant="ghost" 
-                        size="sm"
-                        onClick={() => handlePlayAudio(submission.id, submission.audio_file_path!)}
-                        data-testid={`button-play-${submission.id}`}
-                      >
-                        {playingAudio === submission.id ? 
-                          <Pause className="h-4 w-4" /> : 
-                          <Play className="h-4 w-4" />
-                        }
-                      </Button>
-                    )}
 
                     {/* Download */}
                     {submission.audio_file_path && (
