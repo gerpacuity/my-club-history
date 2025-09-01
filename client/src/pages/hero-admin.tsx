@@ -484,125 +484,108 @@ export default function HeroAdmin() {
               </div>
 
               {/* Clubs Grid */}
-              <div className="space-y-6">
+              <div className="space-y-4">
                 {filteredProjects.map((project: BookProject) => (
-                  <Card key={project.id} className="border-l-4 border-l-red-500 shadow-sm hover:shadow-md transition-shadow">
-                    <CardContent className="p-8">
-                      {/* Header Section */}
-                      <div className="flex items-start justify-between mb-6">
+                  <Card key={project.id} className="border-l-4 border-l-red-500">
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        {/* Left Side - Club Info */}
                         <div className="flex-1">
-                          <div className="flex items-center gap-4 mb-3">
-                            <h3 className="font-bold text-xl text-gray-900" data-testid={`text-club-title-${project.id}`}>
+                          <div className="flex items-center gap-3 mb-2">
+                            <h3 className="font-semibold text-lg" data-testid={`text-club-title-${project.id}`}>
                               {project.title}
                             </h3>
-                            <Badge variant={project.status === 'active' ? 'default' : 'secondary'} className="text-sm">
+                            <Badge variant={project.status === 'active' ? 'default' : 'secondary'}>
                               {project.status}
                             </Badge>
+                            <span className="text-sm text-gray-500">
+                              <Calendar className="h-4 w-4 inline mr-1" />
+                              Created {project.created_at ? new Date(project.created_at).toLocaleDateString() : 'Unknown'}
+                            </span>
                           </div>
                           
-                          <div className="flex items-center gap-4 mb-4">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium text-gray-700">Club Code:</span>
-                              <code className="text-sm bg-blue-50 text-blue-700 px-3 py-1 rounded-md font-mono border border-blue-200">
-                                {project.share_id}
-                              </code>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm text-gray-500">
-                              <Calendar className="h-4 w-4" />
-                              <span>Created {project.created_at ? new Date(project.created_at).toLocaleDateString() : 'Unknown'}</span>
-                            </div>
+                          <div className="flex items-center gap-2 mb-3">
+                            <span className="text-sm text-gray-600">Club Code:</span>
+                            <code className="text-sm bg-blue-50 text-blue-700 px-2 py-1 rounded font-mono">
+                              {project.share_id}
+                            </code>
                           </div>
                           
                           {project.description && (
-                            <p className="text-gray-600 text-base leading-relaxed">{project.description}</p>
+                            <p className="text-gray-600 text-sm mb-3">{project.description}</p>
                           )}
-                        </div>
-                      </div>
 
-                      {/* Action Buttons Section */}
-                      <div className="grid md:grid-cols-2 gap-6">
-                        {/* Quick Access Actions */}
-                        <div className="space-y-4">
-                          <h4 className="font-semibold text-gray-900 text-sm uppercase tracking-wide">Quick Access</h4>
-                          <div className="flex flex-col gap-3">
+                          {/* Admin Password */}
+                          <div className="flex items-center gap-2">
+                            <Lock className="h-4 w-4 text-gray-500" />
+                            <span className="text-sm text-gray-600">Admin Password:</span>
+                            <code className="text-sm bg-gray-100 px-2 py-1 rounded font-mono" data-testid={`text-password-${project.id}`}>
+                              {project.admin_password}
+                            </code>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleCopyPassword(project.admin_password)}
+                              data-testid={`button-copy-password-${project.id}`}
+                              className="h-6 w-6 p-0"
+                            >
+                              <Copy className="h-3 w-3" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleResetPassword(project.id)}
+                              data-testid={`button-reset-password-${project.id}`}
+                              className="h-6 w-6 p-0"
+                            >
+                              <RefreshCw className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Right Side - Actions */}
+                        <div className="flex flex-col gap-2 ml-6">
+                          <div className="flex gap-2">
                             <Button 
                               variant="outline" 
-                              className="justify-start h-11"
+                              size="sm"
                               onClick={() => window.open(`/club/${project.share_id}`, '_blank')}
                               data-testid={`button-view-public-${project.id}`}
                             >
-                              <ExternalLink className="h-4 w-4 mr-3" />
-                              View Public Page
+                              <ExternalLink className="h-4 w-4 mr-1" />
+                              Public Page
                             </Button>
                             <Button 
                               variant="outline" 
-                              className="justify-start h-11"
+                              size="sm"
                               onClick={() => window.open(`/club/${project.share_id}?admin=true`, '_blank')}
                               data-testid={`button-admin-access-${project.id}`}
                             >
-                              <Shield className="h-4 w-4 mr-3" />
-                              Access Admin Workspace
+                              <Shield className="h-4 w-4 mr-1" />
+                              Admin Access
                             </Button>
                           </div>
-                        </div>
-
-                        {/* Management Actions */}
-                        <div className="space-y-4">
-                          <h4 className="font-semibold text-gray-900 text-sm uppercase tracking-wide">Management</h4>
-                          <div className="flex flex-col gap-3">
+                          
+                          <div className="flex gap-2">
                             <Button
                               variant="outline"
-                              className="justify-start h-11"
+                              size="sm"
                               onClick={() => handleEditClub(project)}
                               data-testid={`button-edit-club-${project.id}`}
                             >
-                              <Edit className="h-4 w-4 mr-3" />
-                              Edit Club Details
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit Club
                             </Button>
                             <Button
                               variant="outline"
-                              className="justify-start h-11 text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+                              size="sm"
                               onClick={() => handleDeleteClick(project)}
+                              className="text-red-600 border-red-200 hover:bg-red-50"
                               data-testid={`button-delete-club-${project.id}`}
                             >
-                              <Trash2 className="h-4 w-4 mr-3" />
-                              Delete Club
+                              <Trash2 className="h-4 w-4 mr-1" />
+                              Delete
                             </Button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Admin Password Section */}
-                      <div className="mt-6 pt-6 border-t border-gray-200">
-                        <div className="bg-gray-50 rounded-lg p-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <Lock className="h-5 w-5 text-gray-600" />
-                              <span className="font-medium text-gray-900">Admin Password</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <code className="text-base bg-white px-4 py-2 rounded-md border font-mono text-blue-700 select-all" data-testid={`text-password-${project.id}`}>
-                                {project.admin_password}
-                              </code>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleCopyPassword(project.admin_password)}
-                                data-testid={`button-copy-password-${project.id}`}
-                                className="h-9 w-9"
-                              >
-                                <Copy className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleResetPassword(project.id)}
-                                data-testid={`button-reset-password-${project.id}`}
-                                className="h-9 w-9"
-                              >
-                                <RefreshCw className="h-4 w-4" />
-                              </Button>
-                            </div>
                           </div>
                         </div>
                       </div>
