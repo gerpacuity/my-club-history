@@ -382,13 +382,15 @@ export default function ClubWorkspace() {
   const urlParams = new URLSearchParams(window.location.search);
   const isAdminRequest = urlParams.get('admin') === 'true';
 
-  // Check session storage for existing auth
+  // Check session storage for existing auth (disabled for testing)
   useEffect(() => {
     if (isAdminRequest) {
-      const adminAuth = sessionStorage.getItem(`club_admin_${shareId}`);
-      if (adminAuth === 'true') {
-        setIsAuthenticated(true);
-      }
+      // Clear any existing session for testing
+      sessionStorage.removeItem(`club_admin_${shareId}`);
+      // const adminAuth = sessionStorage.getItem(`club_admin_${shareId}`);
+      // if (adminAuth === 'true') {
+      //   setIsAuthenticated(true);
+      // }
     }
   }, [isAdminRequest, shareId]);
 
