@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { 
   Shield, 
   Users, 
@@ -483,43 +484,40 @@ export default function HeroAdmin() {
                 </Button>
               </div>
 
-              {/* Clubs Grid */}
-              <div className="space-y-4">
-                {filteredProjects.map((project: BookProject) => (
-                  <Card key={project.id} className="border-l-4 border-l-red-500">
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        {/* Left Side - Club Info */}
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <h3 className="font-semibold text-lg" data-testid={`text-club-title-${project.id}`}>
+              {/* Clubs Table */}
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Club</TableHead>
+                      <TableHead>Club Code</TableHead>
+                      <TableHead>Admin Password</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredProjects.map((project: BookProject) => (
+                      <TableRow key={project.id}>
+                        <TableCell>
+                          <div>
+                            <div className="font-semibold" data-testid={`text-club-title-${project.id}`}>
                               {project.title}
-                            </h3>
-                            <Badge variant={project.status === 'active' ? 'default' : 'secondary'}>
-                              {project.status}
-                            </Badge>
-                            <span className="text-sm text-gray-500">
-                              <Calendar className="h-4 w-4 inline mr-1" />
-                              Created {project.created_at ? new Date(project.created_at).toLocaleDateString() : 'Unknown'}
-                            </span>
+                            </div>
+                            {project.description && (
+                              <div className="text-sm text-gray-600 mt-1">{project.description}</div>
+                            )}
                           </div>
-                          
-                          <div className="flex items-center gap-2 mb-3">
-                            <span className="text-sm text-gray-600">Club Code:</span>
-                            <code className="text-sm bg-blue-50 text-blue-700 px-2 py-1 rounded font-mono">
-                              {project.share_id}
-                            </code>
-                          </div>
-                          
-                          {project.description && (
-                            <p className="text-gray-600 text-sm mb-3">{project.description}</p>
-                          )}
-
-                          {/* Admin Password */}
+                        </TableCell>
+                        <TableCell>
+                          <code className="bg-blue-50 text-blue-700 px-2 py-1 rounded text-sm font-mono">
+                            {project.share_id}
+                          </code>
+                        </TableCell>
+                        <TableCell>
                           <div className="flex items-center gap-2">
-                            <Lock className="h-4 w-4 text-gray-500" />
-                            <span className="text-sm text-gray-600">Admin Password:</span>
-                            <code className="text-sm bg-gray-100 px-2 py-1 rounded font-mono" data-testid={`text-password-${project.id}`}>
+                            <code className="bg-gray-100 px-2 py-1 rounded text-sm font-mono" data-testid={`text-password-${project.id}`}>
                               {project.admin_password}
                             </code>
                             <Button
@@ -541,19 +539,27 @@ export default function HeroAdmin() {
                               <RefreshCw className="h-3 w-3" />
                             </Button>
                           </div>
-                        </div>
-
-                        {/* Right Side - Actions */}
-                        <div className="flex flex-col gap-2 ml-6">
-                          <div className="flex gap-2">
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-sm text-gray-600">
+                            {project.created_at ? new Date(project.created_at).toLocaleDateString() : 'Unknown'}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={project.status === 'active' ? 'default' : 'secondary'}>
+                            {project.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
                             <Button 
                               variant="outline" 
                               size="sm"
                               onClick={() => window.open(`/club/${project.share_id}`, '_blank')}
                               data-testid={`button-view-public-${project.id}`}
                             >
-                              <ExternalLink className="h-4 w-4 mr-1" />
-                              Public Page
+                              <ExternalLink className="h-3 w-3 mr-1" />
+                              Public
                             </Button>
                             <Button 
                               variant="outline" 
@@ -561,20 +567,17 @@ export default function HeroAdmin() {
                               onClick={() => window.open(`/club/${project.share_id}?admin=true`, '_blank')}
                               data-testid={`button-admin-access-${project.id}`}
                             >
-                              <Shield className="h-4 w-4 mr-1" />
-                              Admin Access
+                              <Shield className="h-3 w-3 mr-1" />
+                              Admin
                             </Button>
-                          </div>
-                          
-                          <div className="flex gap-2">
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => handleEditClub(project)}
                               data-testid={`button-edit-club-${project.id}`}
                             >
-                              <Edit className="h-4 w-4 mr-1" />
-                              Edit Club
+                              <Edit className="h-3 w-3 mr-1" />
+                              Edit
                             </Button>
                             <Button
                               variant="outline"
@@ -583,15 +586,15 @@ export default function HeroAdmin() {
                               className="text-red-600 border-red-200 hover:bg-red-50"
                               data-testid={`button-delete-club-${project.id}`}
                             >
-                              <Trash2 className="h-4 w-4 mr-1" />
+                              <Trash2 className="h-3 w-3 mr-1" />
                               Delete
                             </Button>
                           </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
 
               {filteredProjects.length === 0 && (
