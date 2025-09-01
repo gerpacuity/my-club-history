@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { 
   Shield, 
   Users, 
@@ -92,6 +95,11 @@ export default function HeroAdmin() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCreatingClub, setIsCreatingClub] = useState(false);
+  const [newClubData, setNewClubData] = useState({
+    title: '',
+    description: ''
+  });
   const { toast } = useToast();
 
   // Check session storage for existing auth
@@ -171,6 +179,57 @@ export default function HeroAdmin() {
         description: "Unable to reset admin password",
         variant: "destructive"
       });
+    }
+  };
+
+  const handleCreateClub = async () => {
+    if (!newClubData.title.trim()) {
+      toast({
+        title: "Title Required",
+        description: "Please enter a club title",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsCreatingClub(true);
+    try {
+      const response = await fetch('/api/book-projects', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: newClubData.title,
+          description: newClubData.description || null,
+          status: 'active'
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        toast({
+          title: "Club Created",
+          description: `${newClubData.title} has been created successfully`,
+        });
+        
+        // Reset form and close modal
+        setNewClubData({ title: '', description: '' });
+        setShowCreateModal(false);
+        
+        // Refresh the page to show the new club
+        window.location.reload();
+      } else {
+        throw new Error('Failed to create club');
+      }
+    } catch (error) {
+      toast({
+        title: "Creation Failed",
+        description: "Unable to create new club. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsCreatingClub(false);
     }
   };
 
@@ -415,6 +474,53 @@ export default function HeroAdmin() {
             </div>
           </TabsContent>
         </Tabs>
+
+        {/* Create Club Modal */}
+        <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Create New Club</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="club-title">Club Title *</Label>
+                <Input
+                  id="club-title"
+                  placeholder="Enter club name..."
+                  value={newClubData.title}
+                  onChange={(e) => setNewClubData(prev => ({ ...prev, title: e.target.value }))}
+                  data-testid="input-club-title"
+                />
+              </div>
+              <div>
+                <Label htmlFor="club-description">Description</Label>
+                <Textarea
+                  id="club-description"
+                  placeholder="Optional description..."
+                  value={newClubData.description}
+                  onChange={(e) => setNewClubData(prev => ({ ...prev, description: e.target.value }))}
+                  data-testid="textarea-club-description"
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowCreateModal(false)}
+                  data-testid="button-cancel-create"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleCreateClub}
+                  disabled={isCreatingClub}
+                  data-testid="button-confirm-create"
+                >
+                  {isCreatingClub ? 'Creating...' : 'Create Club'}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
