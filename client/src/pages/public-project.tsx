@@ -434,9 +434,23 @@ export default function PublicProjectPage() {
                 <li>• You'll be credited as requested: {submissionResult?.submission?.title}</li>
               </ul>
             </div>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-gray-600 mb-6">
               Submission ID: {submissionResult?.submission?.id}
             </p>
+            
+            <div className="space-y-3">
+              <Button
+                onClick={() => window.location.href = '/'}
+                className="bg-indigo-600 hover:bg-indigo-700"
+                data-testid="button-contribute-more"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Contribute More Content
+              </Button>
+              <p className="text-xs text-gray-500">
+                Share more stories, photos, or documents with this or other community projects
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
