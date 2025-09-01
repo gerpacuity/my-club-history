@@ -605,6 +605,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Verify club admin password
+  app.post("/api/book-projects/verify-admin-password", async (req, res) => {
+    try {
+      const { share_id, password } = req.body;
+      
+      if (!share_id || !password) {
+        return res.status(400).json({ error: "Share ID and password are required" });
+      }
+      
+      const [project] = await db.select()
+        .from(bookProjects)
+        .where(eq(bookProjects.share_id, share_id));
+      
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      if (project.admin_password === password) {
+        res.json({ success: true });
+      } else {
+        res.status(401).json({ error: "Invalid password" });
+      }
+    } catch (error) {
+      console.error("Error verifying admin password:", error);
+      res.status(500).json({ error: "Failed to verify password" });
+    }
+  });
+
+  // Update club admin password (Hero Books admin only)
+  app.put("/api/book-projects/:id/admin-password", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { admin_password } = req.body;
+      
+      if (!admin_password) {
+        return res.status(400).json({ error: "New password is required" });
+      }
+      
+      const [updatedProject] = await db.update(bookProjects)
+        .set({ 
+          admin_password,
+          updated_at: new Date()
+        })
+        .where(eq(bookProjects.id, id))
+        .returning();
+      
+      if (!updatedProject) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: "Admin password updated successfully",
+        admin_password: updatedProject.admin_password
+      });
+    } catch (error) {
+      console.error("Error updating admin password:", error);
+      res.status(500).json({ error: "Failed to update admin password" });
+    }
+  });
+
   app.put("/api/book-projects/:id", async (req, res) => {
     try {
       const { id } = req.params;

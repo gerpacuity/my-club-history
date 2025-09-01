@@ -111,28 +111,47 @@ function PublicClubLanding({ project }: { project: any }) {
 }
 
 // Admin Authentication Component
-function AdminAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
+function AdminAuth({ onAuthenticated, shareId }: { onAuthenticated: () => void; shareId: string }) {
   const [password, setPassword] = useState('');
   const [showError, setShowError] = useState(false);
   const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // For now, use a simple password check
-    // In production, this would be project-specific passwords or magic links
-    if (password === 'hero-admin-2024') {
-      onAuthenticated();
-      setShowError(false);
-      toast({
-        title: "Access Granted",
-        description: "Welcome to your club workspace",
+    try {
+      // Check the club-specific admin password
+      const response = await fetch(`/api/book-projects/verify-admin-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          share_id: shareId,
+          password: password
+        }),
       });
-    } else {
+
+      if (response.ok) {
+        onAuthenticated();
+        setShowError(false);
+        toast({
+          title: "Access Granted",
+          description: "Welcome to your club workspace",
+        });
+      } else {
+        setShowError(true);
+        toast({
+          title: "Access Denied", 
+          description: "Incorrect password",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
       setShowError(true);
       toast({
-        title: "Access Denied", 
-        description: "Incorrect password",
+        title: "Error", 
+        description: "Unable to verify password. Please try again.",
         variant: "destructive"
       });
     }
@@ -422,7 +441,7 @@ export default function ClubWorkspace() {
 
   // Show different views based on access level
   if (isAdminRequest && !isAuthenticated) {
-    return <AdminAuth onAuthenticated={handleAuthenticated} />;
+    return <AdminAuth onAuthenticated={handleAuthenticated} shareId={shareId!} />;
   }
 
   if (isAdminRequest && isAuthenticated) {

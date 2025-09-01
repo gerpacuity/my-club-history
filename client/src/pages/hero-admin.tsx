@@ -15,13 +15,17 @@ import {
   Plus,
   Search,
   Filter,
-  BarChart3
+  BarChart3,
+  Copy,
+  RefreshCw
 } from 'lucide-react';
 import type { BookProject } from '@shared/schema';
+import { useToast } from '@/hooks/use-toast';
 
 export default function HeroAdmin() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const { toast } = useToast();
 
   const { data: projectsData, isLoading } = useQuery({
     queryKey: ['/api/book-projects'],
@@ -36,6 +40,59 @@ export default function HeroAdmin() {
     project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     project.description?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleCopyPassword = async (password: string) => {
+    try {
+      await navigator.clipboard.writeText(password);
+      toast({
+        title: "Password Copied",
+        description: "Admin password copied to clipboard",
+      });
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Unable to copy password to clipboard",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleResetPassword = async (projectId: string) => {
+    try {
+      // Generate a new password
+      const words = ['canyon', 'river', 'forest', 'mountain', 'ocean', 'valley', 'bridge', 'garden', 'castle', 'tower'];
+      const word = words[Math.floor(Math.random() * words.length)];
+      const number = Math.floor(Math.random() * 10000);
+      const newPassword = `${word}-${number}`;
+
+      const response = await fetch(`/api/book-projects/${projectId}/admin-password`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          admin_password: newPassword
+        }),
+      });
+
+      if (response.ok) {
+        // Refresh the projects data
+        window.location.reload();
+        toast({
+          title: "Password Reset",
+          description: `New admin password: ${newPassword}`,
+        });
+      } else {
+        throw new Error('Failed to reset password');
+      }
+    } catch (error) {
+      toast({
+        title: "Reset Failed",
+        description: "Unable to reset admin password",
+        variant: "destructive"
+      });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -182,25 +239,54 @@ export default function HeroAdmin() {
                           </div>
                         </div>
 
-                        <div className="flex gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => window.open(`/club/${project.share_id}`, '_blank')}
-                            data-testid={`button-view-public-${project.id}`}
-                          >
-                            <ExternalLink className="h-4 w-4 mr-1" />
-                            Public Page
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => window.open(`/club/${project.share_id}?admin=true`, '_blank')}
-                            data-testid={`button-admin-access-${project.id}`}
-                          >
-                            <Shield className="h-4 w-4 mr-1" />
-                            Admin Access
-                          </Button>
+                        <div className="flex flex-col gap-3">
+                          <div className="flex gap-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => window.open(`/club/${project.share_id}`, '_blank')}
+                              data-testid={`button-view-public-${project.id}`}
+                            >
+                              <ExternalLink className="h-4 w-4 mr-1" />
+                              Public Page
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => window.open(`/club/${project.share_id}?admin=true`, '_blank')}
+                              data-testid={`button-admin-access-${project.id}`}
+                            >
+                              <Shield className="h-4 w-4 mr-1" />
+                              Admin Access
+                            </Button>
+                          </div>
+                          
+                          <div className="bg-gray-50 p-3 rounded-lg">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-medium text-gray-700">Admin Password:</span>
+                              <div className="flex items-center gap-2">
+                                <code className="text-sm bg-white px-2 py-1 rounded border font-mono text-blue-600" data-testid={`text-password-${project.id}`}>
+                                  {project.admin_password}
+                                </code>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleCopyPassword(project.admin_password)}
+                                  data-testid={`button-copy-password-${project.id}`}
+                                >
+                                  <Copy className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleResetPassword(project.id)}
+                                  data-testid={`button-reset-password-${project.id}`}
+                                >
+                                  <RefreshCw className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </CardContent>

@@ -20,6 +20,14 @@ export const users = sqliteTable("users", {
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
 
+// Helper function to generate admin passwords
+function generateAdminPassword(): string {
+  const words = ['canyon', 'river', 'forest', 'mountain', 'ocean', 'valley', 'bridge', 'garden', 'castle', 'tower'];
+  const word = words[Math.floor(Math.random() * words.length)];
+  const number = Math.floor(Math.random() * 10000);
+  return `${word}-${number}`;
+}
+
 // Book projects to organize stories
 export const bookProjects = sqliteTable("book_projects", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
@@ -27,6 +35,7 @@ export const bookProjects = sqliteTable("book_projects", {
   description: text("description"),
   status: text("status").notNull().default('active'), // active, completed, archived
   share_id: text("share_id").notNull().unique().$defaultFn(() => generateShareId()), // Unique shareable identifier
+  admin_password: text("admin_password").notNull().$defaultFn(() => generateAdminPassword()), // Club-specific admin password
   cover_image_url: text("cover_image_url"),
   created_by: text("created_by").references(() => users.id).notNull(),
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
