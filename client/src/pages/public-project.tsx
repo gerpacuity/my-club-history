@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { ObjectUploader } from '@/components/ObjectUploader';
 import { AudioRecorder } from '@/components/AudioRecorder';
+import { CameraCapture } from '@/components/CameraCapture';
 import { useUploadUrl } from '@/hooks/use-submissions';
 import { 
   Upload, CheckCircle, ArrowRight, Plus, Music2, Camera, FileText, 
@@ -50,6 +51,7 @@ export default function PublicProjectPage() {
   const [submissionResult, setSubmissionResult] = useState<any>(null);
   const [importUrl, setImportUrl] = useState('');
   const [isProcessingUrl, setIsProcessingUrl] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
   
   const { toast } = useToast();
   const getUploadUrl = useUploadUrl();
@@ -239,6 +241,57 @@ export default function PublicProjectPage() {
       toast({
         title: "Recording Error",
         description: "Failed to save your recording. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handlePhotoCapture = async (photoBlob: Blob) => {
+    try {
+      const response = await getUploadUrl.mutateAsync({ 
+        fileName: `photo-${Date.now()}.jpg`,
+        fileType: 'image/jpeg'
+      });
+      
+      if (!response || !response.uploadUrl) {
+        throw new Error('No upload URL received for photo');
+      }
+
+      const uploadResponse = await fetch(response.uploadUrl, {
+        method: 'PUT',
+        body: photoBlob,
+        headers: {
+          'Content-Type': 'image/jpeg'
+        }
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload photo');
+      }
+
+      const url = new URL(response.uploadUrl);
+      const objectPath = url.pathname.replace(/.*\.private\//, '/objects/');
+      
+      const photoFile: FileWithMetadata = {
+        url: objectPath,
+        type: 'photo',
+        name: `Photo-${new Date().toLocaleTimeString()}.jpg`
+      };
+
+      setUploadedFiles(prev => [...prev, photoFile]);
+      setShowCamera(false);
+      
+      toast({
+        title: "Photo Captured",
+        description: "Your photo has been uploaded successfully",
+        variant: "default"
+      });
+
+    } catch (error) {
+      console.error('Photo capture error:', error);
+      toast({
+        title: "Photo Error",
+        description: "Failed to save your photo. Please try again.",
         variant: "destructive"
       });
     }
@@ -496,10 +549,14 @@ export default function PublicProjectPage() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="files" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="files" className="flex items-center gap-2">
                   <Upload className="h-4 w-4" />
                   Upload Files
+                </TabsTrigger>
+                <TabsTrigger value="camera" className="flex items-center gap-2">
+                  <Camera className="h-4 w-4" />
+                  Take Photo
                 </TabsTrigger>
                 <TabsTrigger value="record" className="flex items-center gap-2">
                   <Mic className="h-4 w-4" />
@@ -556,6 +613,25 @@ export default function PublicProjectPage() {
                         <p className="text-xs text-gray-500">JPG, PNG, PDF, DOC • Max 50MB each</p>
                       </div>
                     </ObjectUploader>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="camera" className="mt-6">
+                <div className="max-w-2xl mx-auto">
+                  <div className="bg-emerald-50 p-6 rounded-xl border border-emerald-200">
+                    <div className="flex items-center mb-4">
+                      <Camera className="h-6 w-6 text-emerald-600 mr-3" />
+                      <h3 className="text-lg font-semibold text-emerald-900">Take a Photo</h3>
+                    </div>
+                    <p className="text-sm text-emerald-700 mb-6">
+                      Capture photos directly from your device's camera. Perfect for documenting artifacts, 
+                      people, places, and documents on mobile devices.
+                    </p>
+                    <CameraCapture
+                      onPhotoCapture={handlePhotoCapture}
+                      onClose={() => setShowCamera(false)}
+                    />
                   </div>
                 </div>
               </TabsContent>
