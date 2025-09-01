@@ -87,22 +87,25 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
   };
 
   const getStatusVariant = (fileType: string | null, status: string) => {
+    // Images are always ready when uploaded, regardless of stored status
     if (fileType === 'photo' || fileType === 'image') {
-      return status === 'uploaded' ? 'default' : 'secondary';
+      return 'default'; // Always show as ready/complete
     }
     return status === 'transcribed' ? 'default' : 'secondary';
   };
 
   const getStatusLabel = (fileType: string | null, status: string) => {
+    // Images are always "ready" - no transcription needed
     if (fileType === 'photo' || fileType === 'image') {
-      return status === 'uploaded' ? 'ready' : status;
+      return 'ready';
     }
     return status;
   };
 
   const isReadyForDraft = (submission: Submission) => {
+    // Images are always ready for draft use
     if (submission.file_type === 'photo' || submission.file_type === 'image') {
-      return submission.status === 'uploaded'; // Images are ready when uploaded
+      return true;
     }
     return submission.status === 'transcribed'; // Audio/docs need transcription
   };
