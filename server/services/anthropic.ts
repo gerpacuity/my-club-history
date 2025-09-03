@@ -70,6 +70,10 @@ Note: Could not access this article during chapter generation. Please verify the
     
     const allContentData = processedContent.join('\n');
 
+    // Extract word count target from prompt if specified
+    const wordCountMatch = prompt.match(/(\d{1,2}[,]?\d{3,4})\s*word/i);
+    const targetWords = wordCountMatch ? parseInt(wordCountMatch[1].replace(',', '')) : null;
+
     const fullPrompt = `${prompt}
 
 Here are the sources to work with:
@@ -84,7 +88,15 @@ Please create a well-structured chapter that weaves together the stories and the
 - Incorporating relevant information from web articles to provide context
 - Organizing the content into coherent sections with good pacing
 
-Return only the chapter content, formatted as readable prose.`;
+${targetWords ? `TARGET LENGTH: Aim for approximately ${targetWords.toLocaleString()} words. To achieve this length:
+- Develop each key moment with detailed narrative and dialogue
+- Include multiple perspectives and voices from the sources
+- Expand on the emotional and historical significance of events  
+- Use rich descriptions of settings, atmosphere, and character reactions
+- Draw extensively from the provided transcript and article content
+- Structure with multiple sections/chapters if needed for comprehensive coverage
+
+` : ''}Return only the chapter content, formatted as readable prose.`;
 
     try {
       const message = await anthropic.messages.create({
