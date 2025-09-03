@@ -177,18 +177,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        // Create submission entry for the YouTube import
-        const [newSubmission] = await db.insert(submissions).values({
-          user_id: importUser.id,
+        // Prepare data for YouTube submission (following insertSubmissionSchema)
+        const submissionData = {
           book_project_id: projectId,
           title: extraction.title,
           contributor_name: extraction.uploader || 'YouTube Import',
+          credit_name: extraction.uploader || 'YouTube Import',
           contributor_email: 'youtube@import.local',
           content_type: 'audio',
-          audio_file_path: extraction.audioPath!,
-          status: 'uploaded',
           file_size: 0, // We don't have exact size from YouTube
           original_filename: `${extraction.title}.m4a`,
+          has_consent: true, // Assume YouTube content is publicly available
           metadata: JSON.stringify({
             source: 'youtube',
             url: url,
@@ -197,6 +196,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             upload_date: extraction.uploadDate,
             imported_at: new Date().toISOString()
           })
+        };
+
+        // Create submission entry for the YouTube import
+        const [newSubmission] = await db.insert(submissions).values({
+          ...submissionData,
+          user_id: importUser.id,
+          audio_file_path: extraction.audioPath!,
+          status: 'uploaded'
         }).returning();
 
         res.json({
@@ -225,6 +232,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           book_project_id: projectId,
           title: webContent.title,
           contributor_name: 'Web Import',
+          credit_name: parsedUrl.hostname,
           contributor_email: 'web@import.local',
           content_type: 'document',
           audio_file_path: '', // No file for text content

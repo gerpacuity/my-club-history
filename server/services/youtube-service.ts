@@ -185,14 +185,44 @@ export class YouTubeService {
    */
   async extractWebContent(url: string): Promise<{ success: boolean; title: string; content?: string; error?: string }> {
     try {
-      const response = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-        }
-      });
+      // Try multiple approaches for better compatibility
+      let response;
+      let fetchError;
+      
+      // Try with minimal headers first
+      try {
+        response = await fetch(url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; ClubHistoryBot/1.0)',
+          },
+        });
+      } catch (error) {
+        fetchError = error;
+      }
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      // If that fails, try with more complete headers
+      if (!response || !response.ok) {
+        try {
+          response = await fetch(url, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              'Accept-Language': 'en-US,en;q=0.9',
+              'Accept-Encoding': 'gzip, deflate, br',
+              'DNT': '1',
+              'Connection': 'keep-alive',
+              'Upgrade-Insecure-Requests': '1',
+            },
+          });
+        } catch (error) {
+          fetchError = error;
+        }
+      }
+
+      if (!response || !response.ok) {
+        const statusText = response?.statusText || 'Network error';
+        const status = response?.status || 'Unknown';
+        throw new Error(`Unable to access website (${status}: ${statusText}). The site may be blocking automated access or temporarily unavailable.`);
       }
 
       const html = await response.text();
