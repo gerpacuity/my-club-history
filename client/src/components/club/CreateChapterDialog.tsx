@@ -33,23 +33,25 @@ interface CreateChapterDialogProps {
 export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateChapterDialogProps) {
   const [title, setTitle] = useState('');
   const [prompt, setPrompt] = useState('');
-  const [selectedTranscripts, setSelectedTranscripts] = useState<string[]>([]);
+  const [selectedContent, setSelectedContent] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch available submissions/transcripts
+  // Fetch available submissions with content
   const { data: submissionsData, isLoading } = useQuery({
     queryKey: ['/api/submissions', projectId],
     queryFn: async () => {
-      const response = await fetch(`/api/submissions?project_id=${projectId}&status=transcribed`);
+      const response = await fetch(`/api/submissions?project_id=${projectId}`);
       return response.json();
     },
     enabled: open
   });
 
-  const submissions = submissionsData?.submissions?.filter((s: any) => s.transcript) || [];
+  const submissions = submissionsData?.submissions?.filter((s: any) => 
+    s.transcript && s.transcript.trim().length > 0
+  ) || [];
 
   const generateChapter = useMutation({
     mutationFn: async (data: { transcriptIds: string[], prompt?: string, projectId: string, title: string }) => {
@@ -83,10 +85,10 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
       return;
     }
 
-    if (selectedTranscripts.length === 0) {
+    if (selectedContent.length === 0) {
       toast({
         title: "Select Content",
-        description: "Please select at least one transcript to include",
+        description: "Please select at least one content item to include",
         variant: "destructive"
       });
       return;
@@ -95,7 +97,7 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
     setIsGenerating(true);
     try {
       await generateChapter.mutateAsync({
-        transcriptIds: selectedTranscripts,
+        transcriptIds: selectedContent,
         prompt: prompt.trim() || undefined,
         projectId,
         title: title.trim()
@@ -108,13 +110,13 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
   const handleClose = () => {
     setTitle('');
     setPrompt('');
-    setSelectedTranscripts([]);
+    setSelectedContent([]);
     setIsGenerating(false);
     onOpenChange(false);
   };
 
-  const toggleTranscript = (id: string) => {
-    setSelectedTranscripts(prev => 
+  const toggleContent = (id: string) => {
+    setSelectedContent(prev => 
       prev.includes(id) 
         ? prev.filter(t => t !== id)
         : [...prev, id]
@@ -160,9 +162,9 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
           {/* Transcript Selection */}
           <div className="space-y-4">
             <div>
-              <Label>Select Transcripts to Include *</Label>
+              <Label>Select Content to Include *</Label>
               <p className="text-sm text-gray-500 mt-1">
-                Choose the interviews and content that should be woven into this chapter
+                Choose the interviews, documents, photos, and other content that should be woven into this chapter
               </p>
             </div>
 
@@ -175,8 +177,8 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
               <Card>
                 <CardContent className="text-center py-8">
                   <FileText className="h-12 w-12 text-gray-300 mx-auto mb-2" />
-                  <p className="text-gray-500">No transcribed content available yet.</p>
-                  <p className="text-sm text-gray-400">Upload and transcribe some audio files first.</p>
+                  <p className="text-gray-500">No content available yet.</p>
+                  <p className="text-sm text-gray-400">Upload some audio files, documents, photos, or paste text content first.</p>
                 </CardContent>
               </Card>
             ) : (
@@ -185,18 +187,18 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
                   <Card 
                     key={submission.id} 
                     className={`cursor-pointer transition-colors ${
-                      selectedTranscripts.includes(submission.id) 
+                      selectedContent.includes(submission.id) 
                         ? 'ring-2 ring-indigo-500 bg-indigo-50' 
                         : 'hover:bg-gray-50'
                     }`}
-                    onClick={() => toggleTranscript(submission.id)}
+                    onClick={() => toggleContent(submission.id)}
                   >
                     <CardContent className="p-4">
                       <div className="flex items-start space-x-3">
                         <Checkbox
-                          checked={selectedTranscripts.includes(submission.id)}
-                          onChange={() => toggleTranscript(submission.id)}
-                          data-testid={`checkbox-transcript-${submission.id}`}
+                          checked={selectedContent.includes(submission.id)}
+                          onChange={() => toggleContent(submission.id)}
+                          data-testid={`checkbox-content-${submission.id}`}
                         />
                         <div className="flex-1 min-w-0">
                           <h4 className="font-medium text-sm truncate">
@@ -217,6 +219,11 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
                               {submission.transcript.substring(0, 120)}...
                             </p>
                           )}
+                          <div className="flex items-center gap-2 mt-2">
+                            <Badge variant="outline" className="text-xs">
+                              {submission.file_type || submission.source_type || 'content'}
+                            </Badge>
+                          </div>
                         </div>
                       </div>
                     </CardContent>
@@ -226,10 +233,10 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
             )}
           </div>
 
-          {selectedTranscripts.length > 0 && (
+          {selectedContent.length > 0 && (
             <div className="p-3 bg-indigo-50 rounded-lg">
               <p className="text-sm text-indigo-900">
-                <strong>{selectedTranscripts.length}</strong> transcript{selectedTranscripts.length !== 1 ? 's' : ''} selected
+                <strong>{selectedContent.length}</strong> content item{selectedContent.length !== 1 ? 's' : ''} selected
               </p>
             </div>
           )}
@@ -241,7 +248,7 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
           </Button>
           <Button 
             onClick={handleSubmit} 
-            disabled={isGenerating || selectedTranscripts.length === 0 || !title.trim()}
+            disabled={isGenerating || selectedContent.length === 0 || !title.trim()}
             data-testid="button-generate-chapter"
           >
             {isGenerating ? (
