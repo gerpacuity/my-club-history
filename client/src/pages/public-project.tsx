@@ -663,24 +663,39 @@ export default function PublicProjectPage() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="files" className="w-full">
-              <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="files" className="flex items-center gap-2">
+              <TabsList className="grid w-full grid-cols-5 bg-transparent p-0 gap-1">
+                <TabsTrigger 
+                  value="files" 
+                  className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-blue-600 data-[state=active]:text-white data-[state=active]:shadow-lg bg-gradient-to-r from-blue-300 to-blue-400 text-white hover:from-blue-400 hover:to-blue-500 transition-all border-0"
+                >
                   <Upload className="h-4 w-4" />
                   Upload Files
                 </TabsTrigger>
-                <TabsTrigger value="camera" className="flex items-center gap-2">
+                <TabsTrigger 
+                  value="camera" 
+                  className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-700 data-[state=active]:text-white data-[state=active]:shadow-lg bg-gradient-to-r from-blue-400 to-blue-500 text-white hover:from-blue-500 hover:to-blue-600 transition-all border-0"
+                >
                   <Camera className="h-4 w-4" />
                   Take Photo
                 </TabsTrigger>
-                <TabsTrigger value="record" className="flex items-center gap-2">
+                <TabsTrigger 
+                  value="record" 
+                  className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-700 data-[state=active]:to-blue-800 data-[state=active]:text-white data-[state=active]:shadow-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 transition-all border-0"
+                >
                   <Mic className="h-4 w-4" />
                   Record Audio
                 </TabsTrigger>
-                <TabsTrigger value="import" className="flex items-center gap-2">
+                <TabsTrigger 
+                  value="import" 
+                  className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-800 data-[state=active]:to-blue-900 data-[state=active]:text-white data-[state=active]:shadow-lg bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all border-0"
+                >
                   <Link className="h-4 w-4" />
                   Import from URL
                 </TabsTrigger>
-                <TabsTrigger value="text" className="flex items-center gap-2">
+                <TabsTrigger 
+                  value="text" 
+                  className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-900 data-[state=active]:to-blue-950 data-[state=active]:text-white data-[state=active]:shadow-lg bg-gradient-to-r from-blue-700 to-blue-800 text-white hover:from-blue-800 hover:to-blue-900 transition-all border-0"
+                >
                   <Type className="h-4 w-4" />
                   Paste Text
                 </TabsTrigger>
