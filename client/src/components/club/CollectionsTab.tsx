@@ -450,25 +450,29 @@ function ContentViewer({ submission }: { submission: Submission }) {
         
         {fileType === 'url' && submission.source_url && isValidExternalUrl(submission.source_url) && (
           <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <ExternalLink className="h-4 w-4" />
-              <a 
-                href={submission.source_url || ''} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-blue-600 hover:underline"
-              >
-                {submission.source_url}
-              </a>
-            </div>
-            {submission.transcript && (
-              <div>
-                <h4 className="font-medium mb-2">Content Summary:</h4>
-                <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm">
-                  {submission.transcript}
-                </div>
+            <div className="flex items-center justify-center p-8 border-2 border-dashed border-blue-200 rounded-lg bg-blue-50">
+              <div className="text-center">
+                <ExternalLink className="h-12 w-12 text-blue-500 mx-auto mb-2" />
+                <p className="text-sm text-gray-600 mb-2">Web Article - URL Stored</p>
+                <p className="text-xs text-gray-500 mb-4 max-w-xs truncate">
+                  {submission.source_url}
+                </p>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="mt-2 border-blue-300 text-blue-700 hover:bg-blue-100"
+                  onClick={() => window.open(submission.source_url, '_blank')}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Go to Article
+                </Button>
               </div>
-            )}
+            </div>
+            <div className="bg-green-50 border border-green-200 rounded p-3">
+              <p className="text-sm text-green-700">
+                📚 <strong>Ready for Chapter Creation</strong> - This URL will be processed by AI during chapter generation to extract relevant content.
+              </p>
+            </div>
           </div>
         )}
       </div>

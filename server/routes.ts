@@ -131,7 +131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Import content from URL (YouTube videos, web articles, etc.)
+  // Import URL (validation only, no content extraction)
   app.post("/api/import/url", async (req, res) => {
     try {
       const { url, projectId } = req.body;
@@ -144,7 +144,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Project ID is required" });
       }
 
-      // Basic URL validation
+      // URL format validation
       let parsedUrl;
       try {
         parsedUrl = new URL(url);
@@ -152,65 +152,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid URL format" });
       }
 
-      console.log(`Importing content from: ${url}`);
+      // Only allow http/https protocols
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        return res.status(400).json({ error: "Only HTTP and HTTPS URLs are allowed" });
+      }
 
-      const youtubeService = new YouTubeService();
+      console.log(`Validating URL: ${url}`);
 
-      if (youtubeService.isYouTubeUrl(url)) {
-        // Handle YouTube video
-        console.log('Processing YouTube URL...');
-        const extraction = await youtubeService.extractAudio(url);
-        
-        if (!extraction.success) {
+      // Validate URL is accessible with a simple HEAD request
+      try {
+        const response = await fetch(url, {
+          method: 'HEAD',
+          headers: {
+            'User-Agent': 'ClubHistory-Bot/1.0',
+          },
+          signal: AbortSignal.timeout(10000) // 10 second timeout
+        });
+
+        if (!response.ok) {
           return res.status(400).json({ 
-            error: extraction.error || "Failed to extract audio from YouTube video" 
+            error: `URL returned ${response.status}: ${response.statusText}` 
           });
         }
 
+        // Get basic metadata
+        const contentType = response.headers.get('content-type') || '';
+        const isVideoSite = url.includes('youtube.com') || url.includes('youtu.be') || 
+                           url.includes('vimeo.com') || url.includes('tiktok.com');
+        
+        // Determine title from URL if possible
+        let title = parsedUrl.pathname.split('/').pop() || parsedUrl.hostname;
+        if (title.includes('.')) {
+          title = title.split('.')[0]; // Remove file extensions
+        }
+        title = title.replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Web Article';
+
         res.json({
           success: true,
-          contentType: 'audio',
-          audioPath: extraction.audioPath,
-          title: extraction.title,
-          source: 'YouTube',
+          contentType: 'url', // New content type for URLs
+          title: title,
+          source: parsedUrl.hostname,
+          url: url, // Store the raw URL
           metadata: {
             url: url,
-            duration: extraction.duration,
-            description: extraction.description,
-            uploader: extraction.uploader,
-            upload_date: extraction.uploadDate,
+            hostname: parsedUrl.hostname,
+            contentType: contentType,
+            isVideoSite: isVideoSite,
             imported_at: new Date().toISOString()
           }
         });
 
-      } else {
-        // Handle regular web content
-        console.log('Processing web page URL...');
-        const webContent = await youtubeService.extractWebContent(url);
-        
-        if (!webContent.success) {
-          return res.status(400).json({ 
-            error: webContent.error || "Failed to extract content from web page" 
-          });
-        }
-
-        res.json({
-          success: true,
-          contentType: 'text',
-          title: webContent.title,
-          source: parsedUrl.hostname,
-          extractedText: webContent.content,
-          metadata: {
-            url: url,
-            imported_at: new Date().toISOString()
-          }
+      } catch (fetchError) {
+        console.error('URL validation failed:', fetchError);
+        return res.status(400).json({ 
+          error: "Could not access this URL. Please check that it's publicly accessible.",
+          details: fetchError instanceof Error ? fetchError.message : "Network error"
         });
       }
 
     } catch (error) {
       console.error("URL import error:", error);
       res.status(500).json({ 
-        error: "Failed to import content from URL",
+        error: "Failed to validate URL",
         details: error instanceof Error ? error.message : "Unknown error"
       });
     }

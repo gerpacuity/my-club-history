@@ -38,9 +38,11 @@ type PublicSubmissionData = z.infer<typeof publicSubmissionSchema>;
 
 interface FileWithMetadata {
   url: string;
-  type: 'audio' | 'photo' | 'document';
+  type: 'audio' | 'photo' | 'document' | 'url'; // Added 'url' type
   name: string;
   extractedText?: string; // For web text content
+  sourceUrl?: string; // For URL imports
+  status?: string; // For direct status setting
   metadata?: {
     caption?: string;
     dateTaken?: string;
@@ -392,32 +394,19 @@ export default function PublicProjectPage() {
 
           const result = await response.json();
           
-          if (result.contentType === 'audio' && result.audioPath) {
-            // Handle YouTube audio import
+          if (result.contentType === 'url' && result.url) {
+            // Handle URL import (no content extraction, just store the URL)
             const importedFile: FileWithMetadata = {
-              url: result.audioPath,
-              type: 'audio',
-              name: result.title || 'YouTube Import'
+              url: result.url, // Store the original URL
+              type: 'url' as const, // New type for URLs
+              name: result.title || 'Web Article',
+              sourceUrl: result.url, // Keep track of the source URL
+              status: 'stored' // URLs go directly to 'stored' status
             };
 
             setUploadedFiles(prev => [...prev, importedFile]);
             setUrlInputs(prev => prev.map((item, idx) => 
-              idx === i ? { ...item, status: 'success' as const, title: result.title || 'Import successful' } : item
-            ));
-            successCount++;
-
-          } else if (result.contentType === 'text' && result.extractedText) {
-            // Handle web text content import
-            const importedFile: FileWithMetadata = {
-              url: '', // Don't create fake URLs for web content
-              type: 'document' as const,
-              name: result.title || 'Web Import',
-              extractedText: result.extractedText
-            };
-
-            setUploadedFiles(prev => [...prev, importedFile]);
-            setUrlInputs(prev => prev.map((item, idx) => 
-              idx === i ? { ...item, status: 'success' as const, title: result.title || 'Import successful' } : item
+              idx === i ? { ...item, status: 'success' as const, title: `${result.title || 'URL'} - Stored` } : item
             ));
             successCount++;
 

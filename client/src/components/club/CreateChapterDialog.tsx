@@ -21,7 +21,8 @@ import {
   Loader2,
   FileText,
   User,
-  Calendar
+  Calendar,
+  ExternalLink
 } from 'lucide-react';
 
 interface CreateChapterDialogProps {
@@ -50,7 +51,9 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
   });
 
   const submissions = submissionsData?.submissions?.filter((s: any) => 
-    s.transcript && s.transcript.trim().length > 0
+    // Include content with transcripts OR URLs for Claude to process
+    (s.transcript && s.transcript.trim().length > 0) || 
+    (s.source_url && s.source_type === 'weblink')
   ) || [];
 
   const generateChapter = useMutation({
@@ -214,15 +217,39 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
                               {new Date(submission.created_at).toLocaleDateString()}
                             </span>
                           </div>
+                          {/* Show preview for different content types */}
                           {submission.transcript && (
                             <p className="text-xs text-gray-600 mt-1 line-clamp-2">
                               {submission.transcript.substring(0, 120)}...
                             </p>
                           )}
+                          {submission.source_url && submission.source_type === 'weblink' && (
+                            <div className="flex items-center gap-2 mt-1">
+                              <ExternalLink className="h-3 w-3 text-blue-500" />
+                              <p className="text-xs text-blue-600 truncate">
+                                {submission.source_url}
+                              </p>
+                            </div>
+                          )}
                           <div className="flex items-center gap-2 mt-2">
-                            <Badge variant="outline" className="text-xs">
-                              {submission.file_type || submission.source_type || 'content'}
+                            <Badge 
+                              variant="outline" 
+                              className={`text-xs ${
+                                submission.source_type === 'weblink' 
+                                  ? 'border-blue-300 text-blue-700 bg-blue-50' 
+                                  : ''
+                              }`}
+                            >
+                              {submission.source_type === 'weblink' 
+                                ? 'Web Article' 
+                                : submission.file_type || submission.source_type || 'content'
+                              }
                             </Badge>
+                            {submission.source_type === 'weblink' && (
+                              <Badge variant="outline" className="text-xs bg-green-50 border-green-300 text-green-700">
+                                Ready for AI
+                              </Badge>
+                            )}
                           </div>
                         </div>
                       </div>

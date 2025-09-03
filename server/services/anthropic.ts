@@ -8,9 +8,9 @@ const anthropic = new Anthropic({
 });
 
 export class AnthropicService {
-  async generateDraft(transcripts: Submission[], customPrompt?: string): Promise<string> {
-    if (!transcripts.length) {
-      throw new Error('No transcripts provided for draft generation');
+  async generateDraft(submissions: Submission[], customPrompt?: string): Promise<string> {
+    if (!submissions.length) {
+      throw new Error('No submissions provided for draft generation');
     }
 
     // Check if API key is available
@@ -18,34 +18,70 @@ export class AnthropicService {
       throw new Error('Anthropic API key not configured');
     }
 
-    const defaultPrompt = `Create a compelling chapter for a community history book using these interview transcripts. Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.`;
+    const defaultPrompt = `Create a compelling chapter for a community history book using these sources. You'll receive interview transcripts, documents, and web articles. Focus on common themes, interesting anecdotes, and the human stories that emerge. Structure it as a narrative chapter with proper flow and transitions.`;
 
     const prompt = customPrompt || defaultPrompt;
 
-    // Prepare transcripts for the AI
-    const transcriptData = transcripts.map((t, index) => `
-**Interview ${index + 1}: ${t.title}**
-Contributor: ${t.contributor_name}
-${t.location ? `Location: ${t.location}` : ''}
-${t.time_period ? `Time Period: ${t.time_period}` : ''}
+    // Process all submissions and fetch URL content
+    const processedContent: string[] = [];
+    
+    for (const submission of submissions) {
+      if (submission.transcript && submission.transcript.trim()) {
+        // Handle transcripts (audio, documents, text)
+        processedContent.push(`
+**${submission.file_type?.toUpperCase() || 'CONTENT'}: ${submission.title}**
+Contributor: ${submission.contributor_name}
+${submission.location ? `Location: ${submission.location}` : ''}
+${submission.time_period ? `Time Period: ${submission.time_period}` : ''}
 
-Transcript:
-${t.transcript}
+Content:
+${submission.transcript}
 
----
-`).join('\n');
+---`);
+      } else if (submission.source_url && submission.source_type === 'weblink') {
+        // Handle URLs - fetch content during generation
+        try {
+          console.log(`Fetching content from URL: ${submission.source_url}`);
+          const urlContent = await this.fetchUrlContent(submission.source_url);
+          
+          processedContent.push(`
+**WEB ARTICLE: ${submission.title}**
+Source: ${submission.source_url}
+Contributor: ${submission.contributor_name}
+${submission.location ? `Location: ${submission.location}` : ''}
+${submission.time_period ? `Time Period: ${submission.time_period}` : ''}
+
+Article Content:
+${urlContent}
+
+---`);
+        } catch (error) {
+          console.error(`Failed to fetch URL ${submission.source_url}:`, error);
+          processedContent.push(`
+**WEB ARTICLE: ${submission.title}** 
+Source: ${submission.source_url}
+Contributor: ${submission.contributor_name}
+Note: Could not access this article during chapter generation. Please verify the URL is still accessible.
+
+---`);
+        }
+      }
+    }
+    
+    const allContentData = processedContent.join('\n');
 
     const fullPrompt = `${prompt}
 
-Here are the interview transcripts to work with:
+Here are the sources to work with:
 
-${transcriptData}
+${allContentData}
 
-Please create a well-structured chapter that weaves together the stories and themes from these interviews. Focus on:
-- Finding common themes and connections between the interviews
+Please create a well-structured chapter that weaves together the stories and themes from these sources. Focus on:
+- Finding common themes and connections between all sources (transcripts, documents, web articles)
 - Highlighting compelling personal stories and anecdotes  
 - Creating smooth narrative flow with proper transitions
 - Maintaining the authentic voice and character of the contributors
+- Incorporating relevant information from web articles to provide context
 - Organizing the content into coherent sections with good pacing
 
 Return only the chapter content, formatted as readable prose.`;
@@ -66,6 +102,81 @@ Return only the chapter content, formatted as readable prose.`;
     } catch (error) {
       console.error('Anthropic API error:', error);
       throw new Error(`Failed to generate draft: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Fetch and extract text content from a URL for Claude to process
+   */
+  private async fetchUrlContent(url: string): Promise<string> {
+    try {
+      console.log(`Fetching content from: ${url}`);
+      
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'ClubHistory-Bot/1.0 (Community History Archive)',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Accept-Encoding': 'gzip, deflate',
+          'Cache-Control': 'no-cache',
+        },
+        signal: AbortSignal.timeout(15000) // 15 second timeout
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const html = await response.text();
+      
+      // Extract meaningful content using basic HTML parsing
+      const textContent = this.extractTextFromHTML(html, url);
+      
+      if (!textContent || textContent.length < 100) {
+        throw new Error('Insufficient content extracted from page');
+      }
+
+      return textContent;
+      
+    } catch (error) {
+      console.error(`Failed to fetch URL content: ${url}`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Extract meaningful text content from HTML
+   */
+  private extractTextFromHTML(html: string, url: string): string {
+    try {
+      // Simple HTML content extraction (basic approach)
+      // Remove script and style tags
+      let content = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
+      content = content.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
+      
+      // Remove HTML tags and decode entities
+      content = content.replace(/<[^>]*>/g, ' ');
+      content = content.replace(/&nbsp;/g, ' ');
+      content = content.replace(/&amp;/g, '&');
+      content = content.replace(/&lt;/g, '<');
+      content = content.replace(/&gt;/g, '>');
+      content = content.replace(/&quot;/g, '"');
+      content = content.replace(/&#39;/g, "'");
+      
+      // Clean up whitespace
+      content = content.replace(/\s+/g, ' ').trim();
+      
+      // Limit content length for API efficiency (Claude has token limits)
+      const maxLength = 8000; // Reasonable limit for article content
+      if (content.length > maxLength) {
+        content = content.substring(0, maxLength) + '... [Content truncated for processing]';
+      }
+      
+      return content;
+      
+    } catch (error) {
+      console.error('HTML parsing error:', error);
+      return `[Could not parse content from ${url}]`;
     }
   }
 
