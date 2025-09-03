@@ -40,6 +40,18 @@ interface FileWithMetadata {
   url: string;
   type: 'audio' | 'photo' | 'document';
   name: string;
+  extractedText?: string; // For web text content
+  metadata?: {
+    caption?: string;
+    dateTaken?: string;
+    location?: string;
+    peopleInPhoto?: string;
+    documentType?: string;
+    documentDate?: string;
+    documentAuthor?: string;
+    documentDescription?: string;
+    relationToStory?: string;
+  };
 }
 
 export default function PublicProjectPage() {
@@ -470,6 +482,27 @@ export default function PublicProjectPage() {
     });
   };
 
+  const getFileIcon = (type: string) => {
+    switch (type) {
+      case 'audio': return <Music2 className="h-5 w-5 text-indigo-600" />;
+      case 'photo': return <Camera className="h-5 w-5 text-emerald-600" />;
+      case 'document': return <FileText className="h-5 w-5 text-blue-600" />;
+      default: return <Upload className="h-5 w-5 text-gray-600" />;
+    }
+  };
+
+  const getFileTypeLabel = (file: FileWithMetadata) => {
+    // For web content imports, ensure proper labeling
+    if (file.extractedText && file.type === 'document') {
+      return 'document';
+    }
+    return file.type;
+  };
+
+  const removeFile = (index: number) => {
+    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
   const onSubmit = async (data: PublicSubmissionData) => {
     if (uploadedFiles.length === 0) {
       toast({
@@ -528,18 +561,6 @@ export default function PublicProjectPage() {
     }
   };
 
-  const removeFile = (index: number) => {
-    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const getFileIcon = (type: string) => {
-    switch (type) {
-      case 'audio': return <Music2 className="h-5 w-5 text-indigo-600" />;
-      case 'photo': return <Camera className="h-5 w-5 text-emerald-600" />;
-      case 'document': return <FileText className="h-5 w-5 text-orange-600" />;
-      default: return <Upload className="h-5 w-5 text-gray-600" />;
-    }
-  };
 
   if (isLoading) {
     return (

@@ -13,7 +13,6 @@ import { GlobalStatusBar } from "@/components/GlobalStatusBar";
 import myClubHistoryLogo from '@assets/my-club-history-logo.png';
 
 // Pages
-import UploadPage from "@/pages/upload";
 import StatusPage from "@/pages/status";
 import BookProjectsPage from "@/pages/book-projects";
 import DraftsPage from "@/pages/drafts";
