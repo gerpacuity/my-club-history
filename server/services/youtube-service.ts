@@ -181,95 +181,231 @@ export class YouTubeService {
   }
 
   /**
-   * Extract text content from web page (for non-YouTube URLs)
+   * Extract text content from web page using multiple fallback methods
    */
   async extractWebContent(url: string): Promise<{ success: boolean; title: string; content?: string; error?: string }> {
+    console.log(`Attempting to extract content from: ${url}`);
+    
+    // Try Method 1: Direct fetch with browser-like headers
+    const directResult = await this.tryDirectFetch(url);
+    if (directResult.success) {
+      return directResult;
+    }
+
+    // Try Method 2: Browser simulation (for blocked sites)
+    console.log('Direct fetch failed, trying browser simulation...');
+    const browserResult = await this.tryBrowserSimulation(url);
+    if (browserResult.success) {
+      return browserResult;
+    }
+
+    // Try Method 3: Alternative endpoints and cached versions
+    console.log('Browser simulation failed, trying alternative sources...');
+    const alternativeResult = await this.tryAlternativeSources(url);
+    if (alternativeResult.success) {
+      return alternativeResult;
+    }
+
+    // All methods failed
+    return {
+      success: false,
+      title: 'Content Extraction Failed',
+      error: `Unable to access this website using multiple methods. The site appears to have strong anti-bot protection. Try: 1) Copy/paste the content manually, 2) Look for a PDF version, 3) Check if the content exists on a different site.`
+    };
+  }
+
+  /**
+   * Method 1: Direct fetch with browser-like headers
+   */
+  private async tryDirectFetch(url: string): Promise<{ success: boolean; title: string; content?: string; error?: string }> {
     try {
-      // Try multiple approaches for better compatibility
-      let response;
-      let fetchError;
-      
-      // Try with minimal headers first
-      try {
-        response = await fetch(url, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; ClubHistoryBot/1.0)',
-          },
-        });
-      } catch (error) {
-        fetchError = error;
-      }
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+          'Sec-Ch-Ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
+          'Sec-Ch-Ua-Mobile': '?0',
+          'Sec-Ch-Ua-Platform': '"Windows"',
+          'Sec-Fetch-Dest': 'document',
+          'Sec-Fetch-Mode': 'navigate',
+          'Sec-Fetch-Site': 'none',
+          'Sec-Fetch-User': '?1',
+          'Upgrade-Insecure-Requests': '1',
+        },
+        timeout: 15000
+      });
 
-      // If that fails, try with more complete headers
-      if (!response || !response.ok) {
-        try {
-          response = await fetch(url, {
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-              'Accept-Language': 'en-US,en;q=0.9',
-              'Accept-Encoding': 'gzip, deflate, br',
-              'DNT': '1',
-              'Connection': 'keep-alive',
-              'Upgrade-Insecure-Requests': '1',
-            },
-          });
-        } catch (error) {
-          fetchError = error;
-        }
-      }
-
-      if (!response || !response.ok) {
-        const statusText = response?.statusText || 'Network error';
-        const status = response?.status || 'Unknown';
-        
-        // For certain error codes, provide more helpful messages
-        if (status === 520 || status === 403 || status === 429) {
-          return {
-            success: false,
-            title: 'Website Access Blocked',
-            error: `This website (${status}: ${statusText}) appears to block automated access. Try copying and pasting the content manually, or look for an alternative URL like a PDF version or cached page.`
-          };
-        }
-        
-        return {
-          success: false,
-          title: 'Website Access Failed',
-          error: `Unable to access website (${status}: ${statusText}). The site may be blocking automated access or temporarily unavailable.`
-        };
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
       const html = await response.text();
+      return this.extractContentFromHTML(html, url);
       
-      // Use cheerio to extract text content - import dynamically
+    } catch (error) {
+      console.error('Direct fetch failed:', error);
+      return {
+        success: false,
+        title: 'Direct Fetch Failed',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Method 2: Browser simulation using headless browser
+   */
+  private async tryBrowserSimulation(url: string): Promise<{ success: boolean; title: string; content?: string; error?: string }> {
+    try {
+      // Try to use jsdom as a lightweight browser simulation first
+      const { JSDOM } = await import('jsdom');
+      
+      // Create a virtual browser environment
+      const dom = await JSDOM.fromURL(url, {
+        resources: 'usable',
+        runScripts: 'outside-only',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      });
+
+      // Wait a bit for any dynamic content to load
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const html = dom.serialize();
+      dom.window.close();
+
+      return this.extractContentFromHTML(html, url);
+      
+    } catch (error) {
+      console.error('Browser simulation failed:', error);
+      return {
+        success: false,
+        title: 'Browser Simulation Failed',
+        error: error instanceof Error ? error.message : 'Browser simulation error'
+      };
+    }
+  }
+
+  /**
+   * Method 3: Try alternative sources and cached versions
+   */
+  private async tryAlternativeSources(url: string): Promise<{ success: boolean; title: string; content?: string; error?: string }> {
+    try {
+      const urlObj = new URL(url);
+      const alternatives = [
+        // Try archive.org cached version
+        `https://web.archive.org/web/newest/${url}`,
+        // Try Google cache (if it exists)
+        `https://webcache.googleusercontent.com/search?q=cache:${encodeURIComponent(url)}`,
+      ];
+
+      for (const altUrl of alternatives) {
+        try {
+          console.log(`Trying alternative source: ${altUrl}`);
+          const response = await fetch(altUrl, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (compatible; ClubHistoryBot/1.0)',
+            },
+            timeout: 10000
+          });
+
+          if (response.ok) {
+            const html = await response.text();
+            const result = this.extractContentFromHTML(html, url);
+            if (result.success && result.content && result.content.length > 100) {
+              return result;
+            }
+          }
+        } catch (error) {
+          console.log(`Alternative source failed: ${altUrl}`, error);
+          continue;
+        }
+      }
+
+      throw new Error('No alternative sources worked');
+      
+    } catch (error) {
+      console.error('Alternative sources failed:', error);
+      return {
+        success: false,
+        title: 'Alternative Sources Failed',
+        error: 'Could not find cached or alternative versions of this content'
+      };
+    }
+  }
+
+  /**
+   * Extract content from HTML using cheerio
+   */
+  private async extractContentFromHTML(html: string, originalUrl: string): Promise<{ success: boolean; title: string; content?: string; error?: string }> {
+    try {
       const cheerio = await import('cheerio');
       const $ = cheerio.load(html);
       
-      // Remove scripts and styles
-      $('script, style').remove();
+      // Remove unwanted elements
+      $('script, style, nav, header, footer, aside, .advertisement, .ads, .sidebar, .menu, .navigation, .comments').remove();
       
-      // Extract title
-      const title = $('title').text().trim() || $('h1').first().text().trim() || 'Web Import';
+      // Extract title with fallbacks
+      let title = $('title').text().trim();
+      if (!title) title = $('h1').first().text().trim();
+      if (!title) title = $('meta[property="og:title"]').attr('content')?.trim() || '';
+      if (!title) title = 'Web Import';
       
-      // Extract main content
-      const content = $('main, article, .content, .post, .entry, body')
-        .first()
-        .text()
-        .trim()
+      // Extract main content with improved selectors
+      let content = '';
+      const contentSelectors = [
+        'main',
+        'article', 
+        '[role="main"]',
+        '.content',
+        '.post-content',
+        '.entry-content',
+        '.article-content',
+        '.story-body',
+        '.post-body',
+        '#content',
+        '.main-content'
+      ];
+
+      for (const selector of contentSelectors) {
+        const element = $(selector);
+        if (element.length > 0) {
+          content = element.text().trim();
+          if (content.length > 200) break; // Found substantial content
+        }
+      }
+
+      // Fallback to body if no specific content area found
+      if (!content || content.length < 200) {
+        content = $('body').text().trim();
+      }
+
+      // Clean up the content
+      content = content
         .replace(/\s+/g, ' ')
-        .substring(0, 5000); // Limit to 5000 characters
+        .replace(/\n\s*\n/g, '\n')
+        .trim()
+        .substring(0, 10000); // Increased limit to 10k characters
+
+      if (!content || content.length < 100) {
+        throw new Error('Insufficient content extracted from page');
+      }
 
       return {
         success: true,
-        title,
+        title: title.substring(0, 200), // Limit title length
         content
       };
+      
     } catch (error) {
-      console.error('Web content extraction error:', error);
+      console.error('HTML content extraction error:', error);
       return {
         success: false,
-        title: 'Web Import Failed',
-        error: error instanceof Error ? error.message : 'Failed to extract content from web page'
+        title: 'Content Extraction Error',
+        error: error instanceof Error ? error.message : 'Failed to parse HTML content'
       };
     }
   }
