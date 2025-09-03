@@ -26,40 +26,56 @@ export function UploadTab({ projectId }: UploadTabProps) {
       {/* Upload Type Selection */}
       <div className="grid grid-cols-4 gap-4">
         <Button
-          variant={activeUploadType === 'audio' ? 'default' : 'outline'}
+          variant="outline"
           onClick={() => setActiveUploadType('audio')}
-          className="flex flex-col items-center p-6 h-auto"
+          className={`flex flex-col items-center p-6 h-auto border-0 text-white font-medium transition-all ${
+            activeUploadType === 'audio' 
+              ? 'bg-gradient-to-br from-blue-600 to-blue-700 shadow-lg scale-105' 
+              : 'bg-gradient-to-br from-blue-400 to-blue-500 hover:from-blue-500 hover:to-blue-600 hover:scale-102'
+          }`}
           data-testid="button-upload-audio"
         >
           <Mic className="h-8 w-8 mb-2" />
-          <span>Audio</span>
+          <span>Audio Files</span>
         </Button>
         <Button
-          variant={activeUploadType === 'document' ? 'default' : 'outline'}
+          variant="outline"
           onClick={() => setActiveUploadType('document')}
-          className="flex flex-col items-center p-6 h-auto"
+          className={`flex flex-col items-center p-6 h-auto border-0 text-white font-medium transition-all ${
+            activeUploadType === 'document' 
+              ? 'bg-gradient-to-br from-blue-700 to-blue-800 shadow-lg scale-105' 
+              : 'bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 hover:scale-102'
+          }`}
           data-testid="button-upload-document"
         >
           <FileText className="h-8 w-8 mb-2" />
-          <span>Document</span>
+          <span>Supporting Files</span>
         </Button>
         <Button
-          variant={activeUploadType === 'photo' ? 'default' : 'outline'}
+          variant="outline"
           onClick={() => setActiveUploadType('photo')}
-          className="flex flex-col items-center p-6 h-auto"
+          className={`flex flex-col items-center p-6 h-auto border-0 text-white font-medium transition-all ${
+            activeUploadType === 'photo' 
+              ? 'bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg scale-105' 
+              : 'bg-gradient-to-br from-blue-300 to-blue-400 hover:from-blue-400 hover:to-blue-500 hover:scale-102'
+          }`}
           data-testid="button-upload-photo"
         >
           <Camera className="h-8 w-8 mb-2" />
-          <span>Photo</span>
+          <span>Take Photo</span>
         </Button>
         <Button
-          variant={activeUploadType === 'url' ? 'default' : 'outline'}
+          variant="outline"
           onClick={() => setActiveUploadType('url')}
-          className="flex flex-col items-center p-6 h-auto"
+          className={`flex flex-col items-center p-6 h-auto border-0 text-white font-medium transition-all ${
+            activeUploadType === 'url' 
+              ? 'bg-gradient-to-br from-blue-800 to-blue-900 shadow-lg scale-105' 
+              : 'bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 hover:scale-102'
+          }`}
           data-testid="button-upload-url"
         >
           <Globe className="h-8 w-8 mb-2" />
-          <span>Web Content</span>
+          <span>Import from URL</span>
         </Button>
       </div>
 
