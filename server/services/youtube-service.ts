@@ -147,22 +147,63 @@ export class YouTubeService {
 
         audioStream.on('error', (error) => {
           console.error('YouTube stream error:', error);
+          const errorMessage = this.getYouTubeErrorMessage(error);
           reject({
             success: false,
             title: 'Unknown',
-            error: 'Failed to extract audio from YouTube video. The video may be private, age-restricted, or unavailable.'
+            error: errorMessage
           });
         });
       });
 
     } catch (error) {
       console.error('YouTube extraction error:', error);
+      const errorMessage = this.getYouTubeErrorMessage(error);
       return {
         success: false,
         title: 'Extraction Failed',
-        error: error instanceof Error ? error.message : 'Unknown error occurred during YouTube processing'
+        error: errorMessage
       };
     }
+  }
+
+  /**
+   * Get user-friendly error message for YouTube-specific errors
+   */
+  private getYouTubeErrorMessage(error: any): string {
+    const errorStr = error?.message || error?.toString() || '';
+    
+    // Check for specific status codes
+    if (error?.statusCode === 410 || errorStr.includes('Status code: 410')) {
+      return '🚫 This YouTube video is no longer available (it may have been deleted or made private by the creator).';
+    }
+    
+    if (error?.statusCode === 403 || errorStr.includes('Status code: 403')) {
+      return '🔒 This YouTube video is private or restricted. Please check if the video is publicly accessible.';
+    }
+    
+    if (error?.statusCode === 404 || errorStr.includes('Status code: 404')) {
+      return '❌ YouTube video not found. Please check that the URL is correct.';
+    }
+    
+    if (errorStr.includes('age')) {
+      return '🔞 This video is age-restricted and cannot be processed automatically. Try finding an alternative source.';
+    }
+    
+    if (errorStr.includes('region') || errorStr.includes('country')) {
+      return '🌍 This video is not available in your region. Try finding an alternative source or check if the content exists elsewhere.';
+    }
+    
+    if (errorStr.includes('private') || errorStr.includes('unavailable')) {
+      return '🔒 This video is private or unavailable. The creator may have restricted access.';
+    }
+    
+    if (errorStr.includes('copyright') || errorStr.includes('blocked')) {
+      return '⚖️ This video may be blocked due to copyright restrictions.';
+    }
+    
+    // Default YouTube error message
+    return `📺 YouTube import failed: ${errorStr.substring(0, 100)}${errorStr.length > 100 ? '...' : ''}. Try copying the content manually or finding it on a different platform.`;
   }
 
   /**
@@ -236,7 +277,7 @@ export class YouTubeService {
           'Sec-Fetch-User': '?1',
           'Upgrade-Insecure-Requests': '1',
         },
-        timeout: 15000
+        signal: AbortSignal.timeout(15000)
       });
 
       if (!response.ok) {
@@ -309,12 +350,12 @@ export class YouTubeService {
             headers: {
               'User-Agent': 'Mozilla/5.0 (compatible; ClubHistoryBot/1.0)',
             },
-            timeout: 10000
+            signal: AbortSignal.timeout(10000)
           });
 
           if (response.ok) {
             const html = await response.text();
-            const result = this.extractContentFromHTML(html, url);
+            const result = await this.extractContentFromHTML(html, url);
             if (result.success && result.content && result.content.length > 100) {
               return result;
             }
