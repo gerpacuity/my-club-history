@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import { pgTable, varchar, text, integer, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -13,11 +13,12 @@ function generateShareId(): string {
   return `${adjective}-${noun}-${number}`;
 }
 
-export const users = sqliteTable("users", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  email: text("email").notNull().unique(),
-  name: text("name"),
-  created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").notNull().unique(),
+  password: varchar("password").notNull(),
+  name: varchar("name"),
+  created_at: timestamp("created_at").defaultNow(),
 });
 
 // Helper function to generate admin passwords
@@ -29,79 +30,79 @@ function generateAdminPassword(): string {
 }
 
 // Book projects to organize stories
-export const bookProjects = sqliteTable("book_projects", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  title: text("title").notNull(),
+export const bookProjects = pgTable("book_projects", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
   description: text("description"),
-  status: text("status").notNull().default('active'), // active, completed, archived
-  share_id: text("share_id").notNull().unique().$defaultFn(() => generateShareId()), // Unique shareable identifier
-  admin_password: text("admin_password").notNull().$defaultFn(() => generateAdminPassword()), // Club-specific admin password
-  cover_image_url: text("cover_image_url"),
-  created_by: text("created_by").references(() => users.id).notNull(),
-  created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
-  updated_at: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+  status: varchar("status").notNull().default('active'), // active, completed, archived
+  share_id: varchar("share_id").notNull().unique().default(sql`substr(md5(random()::text), 1, 10)`), // Unique shareable identifier
+  admin_password: varchar("admin_password").notNull().default(sql`concat('hero-', floor(random() * 10000)::text)`), // Club-specific admin password
+  cover_image_url: varchar("cover_image_url"),
+  created_by: varchar("created_by").references(() => users.id).notNull(),
+  created_at: timestamp("created_at").defaultNow(),
+  updated_at: timestamp("updated_at").defaultNow(),
 });
 
-export const submissions = sqliteTable("submissions", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  user_id: text("user_id").references(() => users.id).notNull(),
-  book_project_id: text("book_project_id").references(() => bookProjects.id),
-  title: text("title").notNull(),
-  contributor_name: text("contributor_name").notNull(),
-  credit_name: text("credit_name").notNull(),
-  time_period: text("time_period"),
-  location: text("location"),
+export const submissions = pgTable("submissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: varchar("user_id").references(() => users.id).notNull(),
+  book_project_id: varchar("book_project_id").references(() => bookProjects.id),
+  title: varchar("title").notNull(),
+  contributor_name: varchar("contributor_name").notNull(),
+  credit_name: varchar("credit_name").notNull(),
+  time_period: varchar("time_period"),
+  location: varchar("location"),
   notes: text("notes"),
   attribution_metadata: text("attribution_metadata"), // JSON string of detected attribution info
   attribution_summary: text("attribution_summary"), // Human-readable attribution summary
-  has_consent: integer("has_consent", { mode: "boolean" }).notNull().default(false),
+  has_consent: boolean("has_consent").notNull().default(false),
   
   // Unified Content Model Fields
-  content_type: text("content_type").notNull().default('text'), // 'url' | 'text' | 'audio' | 'document' | 'image'
-  raw_url: text("raw_url"), // Direct URL for 'url' content type (Claude processes during chapter generation)
+  content_type: varchar("content_type").notNull().default('text'), // 'url' | 'text' | 'audio' | 'document' | 'image'
+  raw_url: varchar("raw_url"), // Direct URL for 'url' content type (Claude processes during chapter generation)
   extracted_text: text("extracted_text"), // Processed content: transcripts, OCR text, or direct text input
-  processing_status: text("processing_status").notNull().default('ready'), // 'ready' | 'processing' | 'completed' | 'failed'
+  processing_status: varchar("processing_status").notNull().default('ready'), // 'ready' | 'processing' | 'completed' | 'failed'
   
   // Legacy fields (keeping for backward compatibility during migration)
-  status: text("status").notNull().default('uploaded'), // uploaded -> transcribing -> transcribed -> approved/rejected
-  moderation_status: text("moderation_status").default('pending'), // pending -> approved -> rejected -> flagged
+  status: varchar("status").notNull().default('uploaded'), // uploaded -> transcribing -> transcribed -> approved/rejected
+  moderation_status: varchar("moderation_status").default('pending'), // pending -> approved -> rejected -> flagged
   moderation_notes: text("moderation_notes"),
-  moderated_by: text("moderated_by").references(() => users.id),
-  moderated_at: integer("moderated_at", { mode: "timestamp" }),
+  moderated_by: varchar("moderated_by").references(() => users.id),
+  moderated_at: timestamp("moderated_at"),
   
   // File storage fields (for file-based content types)
-  audio_file_path: text("audio_file_path"), // Object storage path
-  original_filename: text("original_filename"), // Original filename when uploaded
-  source_type: text("source_type").notNull().default('upload'), // 'upload', 'recording', 'youtube', 'weblink'
-  source_url: text("source_url"), // Original URL for youtube/weblink imports
+  audio_file_path: varchar("audio_file_path"), // Object storage path
+  original_filename: varchar("original_filename"), // Original filename when uploaded
+  source_type: varchar("source_type").notNull().default('upload'), // 'upload', 'recording', 'youtube', 'weblink'
+  source_url: varchar("source_url"), // Original URL for youtube/weblink imports
   source_metadata: text("source_metadata"), // JSON metadata from source (title, author, publish_date, etc.)
-  retrieved_at: integer("retrieved_at", { mode: "timestamp" }), // When URL content was retrieved
+  retrieved_at: timestamp("retrieved_at"), // When URL content was retrieved
   
-  created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
-  updated_at: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+  created_at: timestamp("created_at").defaultNow(),
+  updated_at: timestamp("updated_at").defaultNow(),
 });
 
 // New table for chapters (separate from interviews)
-export const chapters = sqliteTable("chapters", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  book_project_id: text("book_project_id").references(() => bookProjects.id).notNull(),
-  title: text("title").notNull(),
+export const chapters = pgTable("chapters", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  book_project_id: varchar("book_project_id").references(() => bookProjects.id).notNull(),
+  title: varchar("title").notNull(),
   content: text("content"), // GPT-5 synthesized chapter content
-  status: text("status").notNull().default('draft'), // draft -> review -> approved
+  status: varchar("status").notNull().default('draft'), // draft -> review -> approved
   source_interviews: text("source_interviews"), // JSON array of submission IDs
   chapter_order: integer("chapter_order").notNull().default(0),
-  created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
-  updated_at: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+  created_at: timestamp("created_at").defaultNow(),
+  updated_at: timestamp("updated_at").defaultNow(),
 });
 
-export const comments = sqliteTable("comments", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  submission_id: text("submission_id").references(() => submissions.id).notNull(),
+export const comments = pgTable("comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  submission_id: varchar("submission_id").references(() => submissions.id).notNull(),
   paragraph_index: integer("paragraph_index").notNull(),
-  user_id: text("user_id").references(() => users.id).notNull(),
+  user_id: varchar("user_id").references(() => users.id).notNull(),
   content: text("content").notNull(),
-  type: text("type").notNull().default('comment'), // 'comment', 'approval', 'flag'
-  created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+  type: varchar("type").notNull().default('comment'), // 'comment', 'approval', 'flag'
+  created_at: timestamp("created_at").defaultNow(),
 });
 
 // Insert schemas
