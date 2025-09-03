@@ -88,7 +88,7 @@ Return only the chapter content, formatted as readable prose.`;
 
     try {
       const message = await anthropic.messages.create({
-        max_tokens: 4000,
+        max_tokens: 8000,
         messages: [{ role: 'user', content: fullPrompt }],
         model: DEFAULT_MODEL_STR,
       });
@@ -190,7 +190,7 @@ Please return the improved version, maintaining the overall structure but incorp
 
     try {
       const message = await anthropic.messages.create({
-        max_tokens: 4000,
+        max_tokens: 8000,
         messages: [{ role: 'user', content: prompt }],
         model: DEFAULT_MODEL_STR,
       });
