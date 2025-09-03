@@ -328,16 +328,6 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
 function ContentViewer({ submission }: { submission: Submission }) {
   const fileType = submission.file_type || submission.source_type || '';
   
-  // Debug logging
-  console.log('ContentViewer Debug:', {
-    title: submission.title,
-    fileType: fileType,
-    hasTranscript: !!submission.transcript,
-    transcriptLength: submission.transcript?.length || 0,
-    audioFilePath: submission.audio_file_path,
-    sourceType: submission.source_type
-  });
-  
   const getStatusVariant = (fileType: string | null, status: string) => {
     if (fileType === 'photo' || fileType === 'image') {
       return status === 'uploaded' ? 'default' : 'secondary';
