@@ -840,8 +840,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Generate new draft using Anthropic
   app.post("/api/drafts/generate", async (req, res) => {
     try {
-      const { transcriptIds, prompt, projectId, title } = req.body;
-      console.log('Draft generation request:', { transcriptIds, prompt: prompt?.substring(0, 100), projectId, title });
+      const { transcriptIds, prompt, projectId, title, targetLength, writingStyle, tone } = req.body;
+      console.log('Draft generation request:', { transcriptIds, prompt: prompt?.substring(0, 100), projectId, title, targetLength, writingStyle, tone });
 
       if (!transcriptIds || !Array.isArray(transcriptIds) || transcriptIds.length === 0) {
         return res.status(400).json({ error: "No transcript IDs provided" });
@@ -875,8 +875,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('Starting AI generation with Anthropic...');
       
-      // Generate draft content using Anthropic
-      const generatedContent = await anthropicService.generateDraft(selectedTranscripts, prompt);
+      // Generate draft content using Anthropic with structured parameters
+      const generatedContent = await anthropicService.generateDraftWithParameters(
+        selectedTranscripts, 
+        {
+          customPrompt: prompt,
+          targetLength,
+          writingStyle,
+          tone
+        }
+      );
 
       console.log('AI generation completed successfully');
 

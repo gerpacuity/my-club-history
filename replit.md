@@ -109,3 +109,11 @@ A full-stack community history book platform that transforms volunteer uploads i
   - **Deep Context Refinement**: Claude receives current chapter + all original transcripts/URLs
   - Increased token limits to 16,000 for handling 5,000+ word chapter refinements
   - Enables iterative improvements vs wholesale regeneration for collaborative editing workflow
+- **Structured Chapter Generation Parameters**: Professional chapter customization interface (September 2025)
+  - Added structured form fields replacing free-text prompts for better UX and reliability
+  - **Length Control**: Precise word count targets (Short 1-2k, Medium 3-4k, Long 5-7k, Very Long 8k+)
+  - **Style Selection**: Narrative, Conversational, Formal, Journalistic, Evocative writing styles
+  - **Tone Control**: Celebratory, Nostalgic, Dramatic, Factual, Emotional, Humorous tones
+  - Built comprehensive prompt generation system mapping parameters to detailed Claude instructions
+  - Enhanced backend API to accept structured parameters vs parsing free text
+  - Improved chapter consistency and predictability through systematic parameter control

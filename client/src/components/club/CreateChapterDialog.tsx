@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Loader2,
   FileText,
@@ -36,6 +37,11 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
   const [prompt, setPrompt] = useState('');
   const [selectedContent, setSelectedContent] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
+  
+  // Structured chapter parameters
+  const [targetLength, setTargetLength] = useState('medium');
+  const [writingStyle, setWritingStyle] = useState('narrative');
+  const [tone, setTone] = useState('celebratory');
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -60,7 +66,15 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
   ) || [];
 
   const generateChapter = useMutation({
-    mutationFn: async (data: { transcriptIds: string[], prompt?: string, projectId: string, title: string }) => {
+    mutationFn: async (data: { 
+      transcriptIds: string[], 
+      prompt?: string, 
+      projectId: string, 
+      title: string,
+      targetLength: string,
+      writingStyle: string,
+      tone: string
+    }) => {
       return apiRequest('POST', '/api/drafts/generate', data);
     },
     onSuccess: () => {
@@ -106,7 +120,10 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
         transcriptIds: selectedContent,
         prompt: prompt.trim() || undefined,
         projectId,
-        title: title.trim()
+        title: title.trim(),
+        targetLength,
+        writingStyle,
+        tone
       });
     } finally {
       setIsGenerating(false);
@@ -118,6 +135,9 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
     setPrompt('');
     setSelectedContent([]);
     setIsGenerating(false);
+    setTargetLength('medium');
+    setWritingStyle('narrative');
+    setTone('celebratory');
     onOpenChange(false);
   };
 
@@ -152,12 +172,63 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
             />
           </div>
 
+          {/* Chapter Parameters */}
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="target-length">Chapter Length</Label>
+              <Select value={targetLength} onValueChange={setTargetLength}>
+                <SelectTrigger data-testid="select-target-length">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="short">Short (1,000-2,000 words)</SelectItem>
+                  <SelectItem value="medium">Medium (3,000-4,000 words)</SelectItem>
+                  <SelectItem value="long">Long (5,000-7,000 words)</SelectItem>
+                  <SelectItem value="very-long">Very Long (8,000+ words)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="writing-style">Writing Style</Label>
+              <Select value={writingStyle} onValueChange={setWritingStyle}>
+                <SelectTrigger data-testid="select-writing-style">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="narrative">Narrative Story</SelectItem>
+                  <SelectItem value="conversational">Conversational</SelectItem>
+                  <SelectItem value="formal">Formal/Academic</SelectItem>
+                  <SelectItem value="journalistic">Journalistic</SelectItem>
+                  <SelectItem value="evocative">Evocative/Literary</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="tone">Tone</Label>
+              <Select value={tone} onValueChange={setTone}>
+                <SelectTrigger data-testid="select-tone">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="celebratory">Celebratory</SelectItem>
+                  <SelectItem value="nostalgic">Nostalgic</SelectItem>
+                  <SelectItem value="dramatic">Dramatic</SelectItem>
+                  <SelectItem value="factual">Factual</SelectItem>
+                  <SelectItem value="emotional">Emotional</SelectItem>
+                  <SelectItem value="humorous">Humorous</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
           {/* Optional Prompt */}
           <div className="space-y-2">
-            <Label htmlFor="chapter-prompt">Writing Instructions (optional)</Label>
+            <Label htmlFor="chapter-prompt">Additional Instructions (optional)</Label>
             <Textarea
               id="chapter-prompt"
-              placeholder="Provide specific instructions for how you want this chapter written..."
+              placeholder="Any specific additional instructions for how you want this chapter written..."
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={3}

@@ -117,6 +117,148 @@ ${targetWords ? `TARGET LENGTH: Aim for approximately ${targetWords.toLocaleStri
     }
   }
 
+  async generateDraftWithParameters(submissions: Submission[], parameters: {
+    customPrompt?: string,
+    targetLength?: string,
+    writingStyle?: string,
+    tone?: string
+  }): Promise<string> {
+    if (!submissions.length) {
+      throw new Error('No submissions provided for draft generation');
+    }
+
+    // Check if API key is available
+    if (!process.env.ANTHROPIC_API_KEY) {
+      throw new Error('Anthropic API key not configured');
+    }
+
+    // Build structured prompt based on parameters
+    const lengthMap = {
+      'short': { words: '1,500-2,000', description: 'concise but complete narrative' },
+      'medium': { words: '3,500-4,000', description: 'detailed storytelling with rich context' },
+      'long': { words: '5,500-6,500', description: 'comprehensive exploration with multiple perspectives' },
+      'very-long': { words: '8,000+', description: 'in-depth, multi-section narrative with extensive detail' }
+    };
+
+    const styleMap = {
+      'narrative': 'flowing narrative story with vivid scenes and character development',
+      'conversational': 'natural, engaging tone as if telling a story to friends',
+      'formal': 'structured, academic style with proper documentation',
+      'journalistic': 'factual reporting style with clear information hierarchy',
+      'evocative': 'literary and atmospheric with rich descriptions and emotional depth'
+    };
+
+    const toneMap = {
+      'celebratory': 'joyful and triumphant, highlighting achievements and positive moments',
+      'nostalgic': 'warm and reflective, capturing the passage of time and memory',
+      'dramatic': 'compelling and intense, emphasizing conflict and resolution',
+      'factual': 'objective and informative, focusing on accurate information',
+      'emotional': 'heartfelt and moving, drawing out personal connections',
+      'humorous': 'light and entertaining, finding joy and humor in events'
+    };
+
+    const targetLength = parameters.targetLength || 'medium';
+    const writingStyle = parameters.writingStyle || 'narrative';
+    const tone = parameters.tone || 'celebratory';
+
+    const lengthInfo = lengthMap[targetLength as keyof typeof lengthMap];
+    const styleInfo = styleMap[writingStyle as keyof typeof styleMap];
+    const toneInfo = toneMap[tone as keyof typeof toneMap];
+
+    const basePrompt = `Create a compelling chapter for a community history book using the provided sources. 
+
+TARGET LENGTH: ${lengthInfo.words} words - ${lengthInfo.description}
+WRITING STYLE: ${styleInfo}
+TONE: ${toneInfo}
+
+${parameters.customPrompt ? `ADDITIONAL INSTRUCTIONS: ${parameters.customPrompt}\n` : ''}`;
+
+    // Process all submissions and fetch URL content (same logic as original method)
+    const processedContent: string[] = [];
+    
+    for (const submission of submissions) {
+      if (submission.extracted_text && submission.extracted_text.trim()) {
+        // Handle text content (transcripts, documents, etc.)
+        processedContent.push(`
+**${submission.content_type?.toUpperCase() || 'CONTENT'}: ${submission.title}**
+Contributor: ${submission.contributor_name}
+${submission.location ? `Location: ${submission.location}` : ''}
+${submission.time_period ? `Time Period: ${submission.time_period}` : ''}
+
+Content:
+${submission.extracted_text}
+
+---`);
+      } else if (submission.source_url && (submission.content_type === 'url' || submission.source_type === 'weblink')) {
+        // Handle URLs - fetch content during generation
+        try {
+          console.log(`Fetching content from URL: ${submission.source_url}`);
+          const urlContent = await this.fetchUrlContent(submission.source_url);
+          
+          processedContent.push(`
+**WEB ARTICLE: ${submission.title}**
+Source: ${submission.source_url}
+Contributor: ${submission.contributor_name}
+${submission.location ? `Location: ${submission.location}` : ''}
+${submission.time_period ? `Time Period: ${submission.time_period}` : ''}
+
+Article Content:
+${urlContent}
+
+---`);
+        } catch (error) {
+          console.error(`Failed to fetch URL ${submission.source_url}:`, error);
+          processedContent.push(`
+**WEB ARTICLE: ${submission.title}** 
+Source: ${submission.source_url}
+Contributor: ${submission.contributor_name}
+Note: Could not access this article during chapter generation. Please verify the URL is still accessible.
+
+---`);
+        }
+      }
+    }
+    
+    const allContentData = processedContent.join('\n');
+
+    const fullPrompt = `${basePrompt}
+
+Here are the sources to work with:
+
+${allContentData}
+
+Please create a well-structured chapter that weaves together the stories and themes from these sources. Focus on:
+- Finding common themes and connections between all sources (transcripts, documents, web articles)
+- Highlighting compelling personal stories and anecdotes  
+- Creating smooth narrative flow with proper transitions
+- Maintaining the authentic voice and character of the contributors
+- Incorporating relevant information from web articles to provide context
+- Organizing the content into coherent sections with good pacing
+- Achieving the target word count through detailed development and rich descriptions
+- Using multiple perspectives and voices from the sources
+- Expanding on the emotional and historical significance of events
+
+Return only the chapter content, formatted as readable prose.`;
+
+    try {
+      const message = await anthropic.messages.create({
+        max_tokens: 16000,
+        messages: [{ role: 'user', content: fullPrompt }],
+        model: DEFAULT_MODEL_STR,
+      });
+
+      const content = message.content[0];
+      if (content.type === 'text') {
+        return content.text;
+      } else {
+        throw new Error('Unexpected response format from Anthropic');
+      }
+    } catch (error) {
+      console.error('Anthropic API error:', error);
+      throw new Error(`Failed to generate draft: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
   /**
    * Fetch and extract text content from a URL for Claude to process
    */
