@@ -618,7 +618,7 @@ export default function PublicProjectPage() {
             
             <div className="space-y-3">
               <Button
-                onClick={() => window.location.href = '/'}
+                onClick={() => setSubmissionResult(null)}
                 className="bg-indigo-600 hover:bg-indigo-700"
                 data-testid="button-contribute-more"
               >
