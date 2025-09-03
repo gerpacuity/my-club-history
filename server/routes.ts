@@ -961,9 +961,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Chapter has no content to refine' });
       }
 
-      // Use Anthropic service to refine the existing content
-      const refinedContent = await anthropicService.improveExistingDraft(
+      // Get original source submissions for full context
+      let originalSources: any[] = [];
+      if (existingChapter.source_interviews) {
+        try {
+          const sourceIds = JSON.parse(existingChapter.source_interviews);
+          originalSources = await db.select()
+            .from(submissions)
+            .where(inArray(submissions.id, sourceIds));
+        } catch (error) {
+          console.error('Error parsing source interviews:', error);
+        }
+      }
+
+      // Use Anthropic service to refine with full context
+      const refinedContent = await anthropicService.improveExistingDraftWithSources(
         existingChapter.content,
+        originalSources,
         instructions.trim()
       );
 

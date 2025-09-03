@@ -102,3 +102,10 @@ A full-stack community history book platform that transforms volunteer uploads i
   - **Resolution**: Removed transcript field from validation schema omit list to preserve all text content
   - **Result**: Text-only submissions now save correctly with full content preserved
   - Improved debugging infrastructure for submission pipeline troubleshooting
+- **Enhanced Chapter Refinement System**: Added iterative AI collaboration capabilities (September 2025)
+  - Implemented chapter deletion functionality with confirmation dialogs
+  - Added "Refine" button alongside existing Edit/Preview/Regenerate options  
+  - Enhanced Claude integration to include full original sources during refinement
+  - **Deep Context Refinement**: Claude receives current chapter + all original transcripts/URLs
+  - Increased token limits to 16,000 for handling 5,000+ word chapter refinements
+  - Enables iterative improvements vs wholesale regeneration for collaborative editing workflow

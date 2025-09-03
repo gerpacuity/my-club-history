@@ -180,6 +180,92 @@ Return only the chapter content, formatted as readable prose.`;
     }
   }
 
+  async improveExistingDraftWithSources(currentContent: string, originalSources: any[], improvementInstructions: string): Promise<string> {
+    // Process original sources for context (same logic as generateDraft)
+    const processedContent: string[] = [];
+    
+    for (const submission of originalSources) {
+      if (submission.extracted_text && submission.extracted_text.trim()) {
+        // Handle text content (transcripts, documents, etc.)
+        processedContent.push(`
+**${submission.content_type?.toUpperCase() || 'CONTENT'}: ${submission.title}**
+Contributor: ${submission.contributor_name}
+${submission.location ? `Location: ${submission.location}` : ''}
+${submission.time_period ? `Time Period: ${submission.time_period}` : ''}
+
+Content:
+${submission.extracted_text}
+
+---`);
+      } else if (submission.source_url && (submission.content_type === 'url' || submission.source_type === 'weblink')) {
+        // Handle URLs - fetch content during refinement
+        try {
+          console.log(`Fetching content from URL for refinement: ${submission.source_url}`);
+          const urlContent = await this.fetchUrlContent(submission.source_url);
+          
+          processedContent.push(`
+**WEB ARTICLE: ${submission.title}**
+Source: ${submission.source_url}
+Contributor: ${submission.contributor_name}
+${submission.location ? `Location: ${submission.location}` : ''}
+${submission.time_period ? `Time Period: ${submission.time_period}` : ''}
+
+Article Content:
+${urlContent}
+
+---`);
+        } catch (error) {
+          console.error(`Failed to fetch URL during refinement ${submission.source_url}:`, error);
+          processedContent.push(`
+**WEB ARTICLE: ${submission.title}** 
+Source: ${submission.source_url}
+Contributor: ${submission.contributor_name}
+Note: Could not access this article during refinement. Using information already in the chapter.
+
+---`);
+        }
+      }
+    }
+
+    const allSourcesData = processedContent.join('\n');
+
+    const prompt = `Please improve the following chapter content based on these instructions: ${improvementInstructions}
+
+CURRENT CHAPTER CONTENT:
+${currentContent}
+
+ORIGINAL SOURCES (for reference and additional details):
+${allSourcesData}
+
+INSTRUCTIONS:
+- Apply the requested improvements to the existing chapter
+- You can draw on details from the original sources that weren't fully utilized before
+- Maintain the overall narrative structure but enhance as requested
+- Incorporate additional quotes, anecdotes, or context from sources if relevant to the improvements
+- Return only the improved chapter content
+
+Please return the improved version:`;
+
+    try {
+      const message = await anthropic.messages.create({
+        max_tokens: 16000,
+        messages: [{ role: 'user', content: prompt }],
+        model: DEFAULT_MODEL_STR,
+      });
+
+      const content = message.content[0];
+      if (content.type === 'text') {
+        return content.text;
+      } else {
+        throw new Error('Unexpected response format from Anthropic');
+      }
+    } catch (error) {
+      console.error('Anthropic API error:', error);
+      throw new Error(`Failed to improve draft: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  // Keep the old method for backward compatibility
   async improveExistingDraft(currentContent: string, improvementInstructions: string): Promise<string> {
     const prompt = `Please improve the following chapter content based on these instructions: ${improvementInstructions}
 
