@@ -212,7 +212,6 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                 <div className="flex items-center justify-end gap-4 text-xs text-gray-500">
                   <span>View</span>
                   <span>Download</span>
-                  <span>Use</span>
                   <span>Delete</span>
                 </div>
               </TableHead>
@@ -290,17 +289,6 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                       </Button>
                     )}
 
-                    {/* Use in Draft */}
-                    {isReadyForDraft(submission) && (
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="text-green-600 hover:text-green-700 hover:bg-green-50"
-                        data-testid={`button-use-in-draft-${submission.id}`}
-                      >
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                    )}
 
                     {/* Delete */}
                     <Button 
@@ -417,32 +405,39 @@ function ContentViewer({ submission }: { submission: Submission }) {
           </div>
         )}
         
-        {fileType === 'document' && submission.audio_file_path && (
+        {fileType === 'document' && (
           <div className="space-y-4">
             <div className="flex items-center justify-center p-8 border-2 border-dashed border-gray-300 rounded-lg">
               <div className="text-center">
                 <FileText className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                <p className="text-sm text-gray-600">Document Preview</p>
+                <p className="text-sm text-gray-600">Document</p>
                 <p className="text-xs text-gray-500 mb-2">
                   {submission.original_filename || submission.title}
                 </p>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="mt-2"
-                  onClick={() => window.open(submission.audio_file_path, '_blank')}
-                >
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Open Document
-                </Button>
+                {submission.audio_file_path && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="mt-2"
+                    onClick={() => window.open(submission.audio_file_path, '_blank')}
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Open Document
+                  </Button>
+                )}
               </div>
             </div>
-            {submission.transcript && (
+            {submission.transcript && submission.transcript.trim() && (
               <div>
                 <h4 className="font-medium mb-2">Extracted Text:</h4>
-                <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm">
+                <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
                   {submission.transcript}
                 </div>
+              </div>
+            )}
+            {!submission.transcript && (
+              <div className="p-3 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-700">
+                Text extraction is being processed...
               </div>
             )}
           </div>
