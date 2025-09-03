@@ -19,6 +19,20 @@ import {
   Volume2,
   ExternalLink
 } from 'lucide-react';
+
+// Helper function to check if URL is a valid external URL (not a fake one)
+function isValidExternalUrl(url: string): boolean {
+  // Block all fake URL patterns
+  if (url.startsWith('text-content-') || 
+      url.startsWith('web-content-') ||
+      url.match(/^[a-z]+-content-\d+/) || // Catch any *-content-timestamp pattern
+      !url.includes('://')) { // Must be a real URL with protocol
+    return false;
+  }
+  
+  // Must start with http or https
+  return url.startsWith('http://') || url.startsWith('https://');
+}
 import type { Submission } from '@shared/schema';
 
 interface CollectionsTabProps {
@@ -434,7 +448,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
           </div>
         )}
         
-        {fileType === 'url' && submission.source_url && !submission.source_url.startsWith('text-content-') && !submission.source_url.startsWith('web-content-') && (
+        {fileType === 'url' && submission.source_url && isValidExternalUrl(submission.source_url) && (
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <ExternalLink className="h-4 w-4" />
