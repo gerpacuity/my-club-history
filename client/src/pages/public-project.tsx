@@ -607,7 +607,15 @@ export default function PublicProjectPage() {
             
             <div className="space-y-3">
               <Button
-                onClick={() => setSubmissionResult(null)}
+                onClick={() => {
+                  setSubmissionResult(null);
+                  setSubmissionComplete(false);
+                  setUploadedFiles([]);
+                  setUrlInputs([{ url: '', status: 'idle', title: '' }]);
+                  setTextContent('');
+                  setTextTitle('');
+                  form.reset();
+                }}
                 className="bg-indigo-600 hover:bg-indigo-700"
                 data-testid="button-contribute-more"
               >
