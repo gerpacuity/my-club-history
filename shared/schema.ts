@@ -116,7 +116,6 @@ export const insertSubmissionSchema = createInsertSchema(submissions).omit({
   user_id: true,
   status: true,
   audio_file_path: true,
-  transcript: true,
   created_at: true,
   updated_at: true,
 });
