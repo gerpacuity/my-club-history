@@ -20,7 +20,7 @@ import { insertSubmissionSchema } from '@shared/schema';
 import { 
   Upload, Shield, X, CloudUpload, Music2, Camera, FileText, 
   CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft, Mic, Link,
-  Check, AlertCircle, Loader2, Trash2
+  Check, AlertCircle, Loader2, Trash2, Type
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import clubBooksImage from '@assets/club-books.png';
@@ -66,6 +66,8 @@ export default function UploadPage() {
   const [selectedProject, setSelectedProject] = useState<string>(projectParam || '');
   const [urlInputs, setUrlInputs] = useState<Array<{ url: string; status: 'idle' | 'processing' | 'success' | 'error'; title: string }>>([{ url: '', status: 'idle', title: '' }]);
   const [isProcessingUrls, setIsProcessingUrls] = useState(false);
+  const [textContent, setTextContent] = useState('');
+  const [textTitle, setTextTitle] = useState('');
   
   // Fetch project details if project is pre-selected
   const { data: projectData } = useQuery({
@@ -497,6 +499,34 @@ export default function UploadPage() {
     }
   };
 
+  const handleTextImport = () => {
+    if (!textContent.trim()) {
+      toast({
+        title: "No Content",
+        description: "Please enter some text content to import",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const importedFile: FileWithMetadata = {
+      url: `text-content-${Date.now()}`,
+      type: 'document' as const,
+      name: textTitle.trim() || 'Pasted Text Content',
+      extractedText: textContent
+    };
+
+    setUploadedFiles(prev => [...prev, importedFile]);
+    setTextContent('');
+    setTextTitle('');
+    
+    toast({
+      title: "Text Content Added",
+      description: `"${importedFile.name}" has been added successfully`,
+      variant: "default"
+    });
+  };
+
   const getFileIcon = (type: string) => {
     switch (type) {
       case 'audio': return <Music2 className="h-5 w-5 text-indigo-600" />;
@@ -665,6 +695,10 @@ export default function UploadPage() {
                       <Link className="h-4 w-4" />
                       Import from URL
                     </TabsTrigger>
+                    <TabsTrigger value="text" className="flex items-center gap-2">
+                      <Type className="h-4 w-4" />
+                      Paste Text
+                    </TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="files" className="mt-6">
@@ -747,33 +781,79 @@ export default function UploadPage() {
                         
                         <div className="space-y-4">
                           <div>
-                            <Label htmlFor="import-url" className="text-sm font-medium text-blue-900">Web URLs (one per line)</Label>
-                            <textarea
-                              id="import-url"
-                              placeholder="https://example.com/article&#10;https://youtube.com/watch?v=...&#10;https://another-site.com/story"
-                              value={urlInputs[0]?.url || ''}
-                              onChange={(e) => updateUrlInput(0, e.target.value)}
-                              className="mt-2 w-full min-h-[100px] p-3 border border-gray-300 rounded-md resize-vertical focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              disabled={isProcessingUrls}
-                              data-testid="textarea-import-urls"
-                            />
+                            <Label className="text-sm font-medium text-blue-900">Web URLs</Label>
+                            <div className="space-y-3 mt-2">
+                              {urlInputs.map((input, index) => (
+                                <div key={index} className="flex items-center space-x-2">
+                                  <div className="flex-1 relative">
+                                    <Input
+                                      placeholder="https://example.com/article"
+                                      value={input.url}
+                                      onChange={(e) => updateUrlInput(index, e.target.value)}
+                                      disabled={isProcessingUrls}
+                                      className="pr-10"
+                                      data-testid={`input-url-${index}`}
+                                    />
+                                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                                      {getStatusIcon(input.status)}
+                                    </div>
+                                  </div>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => removeUrlInput(index)}
+                                    disabled={isProcessingUrls}
+                                    data-testid={`button-remove-url-${index}`}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              ))}
+                              {urlInputs.some(input => input.status === 'success' || input.status === 'error') && (
+                                <div className="space-y-1">
+                                  {urlInputs.map((input, index) => 
+                                    (input.status === 'success' || input.status === 'error') && input.title ? (
+                                      <div key={index} className={`text-xs p-2 rounded ${input.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                                        {input.status === 'success' ? '✓' : '✗'} {input.title}
+                                      </div>
+                                    ) : null
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
                           
-                          <Button 
-                            onClick={handleUrlImport}
-                            disabled={!urlInputs.some(input => input.url.trim()) || isProcessingUrls}
-                            className="w-full bg-blue-600 hover:bg-blue-700"
-                            data-testid="button-import-urls"
-                          >
-                            {isProcessingUrls ? (
-                              <>Processing URLs...</>
-                            ) : (
-                              <>
-                                <Link className="mr-2 h-4 w-4" />
-                                Import URLs
-                              </>
-                            )}
-                          </Button>
+                          <div className="flex space-x-2">
+                            <Button 
+                              variant="outline"
+                              onClick={addUrlInput}
+                              disabled={isProcessingUrls}
+                              className="flex-1"
+                              data-testid="button-add-url"
+                            >
+                              <Plus className="mr-2 h-4 w-4" />
+                              Add URL
+                            </Button>
+                            
+                            <Button 
+                              onClick={handleUrlImport}
+                              disabled={!urlInputs.some(input => input.url.trim()) || isProcessingUrls}
+                              className="flex-1 bg-blue-600 hover:bg-blue-700"
+                              data-testid="button-import-urls"
+                            >
+                              {isProcessingUrls ? (
+                                <>
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                  Importing...
+                                </>
+                              ) : (
+                                <>
+                                  <Link className="mr-2 h-4 w-4" />
+                                  Import URLs
+                                </>
+                              )}
+                            </Button>
+                          </div>
                           
                           <div className="text-xs text-blue-600 space-y-1">
                             <p><strong>Supported sources:</strong></p>
@@ -783,6 +863,65 @@ export default function UploadPage() {
                             <p>• <strong>Community content:</strong> Local news, meeting minutes, newsletters</p>
                             <div className="mt-2 pt-2 border-t border-blue-200">
                               <p>Text will be extracted and formatted. Audio/video will be transcribed. Original source attribution preserved.</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="text" className="mt-6">
+                    <div className="max-w-2xl mx-auto">
+                      <div className="bg-purple-50 p-6 rounded-xl border border-purple-200">
+                        <div className="flex items-center mb-4">
+                          <Type className="h-6 w-6 text-purple-600 mr-3" />
+                          <h3 className="text-lg font-semibold text-purple-900">Paste Text Content</h3>
+                        </div>
+                        <p className="text-sm text-purple-700 mb-6">Paste text directly from Facebook posts, private documents, emails, or any other source you can copy.</p>
+                        
+                        <div className="space-y-4">
+                          <div>
+                            <Label htmlFor="text-title" className="text-sm font-medium text-purple-900">Title (optional)</Label>
+                            <Input
+                              id="text-title"
+                              placeholder="e.g., Facebook post about club history, Email from former member..."
+                              value={textTitle}
+                              onChange={(e) => setTextTitle(e.target.value)}
+                              className="mt-2"
+                              data-testid="input-text-title"
+                            />
+                          </div>
+                          
+                          <div>
+                            <Label htmlFor="text-content" className="text-sm font-medium text-purple-900">Text Content</Label>
+                            <Textarea
+                              id="text-content"
+                              placeholder="Paste your text content here..."
+                              value={textContent}
+                              onChange={(e) => setTextContent(e.target.value)}
+                              className="mt-2 min-h-[200px]"
+                              data-testid="textarea-text-content"
+                            />
+                          </div>
+                          
+                          <Button 
+                            onClick={handleTextImport}
+                            disabled={!textContent.trim()}
+                            className="w-full bg-purple-600 hover:bg-purple-700"
+                            data-testid="button-import-text"
+                          >
+                            <Type className="mr-2 h-4 w-4" />
+                            Add Text Content
+                          </Button>
+                          
+                          <div className="text-xs text-purple-600 space-y-1">
+                            <p><strong>Perfect for:</strong></p>
+                            <p>• Facebook posts, Instagram captions, social media content</p>
+                            <p>• Email exchanges, letters, meeting minutes</p>
+                            <p>• Copy-pasted articles from paywalled or restricted sites</p>
+                            <p>• Transcribed interviews, handwritten notes</p>
+                            <div className="mt-2 pt-2 border-t border-purple-200">
+                              <p>Text will be processed exactly as pasted. Attribution details can be added in the next step.</p>
                             </div>
                           </div>
                         </div>
