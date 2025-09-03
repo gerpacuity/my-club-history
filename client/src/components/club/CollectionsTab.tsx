@@ -222,7 +222,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
               <TableRow key={submission.id} className="hover:bg-gray-50">
                 <TableCell>
                   <div className="flex items-center justify-center">
-                    {getFileIcon(submission.file_type || submission.source_type || '')}
+                    {getFileIcon(submission.content_type || submission.file_type || submission.source_type || '')}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -249,8 +249,8 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={getStatusVariant(submission.file_type, submission.status)}>
-                    {getStatusLabel(submission.file_type, submission.status)}
+                  <Badge variant={getStatusVariant(submission.content_type || submission.file_type, submission.status)}>
+                    {getStatusLabel(submission.content_type || submission.file_type, submission.status)}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -326,7 +326,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
 
 // Content Viewer Component
 function ContentViewer({ submission }: { submission: Submission }) {
-  const fileType = submission.file_type || submission.source_type || '';
+  const fileType = submission.content_type || submission.file_type || submission.source_type || '';
   
   const getStatusVariant = (fileType: string | null, status: string) => {
     if (fileType === 'photo' || fileType === 'image') {
@@ -360,8 +360,8 @@ function ContentViewer({ submission }: { submission: Submission }) {
         </div>
         <div>
           <span className="text-sm font-medium text-gray-500">Status:</span>
-          <Badge variant={getStatusVariant(submission.file_type, submission.status)}>
-            {getStatusLabel(submission.file_type, submission.status)}
+          <Badge variant={getStatusVariant(submission.content_type || submission.file_type, submission.status)}>
+            {getStatusLabel(submission.content_type || submission.file_type, submission.status)}
           </Badge>
         </div>
       </div>
@@ -377,14 +377,29 @@ function ContentViewer({ submission }: { submission: Submission }) {
             <p className="text-sm text-gray-500">
               {submission.original_filename || submission.title}
             </p>
-            {submission.transcript && (
+            {(submission.extracted_text || submission.transcript) && (
               <div>
                 <h4 className="font-medium mb-2">Transcript:</h4>
                 <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm">
-                  {submission.transcript}
+                  {submission.extracted_text || submission.transcript}
                 </div>
               </div>
             )}
+          </div>
+        )}
+        
+        {/* Text Content (YouTube transcripts, pasted text) */}
+        {fileType === 'text' && submission.extracted_text && (
+          <div className="space-y-4">
+            <div>
+              <h4 className="font-medium mb-2">Text Content:</h4>
+              <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
+                {submission.extracted_text}
+              </div>
+            </div>
+            <p className="text-sm text-gray-500">
+              {submission.extracted_text.length.toLocaleString()} characters • {Math.ceil(submission.extracted_text.length / 1000)} KB
+            </p>
           </div>
         )}
         
