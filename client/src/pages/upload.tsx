@@ -19,7 +19,8 @@ import { useCreateSubmission, useUploadUrl } from '@/hooks/use-submissions';
 import { insertSubmissionSchema } from '@shared/schema';
 import { 
   Upload, Shield, X, CloudUpload, Music2, Camera, FileText, 
-  CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft, Mic, Link
+  CheckCircle, ArrowRight, Plus, Edit3, BookOpen, ArrowLeft, Mic, Link,
+  Check, AlertCircle, Loader2, Trash2
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import clubBooksImage from '@assets/club-books.png';
@@ -63,8 +64,8 @@ export default function UploadPage() {
   const [selectedFileForMetadata, setSelectedFileForMetadata] = useState<number | null>(null);
   const [currentStep, setCurrentStep] = useState(projectParam ? 2 : 1); // 1: Select Project, 2: Upload, 3: Details, 4: Review
   const [selectedProject, setSelectedProject] = useState<string>(projectParam || '');
-  const [importUrl, setImportUrl] = useState('');
-  const [isProcessingUrl, setIsProcessingUrl] = useState(false);
+  const [urlInputs, setUrlInputs] = useState<Array<{ url: string; status: 'idle' | 'processing' | 'success' | 'error'; title: string }>>([{ url: '', status: 'idle', title: '' }]);
+  const [isProcessingUrls, setIsProcessingUrls] = useState(false);
   
   // Fetch project details if project is pre-selected
   const { data: projectData } = useQuery({
@@ -355,23 +356,39 @@ export default function UploadPage() {
     }
   };
 
-  const handleUrlImport = async () => {
-    if (!importUrl.trim()) {
-      toast({
-        title: "URLs Required",
-        description: "Please enter at least one valid URL",
-        variant: "destructive"
-      });
-      return;
-    }
+  const addUrlInput = () => {
+    setUrlInputs(prev => [...prev, { url: '', status: 'idle', title: '' }]);
+  };
 
-    // Parse multiple URLs (one per line)
-    const urls = importUrl
-      .split('\n')
-      .map(url => url.trim())
-      .filter(url => url && (url.startsWith('http://') || url.startsWith('https://')));
+  const removeUrlInput = (index: number) => {
+    if (urlInputs.length === 1) {
+      setUrlInputs([{ url: '', status: 'idle', title: '' }]);
+    } else {
+      setUrlInputs(prev => prev.filter((_, i) => i !== index));
+    }
+  };
+
+  const updateUrlInput = (index: number, url: string) => {
+    setUrlInputs(prev => prev.map((item, i) => 
+      i === index ? { ...item, url, status: 'idle' as const } : item
+    ));
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'processing': return <Loader2 className="h-4 w-4 animate-spin text-blue-500" />;
+      case 'success': return <Check className="h-4 w-4 text-green-500" />;
+      case 'error': return <AlertCircle className="h-4 w-4 text-red-500" />;
+      default: return null;
+    }
+  };
+
+  const handleUrlImport = async () => {
+    const validUrls = urlInputs.filter(input => 
+      input.url.trim() && (input.url.startsWith('http://') || input.url.startsWith('https://'))
+    );
     
-    if (urls.length === 0) {
+    if (validUrls.length === 0) {
       toast({
         title: "No Valid URLs",
         description: "Please enter at least one valid URL (starting with http:// or https://)",
@@ -380,30 +397,39 @@ export default function UploadPage() {
       return;
     }
 
-    setIsProcessingUrl(true);
+    setIsProcessingUrls(true);
     let successCount = 0;
-    let failureCount = 0;
 
     try {
-      // Process URLs sequentially to avoid overwhelming the server
-      for (const url of urls) {
+      // Process URLs sequentially with status updates
+      for (let i = 0; i < urlInputs.length; i++) {
+        const input = urlInputs[i];
+        if (!input.url.trim() || (!input.url.startsWith('http://') && !input.url.startsWith('https://'))) {
+          continue;
+        }
+
+        // Update status to processing
+        setUrlInputs(prev => prev.map((item, idx) => 
+          idx === i ? { ...item, status: 'processing' as const } : item
+        ));
+
         try {
-          // Call backend URL processing endpoint
           const response = await fetch('/api/import/url', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              url: url,
+              url: input.url,
               projectId: selectedProject
             }),
           });
 
           if (!response.ok) {
             const error = await response.json();
-            console.error(`Failed to import ${url}:`, error);
-            failureCount++;
+            setUrlInputs(prev => prev.map((item, idx) => 
+              idx === i ? { ...item, status: 'error' as const, title: error.message || 'Import failed' } : item
+            ));
             continue;
           }
 
@@ -418,44 +444,44 @@ export default function UploadPage() {
             };
 
             setUploadedFiles(prev => [...prev, importedFile]);
+            setUrlInputs(prev => prev.map((item, idx) => 
+              idx === i ? { ...item, status: 'success' as const, title: result.title || 'Import successful' } : item
+            ));
             successCount++;
 
           } else if (result.contentType === 'text' && result.extractedText) {
             // Handle web text content import
             const importedFile: FileWithMetadata = {
-              url: `web-content-${Date.now()}-${Math.random()}`, // Generate unique identifier for text content
-              type: 'document' as const, // Explicit type assertion
+              url: `web-content-${Date.now()}-${Math.random()}`,
+              type: 'document' as const,
               name: result.title || 'Web Import',
-              extractedText: result.extractedText // Store the text content
+              extractedText: result.extractedText
             };
 
             setUploadedFiles(prev => [...prev, importedFile]);
+            setUrlInputs(prev => prev.map((item, idx) => 
+              idx === i ? { ...item, status: 'success' as const, title: result.title || 'Import successful' } : item
+            ));
             successCount++;
 
           } else {
-            console.error(`Unexpected import result format for ${url}:`, result);
-            failureCount++;
+            setUrlInputs(prev => prev.map((item, idx) => 
+              idx === i ? { ...item, status: 'error' as const, title: 'Unexpected response format' } : item
+            ));
           }
 
         } catch (urlError) {
-          console.error(`Error importing ${url}:`, urlError);
-          failureCount++;
+          setUrlInputs(prev => prev.map((item, idx) => 
+            idx === i ? { ...item, status: 'error' as const, title: 'Network error' } : item
+          ));
         }
       }
 
-      // Show results summary and clear input on any success
       if (successCount > 0) {
-        setImportUrl(''); // Clear input on any success
         toast({
           title: `Import Complete`,
-          description: `Successfully imported ${successCount} URL${successCount > 1 ? 's' : ''}${failureCount > 0 ? `, ${failureCount} failed` : ''}`,
+          description: `Successfully imported ${successCount} URL${successCount > 1 ? 's' : ''}`,
           variant: "default"
-        });
-      } else if (failureCount > 0) {
-        toast({
-          title: "All Imports Failed",
-          description: "None of the URLs could be imported. Please check the URLs and try again.",
-          variant: "destructive"
         });
       }
 
@@ -467,7 +493,7 @@ export default function UploadPage() {
         variant: "destructive"
       });
     } finally {
-      setIsProcessingUrl(false);
+      setIsProcessingUrls(false);
     }
   };
 
@@ -725,21 +751,21 @@ export default function UploadPage() {
                             <textarea
                               id="import-url"
                               placeholder="https://example.com/article&#10;https://youtube.com/watch?v=...&#10;https://another-site.com/story"
-                              value={importUrl}
-                              onChange={(e) => setImportUrl(e.target.value)}
+                              value={urlInputs[0]?.url || ''}
+                              onChange={(e) => updateUrlInput(0, e.target.value)}
                               className="mt-2 w-full min-h-[100px] p-3 border border-gray-300 rounded-md resize-vertical focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              disabled={isProcessingUrl}
+                              disabled={isProcessingUrls}
                               data-testid="textarea-import-urls"
                             />
                           </div>
                           
                           <Button 
                             onClick={handleUrlImport}
-                            disabled={!importUrl.trim() || isProcessingUrl}
+                            disabled={!urlInputs.some(input => input.url.trim()) || isProcessingUrls}
                             className="w-full bg-blue-600 hover:bg-blue-700"
                             data-testid="button-import-urls"
                           >
-                            {isProcessingUrl ? (
+                            {isProcessingUrls ? (
                               <>Processing URLs...</>
                             ) : (
                               <>
