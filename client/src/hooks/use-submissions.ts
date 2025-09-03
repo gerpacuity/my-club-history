@@ -34,7 +34,8 @@ export function useSubmissions() {
       if (!response.ok) throw new Error('Failed to fetch submissions');
       const data = await response.json();
       return data;
-    }
+    },
+    refetchInterval: 5000, // Poll every 5 seconds for status updates
   });
 }
 
