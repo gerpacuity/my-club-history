@@ -682,7 +682,7 @@ export default function UploadPage() {
               </CardHeader>
               <CardContent>
                 <Tabs defaultValue="files" className="w-full">
-                  <TabsList className="grid w-full grid-cols-3">
+                  <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="files" className="flex items-center gap-2">
                       <CloudUpload className="h-4 w-4" />
                       Upload Files
