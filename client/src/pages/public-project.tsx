@@ -506,6 +506,14 @@ export default function PublicProjectPage() {
 
     try {
       for (const file of uploadedFiles) {
+        // Debug what we're actually sending
+        console.log('🔥 SUBMISSION DEBUG:', {
+          filename: file.name,
+          hasExtractedText: !!file.extractedText,
+          extractedTextLength: file.extractedText?.length || 0,
+          extractedTextPreview: file.extractedText?.substring(0, 100) || 'NONE'
+        });
+        
         const submissionData = {
           ...data,
           audioFileURL: file.url,
