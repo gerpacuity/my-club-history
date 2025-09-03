@@ -295,8 +295,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (audioFileURL && audioFileURL.trim()) {
         const objectStorageService = new ObjectStorageService();
         audioFilePath = objectStorageService.normalizeObjectEntityPath(audioFileURL);
-      } else if (validatedData.content_type === 'document' && validatedData.transcript) {
-        // For text content (like web imports), it's already transcribed
+      }
+      
+      // If it's text-only content (has transcript but no file), mark as transcribed immediately
+      if (validatedData.transcript && validatedData.transcript.trim() && !audioFileURL) {
+        status = 'transcribed';
+      }
+      
+      // If it's a URL submission, mark as transcribed immediately (no processing needed)
+      if (validatedData.source_type === 'weblink' || validatedData.file_type === 'url') {
         status = 'transcribed';
       }
 
@@ -348,12 +355,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const objectStorageService = new ObjectStorageService();
       const audioFilePath = objectStorageService.normalizeObjectEntityPath(audioFileURL);
 
+      // Determine initial status based on content type
+      let initialStatus = 'uploaded';
+      
+      // If it's text-only content (has transcript but no file), mark as transcribed immediately
+      if (validatedData.transcript && validatedData.transcript.trim() && !audioFileURL) {
+        initialStatus = 'transcribed';
+      }
+      
+      // If it's a URL submission, mark as transcribed immediately (no processing needed)
+      if (validatedData.source_type === 'weblink' || validatedData.file_type === 'url') {
+        initialStatus = 'transcribed';
+      }
+
       const [submission] = await db.insert(submissions).values({
         ...validatedData,
         user_id: user.id,
         audio_file_path: audioFilePath,
         original_filename: originalFilename, // Store original filename
-        status: 'uploaded'
+        status: initialStatus
       }).returning();
 
       res.json({ submission });

@@ -470,6 +470,32 @@ function ContentViewer({ submission }: { submission: Submission }) {
             </div>
           </div>
         )}
+        
+        {/* Text-only content (pasted text, YouTube transcripts, etc.) */}
+        {submission.transcript && submission.transcript.trim() && !submission.audio_file_path && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-center p-8 border-2 border-dashed border-green-200 rounded-lg bg-green-50">
+              <div className="text-center">
+                <FileText className="h-12 w-12 text-green-500 mx-auto mb-2" />
+                <p className="text-sm text-gray-600 mb-2">Text Content</p>
+                <p className="text-xs text-gray-500">
+                  {submission.original_filename || submission.title}
+                </p>
+              </div>
+            </div>
+            <div>
+              <h4 className="font-medium mb-2">Content:</h4>
+              <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
+                {submission.transcript}
+              </div>
+            </div>
+            <div className="bg-green-50 border border-green-200 rounded p-3">
+              <p className="text-sm text-green-700">
+                ✅ <strong>Ready for Chapter Creation</strong> - This text content is available for AI chapter generation.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Notes */}
