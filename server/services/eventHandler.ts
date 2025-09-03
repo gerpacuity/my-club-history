@@ -28,12 +28,30 @@ export async function startEventLoop(): Promise<void> {
 
 async function processUploadedSubmissions(): Promise<void> {
   try {
-    // Find uploaded submissions that need transcription
+    // Find submissions that need text extraction:
+    // 1. Status = 'uploaded' (new submissions)
+    // 2. Status = 'transcribed' but no transcript content (existing docs/images that were skipped)
     const uploadedSubmissions = await db.select()
       .from(submissions)
       .where(eq(submissions.status, 'uploaded'));
+    
+    // Also find existing documents/images that were marked as processed but have no text content
+    const unprocessedContent = await db.select()
+      .from(submissions)
+      .where(eq(submissions.status, 'transcribed'));
+    
+    // Filter for documents/images without transcript content
+    const needsReprocessing = unprocessedContent.filter(submission => 
+      (submission.file_type === 'document' || submission.file_type === 'photo' || submission.file_type === 'image') &&
+      (!submission.transcript || submission.transcript.trim().length === 0)
+    );
+    
+    // Combine new uploads and content that needs reprocessing
+    const allSubmissions = [...uploadedSubmissions, ...needsReprocessing];
+    
+    console.log(`Processing ${uploadedSubmissions.length} new uploads and ${needsReprocessing.length} existing items that need text extraction`);
 
-    for (const submission of uploadedSubmissions) {
+    for (const submission of allSubmissions) {
       if (processingSubmissions[submission.id] || !submission.audio_file_path) {
         continue; // Skip if already processing or no audio file
       }
