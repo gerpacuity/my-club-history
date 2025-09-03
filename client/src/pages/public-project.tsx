@@ -18,7 +18,7 @@ import { CameraCapture } from '@/components/CameraCapture';
 import { useUploadUrl } from '@/hooks/use-submissions';
 import { 
   Upload, CheckCircle, ArrowRight, Plus, Music2, Camera, FileText, 
-  BookOpen, Mic, Link, Users, History
+  BookOpen, Mic, Link, Users, History, Type, X, Check, Loader2, AlertCircle, Trash2
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -48,6 +48,10 @@ export default function PublicProjectPage() {
   const [uploadedFiles, setUploadedFiles] = useState<FileWithMetadata[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionComplete, setSubmissionComplete] = useState(false);
+  const [urlInputs, setUrlInputs] = useState<Array<{ url: string; status: 'idle' | 'processing' | 'success' | 'error'; title: string }>>([{ url: '', status: 'idle', title: '' }]);
+  const [isProcessingUrls, setIsProcessingUrls] = useState(false);
+  const [textContent, setTextContent] = useState('');
+  const [textTitle, setTextTitle] = useState('');
   const [submissionResult, setSubmissionResult] = useState<any>(null);
   const [importUrl, setImportUrl] = useState('');
   const [isProcessingUrl, setIsProcessingUrl] = useState(false);
@@ -297,62 +301,134 @@ export default function PublicProjectPage() {
     }
   };
 
+  const addUrlInput = () => {
+    setUrlInputs(prev => [...prev, { url: '', status: 'idle', title: '' }]);
+  };
+
+  const removeUrlInput = (index: number) => {
+    if (urlInputs.length === 1) {
+      setUrlInputs([{ url: '', status: 'idle', title: '' }]);
+    } else {
+      setUrlInputs(prev => prev.filter((_, i) => i !== index));
+    }
+  };
+
+  const updateUrlInput = (index: number, url: string) => {
+    setUrlInputs(prev => prev.map((item, i) => 
+      i === index ? { ...item, url, status: 'idle' as const } : item
+    ));
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'processing': return <Loader2 className="h-4 w-4 animate-spin text-blue-500" />;
+      case 'success': return <Check className="h-4 w-4 text-green-500" />;
+      case 'error': return <AlertCircle className="h-4 w-4 text-red-500" />;
+      default: return null;
+    }
+  };
+
   const handleUrlImport = async () => {
-    if (!importUrl.trim()) {
+    const validUrls = urlInputs.filter(input => 
+      input.url.trim() && (input.url.startsWith('http://') || input.url.startsWith('https://'))
+    );
+    
+    if (validUrls.length === 0) {
       toast({
-        title: "URL Required",
-        description: "Please enter a valid URL",
+        title: "No Valid URLs",
+        description: "Please enter at least one valid URL (starting with http:// or https://)",
         variant: "destructive"
       });
       return;
     }
 
-    try {
-      new URL(importUrl);
-    } catch {
-      toast({
-        title: "Invalid URL",
-        description: "Please enter a valid URL starting with http:// or https://",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setIsProcessingUrl(true);
+    setIsProcessingUrls(true);
+    let successCount = 0;
 
     try {
-      const response = await fetch('/api/import/url', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url: importUrl,
-          projectId: projectData?.project?.id
-        }),
-      });
+      // Process URLs sequentially with status updates
+      for (let i = 0; i < urlInputs.length; i++) {
+        const input = urlInputs[i];
+        if (!input.url.trim() || (!input.url.startsWith('http://') && !input.url.startsWith('https://'))) {
+          continue;
+        }
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to import content from URL');
+        // Update status to processing
+        setUrlInputs(prev => prev.map((item, idx) => 
+          idx === i ? { ...item, status: 'processing' as const } : item
+        ));
+
+        try {
+          const response = await fetch('/api/import/url', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              url: input.url,
+              projectId: projectData?.project?.id
+            }),
+          });
+
+          if (!response.ok) {
+            const error = await response.json();
+            setUrlInputs(prev => prev.map((item, idx) => 
+              idx === i ? { ...item, status: 'error' as const, title: error.message || 'Import failed' } : item
+            ));
+            continue;
+          }
+
+          const result = await response.json();
+          
+          if (result.contentType === 'audio' && result.audioPath) {
+            // Handle YouTube audio import
+            const importedFile: FileWithMetadata = {
+              url: result.audioPath,
+              type: 'audio',
+              name: result.title || 'YouTube Import'
+            };
+
+            setUploadedFiles(prev => [...prev, importedFile]);
+            setUrlInputs(prev => prev.map((item, idx) => 
+              idx === i ? { ...item, status: 'success' as const, title: result.title || 'Import successful' } : item
+            ));
+            successCount++;
+
+          } else if (result.contentType === 'text' && result.extractedText) {
+            // Handle web text content import
+            const importedFile: FileWithMetadata = {
+              url: `web-content-${Date.now()}-${Math.random()}`,
+              type: 'document' as const,
+              name: result.title || 'Web Import',
+              extractedText: result.extractedText
+            };
+
+            setUploadedFiles(prev => [...prev, importedFile]);
+            setUrlInputs(prev => prev.map((item, idx) => 
+              idx === i ? { ...item, status: 'success' as const, title: result.title || 'Import successful' } : item
+            ));
+            successCount++;
+
+          } else {
+            setUrlInputs(prev => prev.map((item, idx) => 
+              idx === i ? { ...item, status: 'error' as const, title: 'Unexpected response format' } : item
+            ));
+          }
+
+        } catch (urlError) {
+          setUrlInputs(prev => prev.map((item, idx) => 
+            idx === i ? { ...item, status: 'error' as const, title: 'Network error' } : item
+          ));
+        }
       }
 
-      const result = await response.json();
-      
-      const importedFile: FileWithMetadata = {
-        url: result.audioPath,
-        type: 'audio',
-        name: result.title || 'URL Import'
-      };
-
-      setUploadedFiles(prev => [...prev, importedFile]);
-      setImportUrl('');
-      
-      toast({
-        title: "Import Successful",
-        description: `Content from ${result.source || 'URL'} has been imported and is being transcribed`,
-        variant: "default"
-      });
+      if (successCount > 0) {
+        toast({
+          title: `Import Complete`,
+          description: `Successfully imported ${successCount} URL${successCount > 1 ? 's' : ''}`,
+          variant: "default"
+        });
+      }
 
     } catch (error) {
       console.error('URL import error:', error);
@@ -362,8 +438,36 @@ export default function PublicProjectPage() {
         variant: "destructive"
       });
     } finally {
-      setIsProcessingUrl(false);
+      setIsProcessingUrls(false);
     }
+  };
+
+  const handleTextImport = () => {
+    if (!textContent.trim()) {
+      toast({
+        title: "No Content",
+        description: "Please enter some text content to import",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const importedFile: FileWithMetadata = {
+      url: `text-content-${Date.now()}`,
+      type: 'document' as const,
+      name: textTitle.trim() || 'Pasted Text Content',
+      extractedText: textContent
+    };
+
+    setUploadedFiles(prev => [...prev, importedFile]);
+    setTextContent('');
+    setTextTitle('');
+    
+    toast({
+      title: "Text Content Added",
+      description: `"${importedFile.name}" has been added successfully`,
+      variant: "default"
+    });
   };
 
   const onSubmit = async (data: PublicSubmissionData) => {
@@ -549,7 +653,7 @@ export default function PublicProjectPage() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="files" className="w-full">
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="files" className="flex items-center gap-2">
                   <Upload className="h-4 w-4" />
                   Upload Files
@@ -565,6 +669,10 @@ export default function PublicProjectPage() {
                 <TabsTrigger value="import" className="flex items-center gap-2">
                   <Link className="h-4 w-4" />
                   Import from URL
+                </TabsTrigger>
+                <TabsTrigger value="text" className="flex items-center gap-2">
+                  <Type className="h-4 w-4" />
+                  Paste Text
                 </TabsTrigger>
               </TabsList>
 
@@ -659,36 +767,136 @@ export default function PublicProjectPage() {
                       <Link className="h-6 w-6 text-blue-600 mr-3" />
                       <h3 className="text-lg font-semibold text-blue-900">Import from Web URLs</h3>
                     </div>
-                    <p className="text-sm text-blue-700 mb-6">Import content from web pages, articles, and media across the internet.</p>
+                    <p className="text-sm text-blue-700 mb-6">Import content from web pages, articles, and media. Each URL is processed individually with real-time status updates.</p>
+                    
+                    <div className="space-y-4">
+                      <div className="space-y-3">
+                        <label className="text-sm font-medium text-blue-900 block">Web URLs</label>
+                        {urlInputs.map((input, index) => (
+                          <div key={index} className="flex items-center space-x-2">
+                            <div className="flex-1 relative">
+                              <Input
+                                type="url"
+                                placeholder="https://example.com/article or https://youtube.com/watch?v=..."
+                                value={input.url}
+                                onChange={(e) => updateUrlInput(index, e.target.value)}
+                                disabled={isProcessingUrls}
+                                className="pr-10"
+                                data-testid={`input-url-${index}`}
+                              />
+                              <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                                {getStatusIcon(input.status)}
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeUrlInput(index)}
+                              disabled={isProcessingUrls}
+                              data-testid={`button-remove-url-${index}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                        {urlInputs.some(input => input.status === 'success' || input.status === 'error') && (
+                          <div className="space-y-1">
+                            {urlInputs.map((input, index) => 
+                              input.title && (input.status === 'success' || input.status === 'error') ? (
+                                <div key={index} className={`text-xs px-2 py-1 rounded flex items-center space-x-2 ${
+                                  input.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+                                }`}>
+                                  {getStatusIcon(input.status)}
+                                  <span>URL {index + 1}: {input.title}</span>
+                                </div>
+                              ) : null
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      
+                      <div className="flex space-x-2">
+                        <Button 
+                          variant="outline"
+                          onClick={addUrlInput}
+                          disabled={isProcessingUrls}
+                          className="flex-1"
+                          data-testid="button-add-url"
+                        >
+                          <Plus className="mr-2 h-4 w-4" />
+                          Add URL
+                        </Button>
+                        
+                        <Button 
+                          onClick={handleUrlImport}
+                          disabled={urlInputs.every(input => !input.url.trim()) || isProcessingUrls}
+                          className="flex-1 bg-blue-600 hover:bg-blue-700"
+                          data-testid="button-import-urls"
+                        >
+                          {isProcessingUrls ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Processing...
+                            </>
+                          ) : (
+                            <>
+                              <Link className="mr-2 h-4 w-4" />
+                              Import URLs
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="text" className="mt-6">
+                <div className="max-w-2xl mx-auto">
+                  <div className="bg-purple-50 p-6 rounded-xl border border-purple-200">
+                    <div className="flex items-center mb-4">
+                      <Type className="h-6 w-6 text-purple-600 mr-3" />
+                      <h3 className="text-lg font-semibold text-purple-900">Paste Text Content</h3>
+                    </div>
+                    <p className="text-sm text-purple-700 mb-6">
+                      Paste content directly from sources like Facebook posts, private articles, or any text that can't be accessed via URL.
+                    </p>
                     
                     <div className="space-y-4">
                       <div>
-                        <label htmlFor="import-url" className="text-sm font-medium text-blue-900 block mb-2">Web URL</label>
+                        <label htmlFor="text-title" className="text-sm font-medium text-purple-900 block mb-2">Content Title</label>
                         <Input
-                          id="import-url"
-                          type="url"
-                          placeholder="https://example.com/article or https://youtube.com/watch?v=..."
-                          value={importUrl}
-                          onChange={(e) => setImportUrl(e.target.value)}
-                          disabled={isProcessingUrl}
-                          data-testid="input-import-url"
+                          id="text-title"
+                          placeholder="Give your content a descriptive title"
+                          value={textTitle}
+                          onChange={(e) => setTextTitle(e.target.value)}
+                          data-testid="input-text-title"
                         />
                       </div>
                       
+                      <div>
+                        <label htmlFor="text-content" className="text-sm font-medium text-purple-900 block mb-2">Text Content</label>
+                        <Textarea
+                          id="text-content"
+                          placeholder="Paste your text content here..."
+                          value={textContent}
+                          onChange={(e) => setTextContent(e.target.value)}
+                          className="min-h-32"
+                          data-testid="textarea-content"
+                        />
+                        <div className="text-xs text-purple-600 mt-1">
+                          {textContent.length} characters
+                        </div>
+                      </div>
+                      
                       <Button 
-                        onClick={handleUrlImport}
-                        disabled={!importUrl.trim() || isProcessingUrl}
-                        className="w-full bg-blue-600 hover:bg-blue-700"
-                        data-testid="button-import-url"
+                        onClick={handleTextImport}
+                        disabled={!textContent.trim()}
+                        className="w-full bg-purple-600 hover:bg-purple-700"
+                        data-testid="button-add-text"
                       >
-                        {isProcessingUrl ? (
-                          <>Processing...</>
-                        ) : (
-                          <>
-                            <Link className="mr-2 h-4 w-4" />
-                            Import from URL
-                          </>
-                        )}
+                        <Type className="mr-2 h-4 w-4" />
+                        Add Text Content
                       </Button>
                     </div>
                   </div>
