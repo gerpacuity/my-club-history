@@ -204,7 +204,7 @@ async function processUploadedSubmissions(): Promise<void> {
         // Update submission with transcription/attribution - final status is 'transcribed' (ready for manual chapter creation)
         await db.update(submissions)
           .set({ 
-            transcript: transcript || null,
+            extracted_text: transcript || null,
             attribution_metadata: attributionMetadata ? JSON.stringify(attributionMetadata) : null,
             attribution_summary: attributionSummary,
             status: 'transcribed',
