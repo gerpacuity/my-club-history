@@ -429,13 +429,13 @@ function ContentViewer({ submission }: { submission: Submission }) {
             </div>
             {submission.transcript && submission.transcript.trim() && (
               <div>
-                <h4 className="font-medium mb-2">Extracted Text:</h4>
+                <h4 className="font-medium mb-2">Content:</h4>
                 <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
                   {submission.transcript}
                 </div>
               </div>
             )}
-            {!submission.transcript && (
+            {(!submission.transcript || submission.transcript.trim() === '') && submission.audio_file_path && (
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-700">
                 Text extraction is being processed...
               </div>
