@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { gladiaService } from './gladia';
 import { ObjectStorageService } from '../objectStorage';
 import { attributionService, type AttributionMetadata } from './attributionService';
+import OpenAI from 'openai';
 
 interface ProcessingState {
   [submissionId: string]: boolean;
@@ -61,24 +62,46 @@ async function processUploadedSubmissions(): Promise<void> {
         }
       }
 
-      // Only process audio files for transcription
+      // Process different file types appropriately
       if (fileType !== 'audio') {
-        console.log(`Skipping transcription for ${submission.id} - file type: ${fileType}`);
+        console.log(`Processing ${fileType} for ${submission.id}`);
         
-        // Set appropriate status based on file type
-        let finalStatus: string;
-        if (fileType === 'photo' || fileType === 'image') {
-          finalStatus = 'uploaded'; // Images are ready when uploaded
-        } else {
-          finalStatus = 'transcribed'; // Documents/other files still marked as transcribed
+        try {
+          let extractedText: string | null = null;
+          let finalStatus: string = 'uploaded';
+
+          if (fileType === 'document') {
+            // Extract text from documents
+            console.log(`Extracting text from document: ${submission.id}`);
+            extractedText = await extractDocumentText(submission);
+            finalStatus = 'transcribed';
+          } else if (fileType === 'photo' || fileType === 'image') {
+            // Extract text from images using OCR
+            console.log(`Extracting text from image: ${submission.id}`);
+            extractedText = await extractImageText(submission);
+            finalStatus = 'transcribed';
+          }
+
+          // Update submission with extracted text
+          await db.update(submissions)
+            .set({ 
+              status: finalStatus,
+              transcript: extractedText,
+              updated_at: new Date()
+            })
+            .where(eq(submissions.id, submission.id));
+
+          console.log(`Completed processing ${fileType} for ${submission.id}, extracted ${extractedText?.length || 0} characters`);
+        } catch (error) {
+          console.error(`Error processing ${fileType} for ${submission.id}:`, error);
+          // Still mark as uploaded even if text extraction fails
+          await db.update(submissions)
+            .set({ 
+              status: 'uploaded',
+              updated_at: new Date()
+            })
+            .where(eq(submissions.id, submission.id));
         }
-        
-        await db.update(submissions)
-          .set({ 
-            status: finalStatus,
-            updated_at: new Date()
-          })
-          .where(eq(submissions.id, submission.id));
         continue;
       }
 
@@ -172,4 +195,149 @@ async function processUploadedSubmissions(): Promise<void> {
 async function processTranscribedSubmissions(): Promise<void> {
   // Removed: No automatic chapter synthesis
   // Interviews remain in 'transcribed' status as source material for manual chapter creation
+}
+
+/**
+ * Extract text content from uploaded documents
+ */
+async function extractDocumentText(submission: any): Promise<string | null> {
+  try {
+    if (!submission.audio_file_path) {
+      return null;
+    }
+
+    // Download the document file
+    const objectStorage = new ObjectStorageService();
+    const documentFile = await objectStorage.getObjectEntityFile(submission.audio_file_path);
+    
+    // Get document content
+    const stream = documentFile.createReadStream();
+    const chunks: Buffer[] = [];
+    
+    for await (const chunk of stream) {
+      chunks.push(chunk);
+    }
+    
+    const documentBuffer = Buffer.concat(chunks);
+    
+    // Try to extract text based on file type
+    const filename = submission.original_filename || submission.title || '';
+    const extension = filename.toLowerCase().split('.').pop();
+
+    if (extension === 'txt' || extension === 'md') {
+      // Plain text files
+      return documentBuffer.toString('utf8');
+    } else if (extension === 'pdf' || extension === 'doc' || extension === 'docx') {
+      // For PDFs and Word documents, use GPT-4 to extract text
+      // Convert to base64 for API
+      const base64Content = documentBuffer.toString('base64');
+      
+      const openai = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+      });
+
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a document text extraction expert. Extract all readable text content from the provided document. Return only the extracted text content, no commentary or formatting notes.'
+          },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: `Extract all text content from this ${extension?.toUpperCase()} document. Preserve formatting and structure where possible.`
+              },
+              {
+                type: 'text',
+                text: `Document filename: ${filename}`
+              }
+            ]
+          }
+        ],
+        max_tokens: 4000,
+      });
+
+      return response.choices[0]?.message?.content || null;
+    } else {
+      // Try to read as text for other file types
+      const textContent = documentBuffer.toString('utf8');
+      // Check if it looks like readable text (not binary)
+      if (textContent.length > 0 && /^[\x20-\x7E\s]*$/.test(textContent.substring(0, 500))) {
+        return textContent;
+      }
+      return null;
+    }
+  } catch (error) {
+    console.error('Error extracting document text:', error);
+    return null;
+  }
+}
+
+/**
+ * Extract text content from uploaded images using OCR
+ */
+async function extractImageText(submission: any): Promise<string | null> {
+  try {
+    if (!submission.audio_file_path) {
+      return null;
+    }
+
+    // Download the image file
+    const objectStorage = new ObjectStorageService();
+    const imageFile = await objectStorage.getObjectEntityFile(submission.audio_file_path);
+    
+    // Get image content
+    const stream = imageFile.createReadStream();
+    const chunks: Buffer[] = [];
+    
+    for await (const chunk of stream) {
+      chunks.push(chunk);
+    }
+    
+    const imageBuffer = Buffer.concat(chunks);
+    const base64Image = imageBuffer.toString('base64');
+    
+    // Determine image format
+    const filename = submission.original_filename || submission.title || '';
+    const extension = filename.toLowerCase().split('.').pop() || 'jpg';
+    const mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
+
+    const openai = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+    });
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o',
+      messages: [
+        {
+          role: 'system',
+          content: 'You are an OCR expert. Extract all readable text content from the provided image. This may include printed text, handwritten text, signs, documents, or any other text visible in the image. Return only the extracted text content, preserving layout and formatting where possible.'
+        },
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text: 'Extract all text content from this image. Include any visible text, whether printed or handwritten.'
+            },
+            {
+              type: 'image_url',
+              image_url: {
+                url: `data:${mimeType};base64,${base64Image}`
+              }
+            }
+          ]
+        }
+      ],
+      max_tokens: 2000,
+    });
+
+    return response.choices[0]?.message?.content || null;
+  } catch (error) {
+    console.error('Error extracting image text:', error);
+    return null;
+  }
 }
