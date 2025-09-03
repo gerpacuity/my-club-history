@@ -770,7 +770,7 @@ export default function UploadPage() {
                             <p className="font-medium text-gray-900 truncate">{file.name}</p>
                             <div className="flex items-center mt-1 text-sm text-gray-500">
                               <Badge variant="outline" className="text-xs capitalize">
-                                {file.type}
+                                {getFileTypeLabel(file)}
                               </Badge>
                             </div>
                           </div>
@@ -985,7 +985,7 @@ export default function UploadPage() {
                       <div key={index} className="flex items-center space-x-3 p-2 bg-gray-50 rounded">
                         {getFileIcon(file.type)}
                         <span className="text-sm">{file.name}</span>
-                        <Badge variant="outline" className="text-xs capitalize">{file.type}</Badge>
+                        <Badge variant="outline" className="text-xs capitalize">{getFileTypeLabel(file)}</Badge>
                       </div>
                     ))}
                   </div>
