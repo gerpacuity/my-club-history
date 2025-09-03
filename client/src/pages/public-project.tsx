@@ -513,8 +513,8 @@ export default function PublicProjectPage() {
           originalFilename: file.name,
           file_type: file.type,
           content_type: file.type,
-          // Include extracted text as transcript for immediate availability
-          ...(file.extractedText && { transcript: file.extractedText }),
+          // Always include transcript if we have extracted text
+          transcript: file.extractedText || '',
           // Include URL for web links
           ...(file.sourceUrl && { source_url: file.sourceUrl, source_type: 'weblink' }),
           // Set status directly if we have text content

@@ -256,17 +256,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/public/project/:shareId/submit", async (req, res) => {
     try {
       const { shareId } = req.params;
-      
-      // Debug logging to see what's being received
-      console.log('🔍 PUBLIC SUBMISSION DEBUG:', {
-        title: req.body.title,
-        hasTranscript: !!req.body.transcript,
-        transcriptLength: req.body.transcript?.length || 0,
-        transcriptPreview: req.body.transcript?.substring(0, 100) || 'NONE',
-        fileType: req.body.file_type,
-        audioFileURL: req.body.audioFileURL
-      });
-      
       const validatedData = insertSubmissionSchema.parse(req.body);
       const { audioFileURL, originalFilename } = req.body;
 
