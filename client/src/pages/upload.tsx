@@ -39,6 +39,7 @@ interface FileWithMetadata {
   url: string;
   type: 'audio' | 'photo' | 'document';
   name: string;
+  extractedText?: string; // For web text content
   metadata?: {
     caption?: string;
     dateTaken?: string;
