@@ -283,7 +283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) {
         [user] = await db.insert(users).values({ 
           email: anonymousEmail,
-          password: 'anonymous', // Required for PostgreSQL schema
+          // No password required for public contributors
           name: validatedData.contributor_name 
         }).returning();
       }

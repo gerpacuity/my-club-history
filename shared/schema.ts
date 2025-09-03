@@ -16,7 +16,7 @@ function generateShareId(): string {
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").notNull().unique(),
-  password: varchar("password").notNull(),
+  password: varchar("password"), // Optional - public contributors don't need passwords
   name: varchar("name"),
   created_at: timestamp("created_at").defaultNow(),
 });
