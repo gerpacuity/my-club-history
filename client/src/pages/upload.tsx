@@ -419,8 +419,8 @@ export default function UploadPage() {
       } else if (result.contentType === 'text' && result.extractedText) {
         // Handle web text content import
         const importedFile: FileWithMetadata = {
-          url: '', // No file URL for text content
-          type: 'document',
+          url: `web-content-${Date.now()}`, // Generate unique identifier for text content
+          type: 'document' as const, // Explicit type assertion
           name: result.title || 'Web Import',
           extractedText: result.extractedText // Store the text content
         };
@@ -457,6 +457,14 @@ export default function UploadPage() {
       case 'document': return <FileText className="h-5 w-5 text-blue-600" />;
       default: return <Upload className="h-5 w-5 text-gray-600" />;
     }
+  };
+
+  const getFileTypeLabel = (file: FileWithMetadata) => {
+    // For web content imports, ensure proper labeling
+    if (file.extractedText && file.type === 'document') {
+      return 'document';
+    }
+    return file.type;
   };
 
   const hasAudioFiles = uploadedFiles.some(f => f.type === 'audio');
