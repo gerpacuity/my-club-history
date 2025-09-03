@@ -8,6 +8,7 @@ import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, i
 import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
+import { YouTubeService } from "./services/youtube-service.js";
 
 // Start the event processing loop
 startEventLoop();
@@ -130,7 +131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Import content from URL (text content, YouTube, etc.)
+  // Import content from URL (YouTube videos, web articles, etc.)
   app.post("/api/import/url", async (req, res) => {
     try {
       const { url, projectId } = req.body;
@@ -153,28 +154,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Importing content from: ${url}`);
 
-      // For now, return a mock response to test the frontend
-      // TODO: Implement actual content extraction logic
-      const response = {
-        success: true,
-        audioPath: '/objects/mock-import-audio.mp3',
-        title: `Import from ${parsedUrl.hostname}`,
-        source: parsedUrl.hostname,
-        contentType: 'text', // or 'video', 'audio'
-        extractedText: 'Mock extracted content...',
-        metadata: {
-          url: url,
-          title: 'Mock Title',
-          description: 'Mock description',
-          source: parsedUrl.hostname,
-          imported_at: new Date().toISOString()
-        }
-      };
+      const youtubeService = new YouTubeService();
 
-      res.json(response);
+      // Create anonymous user for URL imports
+      const importEmail = `import-${Date.now()}@url.contributor`;
+      let [importUser] = await db.select().from(users).where(eq(users.email, importEmail));
+      if (!importUser) {
+        [importUser] = await db.insert(users).values({ 
+          email: importEmail,
+          name: 'URL Import' 
+        }).returning();
+      }
+
+      if (youtubeService.isYouTubeUrl(url)) {
+        // Handle YouTube video
+        console.log('Processing YouTube URL...');
+        const extraction = await youtubeService.extractAudio(url);
+        
+        if (!extraction.success) {
+          return res.status(400).json({ 
+            error: extraction.error || "Failed to extract audio from YouTube video" 
+          });
+        }
+
+        // Create submission entry for the YouTube import
+        const [newSubmission] = await db.insert(submissions).values({
+          user_id: importUser.id,
+          book_project_id: projectId,
+          title: extraction.title,
+          contributor_name: extraction.uploader || 'YouTube Import',
+          contributor_email: 'youtube@import.local',
+          content_type: 'audio',
+          audio_file_path: extraction.audioPath!,
+          status: 'uploaded',
+          file_size: 0, // We don't have exact size from YouTube
+          original_filename: `${extraction.title}.m4a`,
+          metadata: JSON.stringify({
+            source: 'youtube',
+            url: url,
+            duration: extraction.duration,
+            description: extraction.description,
+            upload_date: extraction.uploadDate,
+            imported_at: new Date().toISOString()
+          })
+        }).returning();
+
+        res.json({
+          success: true,
+          submission: newSubmission,
+          contentType: 'audio',
+          title: extraction.title,
+          source: 'YouTube',
+          message: `YouTube video "${extraction.title}" imported successfully and queued for transcription`
+        });
+
+      } else {
+        // Handle regular web content
+        console.log('Processing web page URL...');
+        const webContent = await youtubeService.extractWebContent(url);
+        
+        if (!webContent.success) {
+          return res.status(400).json({ 
+            error: webContent.error || "Failed to extract content from web page" 
+          });
+        }
+
+        // Create submission entry for web content
+        const [newSubmission] = await db.insert(submissions).values({
+          user_id: importUser.id,
+          book_project_id: projectId,
+          title: webContent.title,
+          contributor_name: 'Web Import',
+          contributor_email: 'web@import.local',
+          content_type: 'document',
+          audio_file_path: '', // No file for text content
+          status: 'transcribed', // Text is already available
+          transcript: webContent.content,
+          file_size: webContent.content?.length || 0,
+          original_filename: `${webContent.title}.txt`,
+          metadata: JSON.stringify({
+            source: 'web',
+            url: url,
+            imported_at: new Date().toISOString()
+          })
+        }).returning();
+
+        res.json({
+          success: true,
+          submission: newSubmission,
+          contentType: 'text',
+          title: webContent.title,
+          source: parsedUrl.hostname,
+          extractedText: webContent.content,
+          message: `Web content "${webContent.title}" imported successfully`
+        });
+      }
+
     } catch (error) {
       console.error("URL import error:", error);
-      res.status(500).json({ error: "Failed to import content from URL" });
+      res.status(500).json({ 
+        error: "Failed to import content from URL",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
