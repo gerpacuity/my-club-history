@@ -96,3 +96,9 @@ A full-stack community history book platform that transforms volunteer uploads i
   - Fixed circular navigation loops by removing intermediate detail page
   - Increased file upload limits to 10 files and 100MB per file
   - Project-specific submission filtering and context-aware navigation
+- **Critical Text Content Bug Fix**: Fixed validation schema dropping transcript data (September 2025)
+  - **Issue**: insertSubmissionSchema was omitting transcript field, causing all pasted text content to be lost during backend validation
+  - **Impact**: YouTube transcripts, pasted text, and extracted content appeared to submit but were silently dropped
+  - **Resolution**: Removed transcript field from validation schema omit list to preserve all text content
+  - **Result**: Text-only submissions now save correctly with full content preserved
+  - Improved debugging infrastructure for submission pipeline troubleshooting
