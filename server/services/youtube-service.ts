@@ -222,6 +222,16 @@ export class YouTubeService {
       if (!response || !response.ok) {
         const statusText = response?.statusText || 'Network error';
         const status = response?.status || 'Unknown';
+        
+        // For certain error codes, provide more helpful messages
+        if (status === 520 || status === 403 || status === 429) {
+          return {
+            success: false,
+            title: 'Website Access Blocked',
+            error: `This website (${status}: ${statusText}) appears to block automated access. Try copying and pasting the content manually, or look for an alternative URL like a PDF version or cached page.`
+          };
+        }
+        
         throw new Error(`Unable to access website (${status}: ${statusText}). The site may be blocking automated access or temporarily unavailable.`);
       }
 

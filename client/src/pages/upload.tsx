@@ -393,26 +393,49 @@ export default function UploadPage() {
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to import content from URL');
+        throw new Error(error.error || error.message || 'Failed to import content from URL');
       }
 
       const result = await response.json();
       
-      // Add the imported audio to uploaded files
-      const importedFile: FileWithMetadata = {
-        url: result.audioPath,
-        type: 'audio',
-        name: result.title || 'URL Import'
-      };
+      if (result.contentType === 'audio' && result.audioPath) {
+        // Handle YouTube audio import
+        const importedFile: FileWithMetadata = {
+          url: result.audioPath,
+          type: 'audio',
+          name: result.title || 'YouTube Import'
+        };
 
-      setUploadedFiles(prev => [...prev, importedFile]);
-      setImportUrl('');
-      
-      toast({
-        title: "Import Successful",
-        description: `Content from ${result.source || 'URL'} has been imported and is being transcribed`,
-        variant: "default"
-      });
+        setUploadedFiles(prev => [...prev, importedFile]);
+        setImportUrl('');
+        
+        toast({
+          title: "YouTube Import Successful",
+          description: `"${result.title}" has been imported and will be transcribed automatically`,
+          variant: "default"
+        });
+
+      } else if (result.contentType === 'text' && result.extractedText) {
+        // Handle web text content import
+        const importedFile: FileWithMetadata = {
+          url: '', // No file URL for text content
+          type: 'document',
+          name: result.title || 'Web Import',
+          extractedText: result.extractedText // Store the text content
+        };
+
+        setUploadedFiles(prev => [...prev, importedFile]);
+        setImportUrl('');
+        
+        toast({
+          title: "Web Content Import Successful", 
+          description: `Text content from "${result.title}" has been imported successfully`,
+          variant: "default"
+        });
+
+      } else {
+        throw new Error('Unexpected import result format');
+      }
 
     } catch (error) {
       console.error('URL import error:', error);
