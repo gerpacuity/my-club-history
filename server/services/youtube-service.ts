@@ -232,7 +232,11 @@ export class YouTubeService {
           };
         }
         
-        throw new Error(`Unable to access website (${status}: ${statusText}). The site may be blocking automated access or temporarily unavailable.`);
+        return {
+          success: false,
+          title: 'Website Access Failed',
+          error: `Unable to access website (${status}: ${statusText}). The site may be blocking automated access or temporarily unavailable.`
+        };
       }
 
       const html = await response.text();
