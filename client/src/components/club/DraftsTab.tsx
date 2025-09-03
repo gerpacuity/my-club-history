@@ -17,7 +17,9 @@ import {
   Clock,
   Save,
   X,
-  Sparkles
+  Sparkles,
+  Trash2,
+  Wand2
 } from 'lucide-react';
 import type { Chapter } from '@shared/schema';
 
@@ -33,6 +35,8 @@ export function DraftsTab({ projectId }: DraftsTabProps) {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [regeneratingChapter, setRegeneratingChapter] = useState<Chapter | null>(null);
   const [regenerationPrompt, setRegenerationPrompt] = useState('');
+  const [refiningChapter, setRefiningChapter] = useState<Chapter | null>(null);
+  const [refinementInstructions, setRefinementInstructions] = useState('');
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -109,13 +113,48 @@ export function DraftsTab({ projectId }: DraftsTabProps) {
     }
   });
 
-  // Delete chapter mutation (for cleanup after regeneration)
+  // Refine chapter with AI mutation  
+  const refineChapter = useMutation({
+    mutationFn: async ({ chapterId, instructions }: { chapterId: string; instructions: string }) => {
+      return apiRequest('POST', `/api/drafts/${chapterId}/refine`, { instructions });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Chapter Refined",
+        description: "AI has improved your chapter based on your instructions!",
+        variant: "default"
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/chapters'] });
+      setRefiningChapter(null);
+      setRefinementInstructions('');
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Refinement Failed", 
+        description: error.message || "Failed to refine chapter",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Delete chapter mutation (now exposed to users)
   const deleteChapter = useMutation({
     mutationFn: async (chapterId: string) => {
       return apiRequest('DELETE', `/api/drafts/${chapterId}`, {});
     },
     onSuccess: () => {
+      toast({
+        title: "Chapter Deleted",
+        description: "The chapter has been removed.",
+      });
       queryClient.invalidateQueries({ queryKey: ['/api/chapters'] });
+    },
+    onError: () => {
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete the chapter. Please try again.",
+        variant: "destructive"
+      });
     }
   });
 
@@ -245,6 +284,29 @@ export function DraftsTab({ projectId }: DraftsTabProps) {
                       >
                         <Sparkles className="h-4 w-4 mr-1" />
                         Regenerate
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => setRefiningChapter(chapter)}
+                        data-testid={`button-refine-chapter-${chapter.id}`}
+                      >
+                        <Wand2 className="h-4 w-4 mr-1" />
+                        Refine
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => {
+                          if (window.confirm(`Are you sure you want to delete "${chapter.title}"?`)) {
+                            deleteChapter.mutate(chapter.id);
+                          }
+                        }}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                        data-testid={`button-delete-chapter-${chapter.id}`}
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Delete
                       </Button>
                     </div>
                   </div>
@@ -397,6 +459,85 @@ export function DraftsTab({ projectId }: DraftsTabProps) {
                 <>
                   <Sparkles className="h-4 w-4 mr-1" />
                   Regenerate Chapter
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Refine Chapter Dialog */}
+      <Dialog open={!!refiningChapter} onOpenChange={() => setRefiningChapter(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Wand2 className="h-5 w-5 mr-2" />
+              Refine Chapter with AI
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="p-4 bg-green-50 rounded-lg">
+              <h4 className="font-medium text-green-900 mb-2">Current Chapter: "{refiningChapter?.title}"</h4>
+              <p className="text-sm text-green-700">
+                AI will improve your existing chapter based on your instructions while preserving the core content and structure.
+              </p>
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">
+                Refinement Instructions *
+              </label>
+              <Textarea
+                value={refinementInstructions}
+                onChange={(e) => setRefinementInstructions(e.target.value)}
+                placeholder="e.g., Add more emotional details, Include more dialogue, Make the language more formal, Focus on the historical significance, Add transitions between sections..."
+                rows={4}
+                className="w-full"
+                data-testid="textarea-refinement-instructions"
+              />
+              <p className="text-xs text-gray-500">
+                Describe what you want changed or improved in your existing chapter. Be specific for better results.
+              </p>
+            </div>
+
+            <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <p className="text-sm text-blue-800">
+                <strong>How it works:</strong> The AI will keep your current chapter structure and content, but apply your improvements while maintaining the narrative flow.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setRefiningChapter(null);
+                setRefinementInstructions('');
+              }}
+              disabled={refineChapter.isPending}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                if (refiningChapter && refinementInstructions.trim()) {
+                  refineChapter.mutate({
+                    chapterId: refiningChapter.id,
+                    instructions: refinementInstructions.trim()
+                  });
+                }
+              }}
+              disabled={refineChapter.isPending || !refinementInstructions.trim()}
+              data-testid="button-confirm-refine"
+            >
+              {refineChapter.isPending ? (
+                <>
+                  <Wand2 className="h-4 w-4 mr-1 animate-spin" />
+                  Refining...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="h-4 w-4 mr-1" />
+                  Refine Chapter
                 </>
               )}
             </Button>

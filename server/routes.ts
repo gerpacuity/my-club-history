@@ -938,6 +938,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Refine an existing chapter with AI
+  app.post("/api/drafts/:id/refine", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { instructions } = req.body;
+
+      if (!instructions || !instructions.trim()) {
+        return res.status(400).json({ error: "Refinement instructions are required" });
+      }
+
+      // Get the existing chapter
+      const [existingChapter] = await db.select()
+        .from(chapters)
+        .where(eq(chapters.id, id));
+
+      if (!existingChapter) {
+        return res.status(404).json({ error: 'Chapter not found' });
+      }
+
+      if (!existingChapter.content) {
+        return res.status(400).json({ error: 'Chapter has no content to refine' });
+      }
+
+      // Use Anthropic service to refine the existing content
+      const refinedContent = await anthropicService.improveExistingDraft(
+        existingChapter.content,
+        instructions.trim()
+      );
+
+      // Update the chapter with refined content
+      const [updatedChapter] = await db
+        .update(chapters)
+        .set({
+          content: refinedContent,
+          updated_at: new Date()
+        })
+        .where(eq(chapters.id, id))
+        .returning();
+
+      res.json({ 
+        message: "Chapter refined successfully", 
+        chapter: updatedChapter 
+      });
+
+    } catch (error) {
+      console.error("Chapter refinement error:", error);
+      res.status(500).json({ 
+        error: "Failed to refine chapter",
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Delete draft
   app.delete("/api/drafts/:id", async (req, res) => {
     try {
