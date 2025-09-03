@@ -352,7 +352,12 @@ function Router() {
                 <Route path="/admin" component={HeroAdmin} />
                 <Route path="/admin/project/:id/manage" component={BookProjectView} />
                 <Route path="/admin/contribute/:id" component={ContributePage} />
-                <Route path="/admin/upload" component={UploadPage} />
+                <Route path="/admin/upload">
+                  {() => {
+                    window.location.href = '/admin/book-projects';
+                    return null;
+                  }}
+                </Route>
                 <Route path="/admin/status" component={StatusPage} />
                 <Route path="/admin/drafts" component={DraftsPage} />
                 <Route path="/admin/book-projects" component={BookProjectsPage} />
