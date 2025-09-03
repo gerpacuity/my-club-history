@@ -284,17 +284,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }).returning();
       }
 
-      // Normalize the audio file path for object storage
-      const objectStorageService = new ObjectStorageService();
-      const audioFilePath = objectStorageService.normalizeObjectEntityPath(audioFileURL);
+      // Handle different content types
+      let audioFilePath = '';
+      let status = 'uploaded';
+
+      // Only process audio file path if we have an audio file URL
+      if (audioFileURL && audioFileURL.trim()) {
+        const objectStorageService = new ObjectStorageService();
+        audioFilePath = objectStorageService.normalizeObjectEntityPath(audioFileURL);
+      } else if (validatedData.content_type === 'document' && validatedData.transcript) {
+        // For text content (like web imports), it's already transcribed
+        status = 'transcribed';
+      }
 
       const [submission] = await db.insert(submissions).values({
         ...validatedData,
         user_id: user.id,
         book_project_id: project.id,
         audio_file_path: audioFilePath,
-        original_filename: originalFilename,
-        status: 'uploaded'
+        original_filename: originalFilename || '',
+        status: status
       }).returning();
 
       res.json({ 
