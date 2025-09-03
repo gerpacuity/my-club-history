@@ -681,7 +681,7 @@ export default function UploadPage() {
                 <p className="text-sm text-gray-600">Choose how you'd like to add content to your community history project</p>
               </CardHeader>
               <CardContent>
-                <Tabs defaultValue="files" className="w-full">
+                <Tabs key="tabs-v2" defaultValue="files" className="w-full">
                   <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="files" className="flex items-center gap-2">
                       <CloudUpload className="h-4 w-4" />
