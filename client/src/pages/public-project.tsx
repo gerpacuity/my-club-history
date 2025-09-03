@@ -292,7 +292,7 @@ export default function PublicProjectPage() {
       
       const photoFile: FileWithMetadata = {
         url: objectPath,
-        type: 'photo',
+        type: 'image',
         name: `Photo-${new Date().toLocaleTimeString()}.jpg`
       };
 
@@ -380,7 +380,7 @@ export default function PublicProjectPage() {
             },
             body: JSON.stringify({
               url: input.url,
-              projectId: projectData?.project?.id
+              projectId: projectData?.project?.id || ''
             }),
           });
 
