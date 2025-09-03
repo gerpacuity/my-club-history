@@ -54,6 +54,7 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
     // Include content with text (unified content model) OR URLs for Claude to process
     (s.extracted_text && s.extracted_text.trim().length > 0) || 
     (s.raw_url && s.content_type === 'url') ||
+    (s.source_url && (s.content_type === 'url' || s.source_type === 'weblink')) ||
     // Legacy support for old transcript field
     (s.transcript && s.transcript.trim().length > 0)
   ) || [];
@@ -225,11 +226,11 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
                               {(submission.extracted_text || submission.transcript).substring(0, 120)}...
                             </p>
                           )}
-                          {submission.raw_url && submission.content_type === 'url' && (
+                          {(submission.raw_url || submission.source_url) && (submission.content_type === 'url' || submission.source_type === 'weblink') && (
                             <div className="flex items-center gap-2 mt-1">
                               <ExternalLink className="h-3 w-3 text-blue-500" />
                               <p className="text-xs text-blue-600 truncate">
-                                {submission.raw_url}
+                                {submission.raw_url || submission.source_url}
                               </p>
                             </div>
                           )}
@@ -251,7 +252,7 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
                                 : submission.content_type || submission.file_type || submission.source_type || 'content'
                               }
                             </Badge>
-                            {(submission.content_type === 'url' || submission.content_type === 'text' || submission.extracted_text) && (
+                            {(submission.content_type === 'url' || submission.source_type === 'weblink' || submission.content_type === 'text' || submission.extracted_text) && (
                               <Badge variant="outline" className="text-xs bg-green-50 border-green-300 text-green-700">
                                 Ready for AI
                               </Badge>
