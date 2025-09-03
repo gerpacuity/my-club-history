@@ -51,9 +51,11 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
   });
 
   const submissions = submissionsData?.submissions?.filter((s: any) => 
-    // Include content with transcripts OR URLs for Claude to process
-    (s.transcript && s.transcript.trim().length > 0) || 
-    (s.source_url && s.source_type === 'weblink')
+    // Include content with text (unified content model) OR URLs for Claude to process
+    (s.extracted_text && s.extracted_text.trim().length > 0) || 
+    (s.raw_url && s.content_type === 'url') ||
+    // Legacy support for old transcript field
+    (s.transcript && s.transcript.trim().length > 0)
   ) || [];
 
   const generateChapter = useMutation({
@@ -218,16 +220,16 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
                             </span>
                           </div>
                           {/* Show preview for different content types */}
-                          {submission.transcript && (
+                          {(submission.extracted_text || submission.transcript) && (
                             <p className="text-xs text-gray-600 mt-1 line-clamp-2">
-                              {submission.transcript.substring(0, 120)}...
+                              {(submission.extracted_text || submission.transcript).substring(0, 120)}...
                             </p>
                           )}
-                          {submission.source_url && submission.source_type === 'weblink' && (
+                          {submission.raw_url && submission.content_type === 'url' && (
                             <div className="flex items-center gap-2 mt-1">
                               <ExternalLink className="h-3 w-3 text-blue-500" />
                               <p className="text-xs text-blue-600 truncate">
-                                {submission.source_url}
+                                {submission.raw_url}
                               </p>
                             </div>
                           )}
@@ -235,17 +237,21 @@ export function CreateChapterDialog({ open, onOpenChange, projectId }: CreateCha
                             <Badge 
                               variant="outline" 
                               className={`text-xs ${
-                                submission.source_type === 'weblink' 
+                                submission.content_type === 'url' 
                                   ? 'border-blue-300 text-blue-700 bg-blue-50' 
+                                  : submission.content_type === 'text'
+                                  ? 'border-green-300 text-green-700 bg-green-50'
                                   : ''
                               }`}
                             >
-                              {submission.source_type === 'weblink' 
+                              {submission.content_type === 'url' 
                                 ? 'Web Article' 
-                                : submission.file_type || submission.source_type || 'content'
+                                : submission.content_type === 'text'
+                                ? 'Text Content'
+                                : submission.content_type || submission.file_type || submission.source_type || 'content'
                               }
                             </Badge>
-                            {submission.source_type === 'weblink' && (
+                            {(submission.content_type === 'url' || submission.content_type === 'text' || submission.extracted_text) && (
                               <Badge variant="outline" className="text-xs bg-green-50 border-green-300 text-green-700">
                                 Ready for AI
                               </Badge>
