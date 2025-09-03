@@ -409,7 +409,7 @@ export default function PublicProjectPage() {
           } else if (result.contentType === 'text' && result.extractedText) {
             // Handle web text content import
             const importedFile: FileWithMetadata = {
-              url: `web-content-${Date.now()}-${Math.random()}`,
+              url: '', // Don't create fake URLs for web content
               type: 'document' as const,
               name: result.title || 'Web Import',
               extractedText: result.extractedText
