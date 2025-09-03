@@ -38,9 +38,9 @@ type PublicSubmissionData = z.infer<typeof publicSubmissionSchema>;
 
 interface FileWithMetadata {
   url: string;
-  type: 'audio' | 'photo' | 'document' | 'url'; // Added 'url' type
+  type: 'text' | 'url' | 'audio' | 'document' | 'image'; // Unified content model types
   name: string;
-  extractedText?: string; // For web text content
+  extractedText?: string; // For web text content and pasted text
   sourceUrl?: string; // For URL imports
   status?: string; // For direct status setting
   metadata?: {
@@ -455,9 +455,10 @@ export default function PublicProjectPage() {
 
     const importedFile: FileWithMetadata = {
       url: '', // Don't create fake URLs for text content
-      type: 'document' as const,
+      type: 'text' as const, // Correct type for unified content model
       name: textTitle.trim() || 'Pasted Text Content',
-      extractedText: textContent
+      extractedText: textContent,
+      status: 'transcribed' // Text is immediately ready
     };
 
     setUploadedFiles(prev => [...prev, importedFile]);
@@ -512,8 +513,12 @@ export default function PublicProjectPage() {
           audio_file_path: file.url,
           originalFilename: file.name,
           file_type: file.type,
-          content_type: file.type,
-          // Always include transcript if we have extracted text
+          // Use unified content model fields
+          content_type: file.type, // 'text', 'url', 'audio', 'document', 'image'
+          extracted_text: file.extractedText || '', // Unified field for all processed content
+          raw_url: file.sourceUrl || '', // For URL content type
+          processing_status: file.extractedText ? 'ready' : 'processing', // Ready if we have text
+          // Legacy fields for backward compatibility
           transcript: file.extractedText || '',
           // Include URL for web links
           ...(file.sourceUrl && { source_url: file.sourceUrl, source_type: 'weblink' }),
