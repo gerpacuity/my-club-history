@@ -164,13 +164,17 @@ export default function DraftsPage() {
     }
   });
 
-  // Filter content: include all processed content with text (audio transcripts, documents, photos)
+  // Filter content: include all processed content with text (unified content model)
   const availableContent = submissionsData?.submissions?.filter(sub => {
     const hasUsableContent = (
-      // Audio with transcripts
-      (sub.file_type === 'audio' && sub.status === 'transcribed' && sub.transcript) ||
-      // Documents and photos (include all uploaded documents/photos regardless of processing status)
-      (['document', 'photo'].includes(sub.file_type))
+      // Text content (YouTube transcripts, pasted text) - immediately available
+      (sub.content_type === 'text' && sub.extracted_text) ||
+      // Audio with transcripts  
+      (sub.content_type === 'audio' && sub.processing_status === 'transcribed' && sub.extracted_text) ||
+      // Documents and images (include all uploaded content regardless of processing status)
+      (['document', 'image'].includes(sub.content_type)) ||
+      // URLs stored for Claude processing during chapter generation
+      (sub.content_type === 'url' && sub.raw_url)
     );
     
     return hasUsableContent && (!selectedProject || (sub.book_project_id && sub.book_project_id === selectedProject));
@@ -226,7 +230,7 @@ export default function DraftsPage() {
   // Helper function to get the correct file URL for downloading
   const getFileUrl = (content: Submission) => {
     // Use the download API endpoint for audio files
-    if (content.file_type === 'audio' && content.audio_file_path) {
+    if (content.content_type === 'audio' && content.audio_file_path) {
       return `/api/submissions/${content.id}/download`;
     }
     // For other files, we would need similar download endpoints
@@ -373,7 +377,7 @@ export default function DraftsPage() {
                               </td>
                               <td className="px-4 py-4 whitespace-nowrap">
                                 <Badge variant="outline" className="text-xs font-medium">
-                                  {content.file_type?.toUpperCase() || 'CONTENT'}
+                                  {content.content_type?.toUpperCase() || 'CONTENT'}
                                 </Badge>
                               </td>
                               <td className="px-4 py-4">
@@ -388,11 +392,11 @@ export default function DraftsPage() {
                               </td>
                               <td className="px-4 py-4">
                                 <div className="text-sm text-gray-500 max-w-xs truncate">
-                                  {content.file_type === 'audio' && content.transcript ? (
-                                    <span title="Audio transcript available" className="text-green-600 font-medium">
-                                      Transcript available
+                                  {(content.content_type === 'audio' || content.content_type === 'text') && content.extracted_text ? (
+                                    <span title="Content available for chapter generation" className="text-green-600 font-medium">
+                                      Content available
                                     </span>
-                                  ) : (content.file_type === 'document' || content.file_type === 'photo') && content.attribution_summary ? (
+                                  ) : (content.content_type === 'document' || content.content_type === 'image') && content.attribution_summary ? (
                                     <span title={content.attribution_summary}>
                                       {content.attribution_summary.substring(0, 40)}...
                                     </span>
@@ -408,7 +412,7 @@ export default function DraftsPage() {
                               </td>
                               <td className="px-4 py-4 whitespace-nowrap">
                                 <div className="flex items-center gap-1">
-                                  {content.file_type === 'audio' && content.transcript && (
+                                  {(content.content_type === 'audio' || content.content_type === 'text') && content.extracted_text && (
                                     <Button
                                       variant="outline"
                                       size="sm"
@@ -436,7 +440,7 @@ export default function DraftsPage() {
                                                     Date: ${content.created_at ? new Date(content.created_at).toLocaleDateString() : 'Unknown'}
                                                   </div>
                                                 </div>
-                                                <div class="transcript">${content.transcript}</div>
+                                                <div class="transcript">${content.extracted_text}</div>
                                               </body>
                                             </html>
                                           `);
