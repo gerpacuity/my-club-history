@@ -358,84 +358,105 @@ export default function UploadPage() {
   const handleUrlImport = async () => {
     if (!importUrl.trim()) {
       toast({
-        title: "URL Required",
-        description: "Please enter a valid URL",
+        title: "URLs Required",
+        description: "Please enter at least one valid URL",
         variant: "destructive"
       });
       return;
     }
 
-    // Basic URL validation
-    try {
-      new URL(importUrl);
-    } catch {
+    // Parse multiple URLs (one per line)
+    const urls = importUrl
+      .split('\n')
+      .map(url => url.trim())
+      .filter(url => url && (url.startsWith('http://') || url.startsWith('https://')));
+    
+    if (urls.length === 0) {
       toast({
-        title: "Invalid URL",
-        description: "Please enter a valid URL starting with http:// or https://",
+        title: "No Valid URLs",
+        description: "Please enter at least one valid URL (starting with http:// or https://)",
         variant: "destructive"
       });
       return;
     }
 
     setIsProcessingUrl(true);
+    let successCount = 0;
+    let failureCount = 0;
 
     try {
-      // Call backend URL processing endpoint
-      const response = await fetch('/api/import/url', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url: importUrl,
-          projectId: selectedProject
-        }),
-      });
+      // Process URLs sequentially to avoid overwhelming the server
+      for (const url of urls) {
+        try {
+          // Call backend URL processing endpoint
+          const response = await fetch('/api/import/url', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              url: url,
+              projectId: selectedProject
+            }),
+          });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || error.message || 'Failed to import content from URL');
+          if (!response.ok) {
+            const error = await response.json();
+            console.error(`Failed to import ${url}:`, error);
+            failureCount++;
+            continue;
+          }
+
+          const result = await response.json();
+          
+          if (result.contentType === 'audio' && result.audioPath) {
+            // Handle YouTube audio import
+            const importedFile: FileWithMetadata = {
+              url: result.audioPath,
+              type: 'audio',
+              name: result.title || 'YouTube Import'
+            };
+
+            setUploadedFiles(prev => [...prev, importedFile]);
+            successCount++;
+
+          } else if (result.contentType === 'text' && result.extractedText) {
+            // Handle web text content import
+            const importedFile: FileWithMetadata = {
+              url: `web-content-${Date.now()}-${Math.random()}`, // Generate unique identifier for text content
+              type: 'document' as const, // Explicit type assertion
+              name: result.title || 'Web Import',
+              extractedText: result.extractedText // Store the text content
+            };
+
+            setUploadedFiles(prev => [...prev, importedFile]);
+            successCount++;
+
+          } else {
+            console.error(`Unexpected import result format for ${url}:`, result);
+            failureCount++;
+          }
+
+        } catch (urlError) {
+          console.error(`Error importing ${url}:`, urlError);
+          failureCount++;
+        }
       }
 
-      const result = await response.json();
-      
-      if (result.contentType === 'audio' && result.audioPath) {
-        // Handle YouTube audio import
-        const importedFile: FileWithMetadata = {
-          url: result.audioPath,
-          type: 'audio',
-          name: result.title || 'YouTube Import'
-        };
-
-        setUploadedFiles(prev => [...prev, importedFile]);
-        setImportUrl('');
-        
+      // Show results summary and clear input on any success
+      if (successCount > 0) {
+        setImportUrl(''); // Clear input on any success
         toast({
-          title: "YouTube Import Successful",
-          description: `"${result.title}" has been imported and will be transcribed automatically`,
+          title: `Import Complete`,
+          description: `Successfully imported ${successCount} URL${successCount > 1 ? 's' : ''}${failureCount > 0 ? `, ${failureCount} failed` : ''}`,
           variant: "default"
         });
-
-      } else if (result.contentType === 'text' && result.extractedText) {
-        // Handle web text content import
-        const importedFile: FileWithMetadata = {
-          url: `web-content-${Date.now()}`, // Generate unique identifier for text content
-          type: 'document' as const, // Explicit type assertion
-          name: result.title || 'Web Import',
-          extractedText: result.extractedText // Store the text content
-        };
-
-        setUploadedFiles(prev => [...prev, importedFile]);
-        setImportUrl('');
-        
+      } else if (failureCount > 0) {
         toast({
-          title: "Web Content Import Successful", 
-          description: `Text content from "${result.title}" has been imported successfully`,
-          variant: "default"
+          title: "All Imports Failed",
+          description: "None of the URLs could be imported. Please check the URLs and try again.",
+          variant: "destructive"
         });
-
-      } else {
-        throw new Error('Unexpected import result format');
       }
 
     } catch (error) {
@@ -700,16 +721,15 @@ export default function UploadPage() {
                         
                         <div className="space-y-4">
                           <div>
-                            <Label htmlFor="import-url" className="text-sm font-medium text-blue-900">Web URL</Label>
-                            <Input
+                            <Label htmlFor="import-url" className="text-sm font-medium text-blue-900">Web URLs (one per line)</Label>
+                            <textarea
                               id="import-url"
-                              type="url"
-                              placeholder="https://example.com/article or https://youtube.com/watch?v=..."
+                              placeholder="https://example.com/article&#10;https://youtube.com/watch?v=...&#10;https://another-site.com/story"
                               value={importUrl}
                               onChange={(e) => setImportUrl(e.target.value)}
-                              className="mt-2"
+                              className="mt-2 w-full min-h-[100px] p-3 border border-gray-300 rounded-md resize-vertical focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                               disabled={isProcessingUrl}
-                              data-testid="input-import-url"
+                              data-testid="textarea-import-urls"
                             />
                           </div>
                           
@@ -717,14 +737,14 @@ export default function UploadPage() {
                             onClick={handleUrlImport}
                             disabled={!importUrl.trim() || isProcessingUrl}
                             className="w-full bg-blue-600 hover:bg-blue-700"
-                            data-testid="button-import-url"
+                            data-testid="button-import-urls"
                           >
                             {isProcessingUrl ? (
-                              <>Processing...</>
+                              <>Processing URLs...</>
                             ) : (
                               <>
                                 <Link className="mr-2 h-4 w-4" />
-                                Import from URL
+                                Import URLs
                               </>
                             )}
                           </Button>
