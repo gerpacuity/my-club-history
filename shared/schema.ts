@@ -55,22 +55,28 @@ export const submissions = sqliteTable("submissions", {
   attribution_metadata: text("attribution_metadata"), // JSON string of detected attribution info
   attribution_summary: text("attribution_summary"), // Human-readable attribution summary
   has_consent: integer("has_consent", { mode: "boolean" }).notNull().default(false),
+  
+  // Unified Content Model Fields
+  content_type: text("content_type").notNull().default('text'), // 'url' | 'text' | 'audio' | 'document' | 'image'
+  raw_url: text("raw_url"), // Direct URL for 'url' content type (Claude processes during chapter generation)
+  extracted_text: text("extracted_text"), // Processed content: transcripts, OCR text, or direct text input
+  processing_status: text("processing_status").notNull().default('ready'), // 'ready' | 'processing' | 'completed' | 'failed'
+  
+  // Legacy fields (keeping for backward compatibility during migration)
   status: text("status").notNull().default('uploaded'), // uploaded -> transcribing -> transcribed -> approved/rejected
   moderation_status: text("moderation_status").default('pending'), // pending -> approved -> rejected -> flagged
   moderation_notes: text("moderation_notes"),
   moderated_by: text("moderated_by").references(() => users.id),
   moderated_at: integer("moderated_at", { mode: "timestamp" }),
   
-  // Source information for unified ingestion
+  // File storage fields (for file-based content types)
+  audio_file_path: text("audio_file_path"), // Object storage path
+  original_filename: text("original_filename"), // Original filename when uploaded
   source_type: text("source_type").notNull().default('upload'), // 'upload', 'recording', 'youtube', 'weblink'
   source_url: text("source_url"), // Original URL for youtube/weblink imports
   source_metadata: text("source_metadata"), // JSON metadata from source (title, author, publish_date, etc.)
   retrieved_at: integer("retrieved_at", { mode: "timestamp" }), // When URL content was retrieved
   
-  audio_file_path: text("audio_file_path"), // Object storage path
-  original_filename: text("original_filename"), // Original filename when uploaded
-  file_type: text("file_type"), // 'audio', 'photo', 'document' - Frontend-detected file type
-  transcript: text("transcript"), // Final transcript ready for use (renamed from transcription)
   created_at: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
   updated_at: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });

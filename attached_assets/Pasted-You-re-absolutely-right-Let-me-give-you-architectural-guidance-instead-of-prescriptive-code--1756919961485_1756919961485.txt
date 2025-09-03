@@ -1,0 +1,65 @@
+You're absolutely right. Let me give you **architectural guidance** instead of prescriptive code.
+
+# Replit Content Management Rework - Architectural Guidance
+
+## 🎯 **Core Data Structure Changes**
+
+**Unified Content Model:**
+- Single `submissions` table handles all content types
+- Add `content_type` field: 'url' | 'text' | 'audio' | 'document' | 'image'
+- Add `raw_url` field for URLs (Claude processes these directly)
+- Add `extracted_text` field for processed content (transcripts, OCR, plain text)
+- Add `processing_status` field to track async operations
+- Keep existing attribution fields (title, source, contributor, etc.)
+
+## 🔄 **Upload Flow Redesign**
+
+**Single Upload Endpoint:**
+- Route by content type in the request
+- URL submissions: validate accessibility, store URL, mark complete
+- Text submissions: store directly in `extracted_text`, mark complete  
+- File submissions: save file, mark as pending processing
+
+**Async Processing Queue:**
+- Audio files → Gladia transcription → update `extracted_text`
+- Documents → Claude OCR → update `extracted_text` 
+- Images → Claude Vision OCR → update `extracted_text`
+- URLs and text skip processing (already ready)
+
+## 📋 **Content Selection for Claude**
+
+**Chapter Generation Interface:**
+- Query all completed submissions for a project
+- Group by content type for easy selection
+- Display URLs as clickable links with "Include in Chapter" checkbox
+- Display extracted text previews for other content types
+- Pass selected content to Claude with clear context about source types
+
+## 🛠️ **Implementation Strategy**
+
+**Phase 1: Data Model**
+- Update database schema to support unified content model
+- Migrate existing data to new structure
+
+**Phase 2: Upload Handlers** 
+- Create content-type-specific handlers within single endpoint
+- Implement async processing for files requiring AI analysis
+
+**Phase 3: Selection Interface**
+- Build content selection UI for chapter generation
+- Group content by type with clear visual indicators
+
+**Phase 4: Claude Integration**
+- Format selected content appropriately for Claude API
+- Handle URLs by passing them directly for Claude to process
+- Include extracted text from processed files
+
+## 🎯 **Key Architectural Decisions**
+
+**URLs**: Store raw, let Claude fetch and analyze during chapter generation
+**Text**: Store directly, no processing needed
+**Audio**: Process with Gladia, store transcript
+**Documents/Images**: Process with Claude Vision/OCR, store extracted text
+**Attribution**: Consistent metadata structure across all content types
+
+This approach eliminates the complexity you were experiencing while creating a clean, unified system that handles all content types appropriately for Claude processing.
