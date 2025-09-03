@@ -40,11 +40,25 @@ async function processUploadedSubmissions(): Promise<void> {
       .from(submissions)
       .where(eq(submissions.status, 'transcribed'));
     
-    // Filter for documents/images without transcript content
-    const needsReprocessing = unprocessedContent.filter(submission => 
-      (submission.file_type === 'document' || submission.file_type === 'photo' || submission.file_type === 'image') &&
-      (!submission.transcript || submission.transcript.trim().length === 0)
-    );
+    // Filter for documents/images without transcript content - but skip URLs and text-only content
+    const needsReprocessing = unprocessedContent.filter(submission => {
+      // Skip if already has transcript
+      if (submission.transcript && submission.transcript.trim().length > 0) {
+        return false;
+      }
+      
+      // Skip URL submissions (they don't need extraction)
+      if (submission.source_type === 'weblink' || submission.file_type === 'url') {
+        return false;
+      }
+      
+      // Skip if no file path (text-only submissions)
+      if (!submission.audio_file_path || submission.audio_file_path.trim().length === 0) {
+        return false;
+      }
+      
+      return (submission.file_type === 'document' || submission.file_type === 'photo' || submission.file_type === 'image');
+    });
     
     // Combine new uploads and content that needs reprocessing
     const allSubmissions = [...uploadedSubmissions, ...needsReprocessing];
@@ -52,8 +66,19 @@ async function processUploadedSubmissions(): Promise<void> {
     console.log(`Processing ${uploadedSubmissions.length} new uploads and ${needsReprocessing.length} existing items that need text extraction`);
 
     for (const submission of allSubmissions) {
-      if (processingSubmissions[submission.id] || !submission.audio_file_path) {
-        continue; // Skip if already processing or no audio file
+      if (processingSubmissions[submission.id]) {
+        continue; // Skip if already processing
+      }
+      
+      // Skip URL submissions and text-only content that doesn't need file processing
+      if (submission.source_type === 'weblink' || submission.file_type === 'url') {
+        console.log(`Skipping URL submission: ${submission.id}`);
+        continue;
+      }
+      
+      if (!submission.audio_file_path) {
+        console.log(`Skipping text-only submission: ${submission.id}`);
+        continue;
       }
 
       // Use frontend-detected file type if available, otherwise fall back to extension detection
