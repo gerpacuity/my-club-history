@@ -465,7 +465,7 @@ export default function PublicProjectPage() {
     }
 
     const importedFile: FileWithMetadata = {
-      url: `text-content-${Date.now()}`,
+      url: '', // Don't create fake URLs for text content
       type: 'document' as const,
       name: textTitle.trim() || 'Pasted Text Content',
       extractedText: textContent

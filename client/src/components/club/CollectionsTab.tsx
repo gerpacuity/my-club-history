@@ -434,7 +434,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
           </div>
         )}
         
-        {fileType === 'url' && submission.source_url && (
+        {fileType === 'url' && submission.source_url && !submission.source_url.startsWith('text-content-') && (
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <ExternalLink className="h-4 w-4" />
