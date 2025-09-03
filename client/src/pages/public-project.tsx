@@ -511,7 +511,14 @@ export default function PublicProjectPage() {
           audioFileURL: file.url,
           audio_file_path: file.url,
           originalFilename: file.name,
-          file_type: file.type
+          file_type: file.type,
+          content_type: file.type,
+          // Include extracted text as transcript for immediate availability
+          ...(file.extractedText && { transcript: file.extractedText }),
+          // Include URL for web links
+          ...(file.sourceUrl && { source_url: file.sourceUrl, source_type: 'weblink' }),
+          // Set status directly if we have text content
+          ...(file.status && { status: file.status })
         };
 
         const response = await fetch(`/api/public/project/${shareId}/submit`, {
