@@ -82,7 +82,7 @@ async function processUploadedSubmissions(): Promise<void> {
       }
 
       // Use frontend-detected file type if available, otherwise fall back to extension detection
-      let fileType = submission.file_type;
+      let fileType = submission.content_type;
       
       if (!fileType) {
         // Fallback to extension-based detection for backward compatibility
