@@ -4,11 +4,12 @@ import { db } from "./db";
 import { submissions, comments, users, bookProjects, chapters, documents, sections } from "@shared/schema";
 import { eq, desc, inArray, and, isNull, sql } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
-import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema } from "@shared/schema";
+import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema, pages, extractions } from "@shared/schema";
 import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
 import { YouTubeService } from "./services/youtube-service.js";
+import { analyzeDocumentLayout, extractTextFromRegion, trackOCRUsage, canProcessOCR } from "./services/googleCloud";
 
 // Start the event processing loop
 startEventLoop();
@@ -1375,6 +1376,225 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Get document stories error:', error);
       res.status(500).json({ 
         error: 'Failed to retrieve document stories',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // ========================================
+  // Google Cloud OCR - 3-Stage Workflow
+  // ========================================
+
+  // Stage 2: Analyze document layout using Google Cloud Document AI
+  app.post("/api/documents/:docId/analyze-layout", async (req, res) => {
+    try {
+      const { docId } = req.params;
+      
+      // Get document from database
+      const document = await db.select().from(documents).where(eq(documents.id, docId)).limit(1);
+      if (document.length === 0) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+
+      if (!document[0].extract_intent) {
+        return res.status(400).json({ error: 'Document not marked for text extraction' });
+      }
+
+      if (!document[0].file_path) {
+        return res.status(400).json({ error: 'Document file path not found' });
+      }
+
+      // Download document from object storage
+      const objectStorage = new ObjectStorageService();
+      const fileBuffer = await objectStorage.downloadFile(document[0].file_path);
+
+      // Analyze layout with Google Cloud Vision
+      const layoutSections = await analyzeDocumentLayout(fileBuffer, 'application/pdf');
+
+      // Create page record (assuming single page for PDF)
+      const pageResult = await db.insert(pages).values({
+        doc_id: docId,
+        page_num: 1,
+        width: 1000, // Default width - will be updated by frontend
+        height: 1400, // Default height - will be updated by frontend
+      }).returning();
+
+      const pageId = pageResult[0].id;
+
+      // Store detected sections in database
+      const sectionPromises = layoutSections.map(section => 
+        db.insert(sections).values({
+          doc_id: docId,
+          page_id: pageId,
+          bbox: JSON.stringify(section.bbox),
+          preview_text: section.text.substring(0, 200), // First 200 chars as preview
+          section_type: section.type,
+          selected: false,
+        })
+      );
+
+      await Promise.all(sectionPromises);
+
+      res.json({
+        message: 'Document layout analyzed successfully',
+        pageId,
+        sectionsFound: layoutSections.length,
+        sections: layoutSections,
+      });
+
+    } catch (error) {
+      console.error('Layout analysis error:', error);
+      res.status(500).json({
+        error: 'Failed to analyze document layout',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Stage 2: Update page dimensions (called from frontend after PDF rendering)
+  app.patch("/api/pages/:pageId/dimensions", async (req, res) => {
+    try {
+      const { pageId } = req.params;
+      const { width, height } = req.body;
+
+      if (!width || !height || width <= 0 || height <= 0) {
+        return res.status(400).json({ error: 'Valid width and height are required' });
+      }
+
+      await db.update(pages)
+        .set({ width, height })
+        .where(eq(pages.id, pageId));
+
+      res.json({ message: 'Page dimensions updated successfully' });
+
+    } catch (error) {
+      console.error('Update page dimensions error:', error);
+      res.status(500).json({
+        error: 'Failed to update page dimensions',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Stage 2: Toggle section selection
+  app.patch("/api/sections/:sectionId/toggle", async (req, res) => {
+    try {
+      const { sectionId } = req.params;
+      const { selected } = req.body;
+
+      await db.update(sections)
+        .set({ selected })
+        .where(eq(sections.id, sectionId));
+
+      res.json({ message: 'Section selection updated successfully' });
+
+    } catch (error) {
+      console.error('Toggle section selection error:', error);
+      res.status(500).json({
+        error: 'Failed to update section selection',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Stage 3: OCR selected sections using Google Cloud Vision
+  app.post("/api/documents/:docId/ocr-sections", async (req, res) => {
+    try {
+      const { docId } = req.params;
+      const { imageBlob, sectionId, languageHint } = req.body;
+
+      // Check OCR usage limits
+      if (!canProcessOCR(docId, 10)) {
+        return res.status(429).json({ 
+          error: 'OCR request limit exceeded for this document',
+          limit: 10
+        });
+      }
+
+      if (!imageBlob || !sectionId) {
+        return res.status(400).json({ error: 'Image blob and section ID are required' });
+      }
+
+      // Convert base64 image to buffer
+      const imageBuffer = Buffer.from(imageBlob, 'base64');
+
+      // Extract text using Google Cloud Vision OCR
+      const ocrResult = await extractTextFromRegion(imageBuffer, languageHint);
+
+      // Store extraction result
+      const extractionResult = await db.insert(extractions).values({
+        section_id: sectionId,
+        ocr_provider: 'gcloud-vision',
+        text: ocrResult.text,
+        confidence: ocrResult.confidence.toString(),
+        tokens_used: Math.ceil(ocrResult.text.length / 4), // Rough token estimate
+      }).returning();
+
+      // Track OCR usage
+      const usage = trackOCRUsage(docId, Math.ceil(ocrResult.text.length / 4));
+
+      res.json({
+        message: 'OCR extraction completed successfully',
+        extractionId: extractionResult[0].id,
+        text: ocrResult.text,
+        confidence: ocrResult.confidence,
+        language: ocrResult.language,
+        usage: {
+          requestCount: usage.requestCount,
+          totalTokens: usage.totalTokens,
+          remainingRequests: Math.max(0, 10 - usage.requestCount)
+        }
+      });
+
+    } catch (error) {
+      console.error('OCR extraction error:', error);
+      res.status(500).json({
+        error: 'Failed to extract text from region',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get document with full details for the 3-stage workflow
+  app.get("/api/documents/:docId/full", async (req, res) => {
+    try {
+      const { docId } = req.params;
+
+      // Get document with pages, sections, and extractions
+      const document = await db.select().from(documents).where(eq(documents.id, docId)).limit(1);
+      
+      if (document.length === 0) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+
+      const documentPages = await db.select().from(pages).where(eq(pages.doc_id, docId));
+      
+      const documentSections = await db.select().from(sections).where(eq(sections.doc_id, docId));
+      
+      // Get extractions for each section
+      const sectionsWithExtractions = await Promise.all(
+        documentSections.map(async (section) => {
+          const sectionExtractions = await db.select()
+            .from(extractions)
+            .where(eq(extractions.section_id, section.id));
+          
+          return {
+            ...section,
+            extractions: sectionExtractions
+          };
+        })
+      );
+
+      res.json({
+        document: document[0],
+        pages: documentPages,
+        sections: sectionsWithExtractions,
+      });
+
+    } catch (error) {
+      console.error('Get full document error:', error);
+      res.status(500).json({
+        error: 'Failed to retrieve document details',
         details: error instanceof Error ? error.message : 'Unknown error'
       });
     }
