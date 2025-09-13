@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
-import { submissions, comments, users, bookProjects, chapters } from "@shared/schema";
+import { submissions, comments, users, bookProjects, chapters, documents, sections } from "@shared/schema";
 import { eq, desc, inArray, and, isNull, sql } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
 import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema } from "@shared/schema";
@@ -1042,27 +1042,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Process PDF document (Phase 1: Ingestion & Section Detection)
   app.post("/api/documents/process", async (req, res) => {
     try {
-      const { submissionId, title, period, location, contributor, filePath } = req.body;
+      const { submissionId } = req.body;
       
-      if (!filePath || !title) {
-        return res.status(400).json({ error: 'File path and title are required' });
+      if (!submissionId) {
+        return res.status(400).json({ error: 'Submission ID is required' });
       }
 
+      // Get submission details from database
+      const submission = await db
+        .select()
+        .from(submissions)
+        .where(eq(submissions.id, submissionId))
+        .limit(1);
+
+      if (submission.length === 0) {
+        return res.status(404).json({ error: 'Submission not found' });
+      }
+
+      const submissionData = submission[0];
+      
+      // Only process document content types with safe file paths
+      if (!submissionData.audio_file_path || submissionData.content_type !== 'document') {
+        return res.status(400).json({ error: 'Submission is not a document or has no file path' });
+      }
+
+      // Get object file from storage
+      const { ObjectStorageService } = await import('./objectStorage');
+      const storageService = new ObjectStorageService();
+      const normalizedPath = storageService.normalizeObjectEntityPath(submissionData.audio_file_path);
+      
       const { documentProcessor } = await import('./services/documentProcessor');
       
-      const result = await documentProcessor.processDocument(filePath, {
-        title,
-        period,
-        location,
-        contributor,
-        submissionId
+      // For now, we'll use the file path directly for processing
+      // In production, this would download the file from object storage first
+      const result = await documentProcessor.processDocument(normalizedPath, {
+        title: submissionData.title,
+        period: submissionData.time_period,
+        location: submissionData.location,
+        contributor: submissionData.contributor_name,
+        submissionId: submissionData.id
       });
+
+      // Update submission processing mode
+      await db
+        .update(submissions)
+        .set({ 
+          processing_mode: 'v2',
+          processing_status: 'completed'
+        })
+        .where(eq(submissions.id, submissionId));
 
       res.json({ 
         message: 'Document processed successfully',
         docId: result.docId,
         pages: result.pages.length,
-        sections: result.pages.reduce((sum, page) => sum + page.sections.length, 0)
+        sections: result.pages.reduce((sum, page) => sum + page.sections.length, 0),
+        // Note: Use GET /api/documents/:docId/sections to retrieve actual section data with IDs
       });
 
     } catch (error) {
@@ -1095,8 +1130,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sectionText: section.preview_text || '',
         sectionType: section.section_type || 'text',
         documentTitle: document.title,
-        period: document.period,
-        location: document.location
+        period: document.period || undefined,
+        location: document.location || undefined
       }));
 
       const results = await relevanceScorer.scoreSections(sectionInputs, projectId, threshold);
@@ -1156,7 +1191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get document details with sections
+  // Get document details with sections and pages
   app.get("/api/documents/:docId", async (req, res) => {
     try {
       const { docId } = req.params;
@@ -1170,6 +1205,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Get document error:', error);
       res.status(500).json({ 
         error: 'Failed to retrieve document',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get sections for a document
+  app.get("/api/documents/:docId/sections", async (req, res) => {
+    try {
+      const { docId } = req.params;
+      
+      const sectionsData = await db
+        .select()
+        .from(sections)
+        .where(eq(sections.doc_id, docId))
+        .orderBy(sections.id);
+      
+      res.json({ sections: sectionsData });
+
+    } catch (error) {
+      console.error('Get sections error:', error);
+      res.status(500).json({ 
+        error: 'Failed to retrieve sections',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Update section (toggle selection, update relevance score)
+  app.patch("/api/sections/:sectionId", async (req, res) => {
+    try {
+      const { sectionId } = req.params;
+      const { selected, relevance_score } = req.body;
+      
+      const updateData: any = {};
+      if (typeof selected === 'boolean') {
+        updateData.selected = selected;
+      }
+      if (typeof relevance_score === 'number') {
+        updateData.relevance_score = relevance_score;
+      }
+
+      if (Object.keys(updateData).length === 0) {
+        return res.status(400).json({ error: 'No valid update fields provided' });
+      }
+
+      await db
+        .update(sections)
+        .set(updateData)
+        .where(eq(sections.id, sectionId));
+      
+      res.json({ message: 'Section updated successfully' });
+
+    } catch (error) {
+      console.error('Update section error:', error);
+      res.status(500).json({ 
+        error: 'Failed to update section',
         details: error instanceof Error ? error.message : 'Unknown error'
       });
     }
@@ -1194,7 +1285,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update section selection
+  // Find document by submission ID
+  app.get("/api/submissions/:submissionId/document", async (req, res) => {
+    try {
+      const { submissionId } = req.params;
+      
+      const documentsData = await db
+        .select()
+        .from(documents)
+        .where(eq(documents.submission_id, submissionId))
+        .limit(1);
+      
+      if (documentsData.length === 0) {
+        return res.status(404).json({ error: 'No document found for this submission' });
+      }
+
+      const { documentProcessor } = await import('./services/documentProcessor');
+      const document = await documentProcessor.getDocument(documentsData[0].id);
+      
+      res.json(document);
+
+    } catch (error) {
+      console.error('Get document by submission error:', error);
+      res.status(500).json({ 
+        error: 'Failed to retrieve document',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Update section selection (deprecated in favor of PATCH /sections/:id)
   app.put("/api/sections/:sectionId/select", async (req, res) => {
     try {
       const { sectionId } = req.params;
