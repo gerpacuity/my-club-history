@@ -6,6 +6,7 @@ import { ObjectStorageService } from '../objectStorage';
 import { attributionService, type AttributionMetadata } from './attributionService';
 import OpenAI from 'openai';
 import Anthropic from '@anthropic-ai/sdk';
+import mammoth from 'mammoth';
 
 interface ProcessingState {
   [submissionId: string]: boolean;
@@ -271,42 +272,59 @@ async function extractDocumentText(submission: any): Promise<string | null> {
     if (extension === 'txt' || extension === 'md') {
       // Plain text files
       return documentBuffer.toString('utf8');
-    } else if (extension === 'pdf' || extension === 'doc' || extension === 'docx') {
-      // For PDFs and Word documents, use Claude for text extraction
-      // Convert to base64 for API
-      const base64Content = documentBuffer.toString('base64');
-      
-      const anthropic = new Anthropic({
-        apiKey: process.env.ANTHROPIC_API_KEY,
-      });
-
-      const response = await anthropic.messages.create({
-        model: 'claude-3-5-sonnet-20241022',
-        max_tokens: 12000,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: `Extract all readable text content from this ${extension?.toUpperCase()} document. Preserve formatting and structure where possible. Return only the extracted text content, no commentary or formatting notes.\n\nDocument filename: ${filename}`
-              },
-              {
-                type: 'document',
-                source: {
-                  type: 'base64',
-                  media_type: 'application/pdf',
-                  data: base64Content
-                }
-              }
-            ]
-          }
-        ]
-      });
-
-      const content = response.content[0];
-      if (content.type === 'text') {
-        return content.text;
+    } else if (extension === 'pdf') {
+      // Use pdfjs-dist for PDF text extraction
+      console.log(`Extracting text from PDF using pdfjs-dist: ${filename}`);
+      try {
+        const pdfjsLib = await import('pdfjs-dist');
+        
+        // Load PDF document
+        const loadingTask = pdfjsLib.getDocument({ 
+          data: documentBuffer,
+          useSystemFonts: true
+        });
+        const pdf = await loadingTask.promise;
+        
+        let fullText = '';
+        const numPages = pdf.numPages;
+        
+        // Extract text from each page
+        for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items
+            .map((item: any) => item.str)
+            .join(' ');
+          fullText += pageText + '\n';
+        }
+        
+        const extractedText = fullText.trim();
+        
+        // Heuristic to detect scanned PDFs that may need OCR
+        if (extractedText.length < 200) {
+          console.log(`PDF appears to be scanned (only ${extractedText.length} characters extracted). May require OCR for better results.`);
+          // For now, return what we have. Future enhancement could fallback to OCR
+        }
+        
+        console.log(`Extracted ${extractedText.length} characters from PDF (${numPages} pages)`);
+        return extractedText;
+      } catch (pdfError) {
+        console.error('Error processing PDF with pdfjs-dist:', pdfError);
+        return null;
+      }
+    } else if (extension === 'docx') {
+      // Use mammoth for .docx files
+      console.log(`Extracting text from DOCX using mammoth: ${filename}`);
+      const result = await mammoth.extractRawText({ buffer: documentBuffer });
+      console.log(`Extracted ${result.value.length} characters from DOCX`);
+      return result.value;
+    } else if (extension === 'doc') {
+      // Legacy .doc files are harder to parse - log that they're not fully supported
+      console.log(`Legacy .doc files are not fully supported. Consider converting to .docx format: ${filename}`);
+      // Try to read as text in case it's actually RTF or similar
+      const textContent = documentBuffer.toString('utf8');
+      if (textContent.length > 0 && /^[\x20-\x7E\s]*$/.test(textContent.substring(0, 500))) {
+        return textContent;
       }
       return null;
     } else {
