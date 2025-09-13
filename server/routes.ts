@@ -1037,6 +1037,202 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // === DOCUMENT PROCESSING PIPELINE API ===
+  
+  // Process PDF document (Phase 1: Ingestion & Section Detection)
+  app.post("/api/documents/process", async (req, res) => {
+    try {
+      const { submissionId, title, period, location, contributor, filePath } = req.body;
+      
+      if (!filePath || !title) {
+        return res.status(400).json({ error: 'File path and title are required' });
+      }
+
+      const { documentProcessor } = await import('./services/documentProcessor');
+      
+      const result = await documentProcessor.processDocument(filePath, {
+        title,
+        period,
+        location,
+        contributor,
+        submissionId
+      });
+
+      res.json({ 
+        message: 'Document processed successfully',
+        docId: result.docId,
+        pages: result.pages.length,
+        sections: result.pages.reduce((sum, page) => sum + page.sections.length, 0)
+      });
+
+    } catch (error) {
+      console.error('Document processing error:', error);
+      res.status(500).json({ 
+        error: 'Failed to process document',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Score sections for relevance (Phase 2: GPT-5 Mini Relevance Scoring)
+  app.post("/api/documents/:docId/score-relevance", async (req, res) => {
+    try {
+      const { docId } = req.params;
+      const { projectId, threshold = 6 } = req.body;
+
+      if (!projectId) {
+        return res.status(400).json({ error: 'Project ID is required' });
+      }
+
+      const { relevanceScorer } = await import('./services/relevanceScorer');
+      const { documentProcessor } = await import('./services/documentProcessor');
+      
+      // Get document sections
+      const document = await documentProcessor.getDocument(docId);
+      
+      const sectionInputs = document.sections.map(section => ({
+        sectionId: section.id,
+        sectionText: section.preview_text || '',
+        sectionType: section.section_type || 'text',
+        documentTitle: document.title,
+        period: document.period,
+        location: document.location
+      }));
+
+      const results = await relevanceScorer.scoreSections(sectionInputs, projectId, threshold);
+      
+      res.json({
+        message: 'Relevance scoring completed',
+        totalSections: results.length,
+        relevantSections: results.filter(r => r.score >= threshold).length,
+        threshold,
+        results
+      });
+
+    } catch (error) {
+      console.error('Relevance scoring error:', error);
+      res.status(500).json({ 
+        error: 'Failed to score section relevance',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Process selected sections with OCR (Phase 3: High-Quality OCR Pipeline)
+  app.post("/api/documents/:docId/process-sections", async (req, res) => {
+    try {
+      const { docId } = req.params;
+      const { sectionIds, storyTitle } = req.body;
+
+      if (!sectionIds || !Array.isArray(sectionIds) || sectionIds.length === 0) {
+        return res.status(400).json({ error: 'Section IDs array is required' });
+      }
+
+      const { ocrProcessor } = await import('./services/ocrProcessor');
+      
+      // Process sections with OCR
+      const ocrResults = await ocrProcessor.processSelectedSections(sectionIds);
+      
+      // Assemble into story
+      const storyId = await ocrProcessor.assembleStory({
+        docId,
+        selectedSectionIds: sectionIds,
+        storyTitle
+      });
+
+      res.json({
+        message: 'Sections processed and story assembled',
+        storyId,
+        processedSections: ocrResults.length,
+        ocrResults
+      });
+
+    } catch (error) {
+      console.error('Section processing error:', error);
+      res.status(500).json({ 
+        error: 'Failed to process sections',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get document details with sections
+  app.get("/api/documents/:docId", async (req, res) => {
+    try {
+      const { docId } = req.params;
+      
+      const { documentProcessor } = await import('./services/documentProcessor');
+      const document = await documentProcessor.getDocument(docId);
+      
+      res.json(document);
+
+    } catch (error) {
+      console.error('Get document error:', error);
+      res.status(500).json({ 
+        error: 'Failed to retrieve document',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get story with full details
+  app.get("/api/stories/:storyId", async (req, res) => {
+    try {
+      const { storyId } = req.params;
+      
+      const { ocrProcessor } = await import('./services/ocrProcessor');
+      const story = await ocrProcessor.getStory(storyId);
+      
+      res.json(story);
+
+    } catch (error) {
+      console.error('Get story error:', error);
+      res.status(500).json({ 
+        error: 'Failed to retrieve story',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Update section selection
+  app.put("/api/sections/:sectionId/select", async (req, res) => {
+    try {
+      const { sectionId } = req.params;
+      const { selected } = req.body;
+      
+      const { relevanceScorer } = await import('./services/relevanceScorer');
+      await relevanceScorer.setSectionSelected(sectionId, selected === true);
+      
+      res.json({ message: 'Section selection updated' });
+
+    } catch (error) {
+      console.error('Section selection error:', error);
+      res.status(500).json({ 
+        error: 'Failed to update section selection',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get all stories for a document
+  app.get("/api/documents/:docId/stories", async (req, res) => {
+    try {
+      const { docId } = req.params;
+      
+      const { ocrProcessor } = await import('./services/ocrProcessor');
+      const stories = await ocrProcessor.getDocumentStories(docId);
+      
+      res.json(stories);
+
+    } catch (error) {
+      console.error('Get document stories error:', error);
+      res.status(500).json({ 
+        error: 'Failed to retrieve document stories',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
