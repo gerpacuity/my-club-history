@@ -1,0 +1,158 @@
+Awesome—let’s lock the build decisions so you can start right away. Here are my concrete calls on each point (no more questions needed):
+
+# Integration decisions
+
+**1) Schema & submissions**
+
+* Create the new pipeline tables **in parallel** to `submissions` and link via FK.
+
+  * Keep `submissions.id → documents.submission_id (NULLABLE)` for back-compat.
+  * Migrate progressively; mark `submissions.processing_mode = 'legacy' | 'v2'`.
+* Tables (minimum viable):
+
+  * `documents(id, submission_id, title, period, location, contributor, status, created_at)`
+  * `pages(id, doc_id, page_num, thumb_url)`
+  * `sections(id, doc_id, page_id, bbox JSON, preview_text, section_type, relevance_score, selected BOOL DEFAULT false)`
+  * `extractions(id, section_id, ocr_provider, text, confidence NUMERIC, tokens_used INT)`
+  * `stories(id, doc_id, title, text, section_ids JSONB)`
+  * `provenance(id, story_id, page_id, bbox JSON, char_start INT, char_end INT)`
+* Add a **DB view** `v_transcribed_outputs` that mirrors your audio UX (`uploaded → processing → transcribed`) so the UI can “see” text outputs exactly like it does for audio.
+
+**2) GPT-5 model names**
+
+* Make model IDs **configurable** via env:
+
+  * `LLM_MODEL_MAIN=gpt-5`
+  * `LLM_MODEL_MINI=gpt-5-mini`
+* In code, only reference `process.env.LLM_MODEL_*`. That keeps you shielded from vendor alias changes.
+
+**3) Tesseract on Replit**
+
+* **Preferred (best quality/cost):** native Tesseract via Replit Nix.
+
+  * In `replit.nix`:
+
+    ```nix
+    { pkgs }: {
+      deps = [
+        pkgs.nodejs_20
+        pkgs.python311
+        pkgs.tesseract5
+        pkgs.tesseractLanguages.eng
+      ];
+    }
+    ```
+  * Node wrapper: `node-tesseract-ocr` (simple) **or** call CLI directly for tighter control.
+* **Fallback (no system deps):** `tesseract.js` (WASM). Easier to run, slower; good for previews, not final extraction.
+* My recommendation: **native Tesseract for previews + baseline OCR**, **GPT-5 vision only for low-confidence blocks**.
+
+**4) Project keywords field**
+
+* Add to your projects table now.
+
+  * `projects.keywords TEXT[]` (or `JSONB` if you want weights/notes later).
+  * Also add `projects.context TEXT` (1–2 sentences) to feed the relevance prompt.
+  * Optional: GIN index on `keywords` to support quick lookups.
+  * Store these in the `ProcessingConfig` snapshot alongside each document.
+
+**5) Implementation scope**
+
+* Ship an **MVP (Phase 1–2–3 minimal)** that fully processes the 1934 Kerryman and exposes VIEW text:
+
+  1. **Phase 1** (today): ingest → page images → block detection → preview text (`sections.preview_text`) + UI preview list.
+  2. **Phase 2** (today): **GPT-5-mini relevance** batch → mark `sections.selected` (threshold=6).
+  3. **Phase 3** (today): run **high-quality OCR** on selected blocks → assemble **story** → expose **👁 View Text** + “Send to Chapter Draft”.
+* **Phase 4 (next):** migrations/backfill of any failed docs, error states, and cost caps.
+
+---
+
+## Tiny migration snippets (Postgres)
+
+```sql
+ALTER TABLE submissions ADD COLUMN processing_mode TEXT DEFAULT 'legacy';
+
+CREATE TABLE documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  submission_id UUID REFERENCES submissions(id),
+  title TEXT, period TEXT, location TEXT, contributor TEXT,
+  status TEXT NOT NULL DEFAULT 'uploaded',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE pages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  doc_id UUID NOT NULL REFERENCES documents(id),
+  page_num INT NOT NULL,
+  thumb_url TEXT
+);
+
+CREATE TABLE sections (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  doc_id UUID NOT NULL REFERENCES documents(id),
+  page_id UUID NOT NULL REFERENCES pages(id),
+  bbox JSONB NOT NULL,
+  preview_text TEXT,
+  section_type TEXT,              -- article | ad | header | caption
+  relevance_score INT,
+  selected BOOLEAN NOT NULL DEFAULT false
+);
+
+CREATE TABLE extractions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  section_id UUID NOT NULL REFERENCES sections(id),
+  ocr_provider TEXT NOT NULL,     -- tesseract | gpt5-vision
+  text TEXT,
+  confidence NUMERIC,
+  tokens_used INT
+);
+
+CREATE TABLE stories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  doc_id UUID NOT NULL REFERENCES documents(id),
+  title TEXT,
+  text TEXT,
+  section_ids JSONB NOT NULL
+);
+
+CREATE TABLE provenance (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  story_id UUID NOT NULL REFERENCES stories(id),
+  page_id UUID NOT NULL REFERENCES pages(id),
+  bbox JSONB NOT NULL,
+  char_start INT NOT NULL,
+  char_end INT NOT NULL
+);
+
+ALTER TABLE projects ADD COLUMN keywords TEXT[];
+ALTER TABLE projects ADD COLUMN context TEXT;
+CREATE INDEX ON projects USING GIN (keywords);
+```
+
+---
+
+## Minimal prompts (drop-in)
+
+**Relevance (GPT-5-mini, batched)**
+
+```
+System: You rate newspaper snippets for relevance to a project.
+User: Project context: "{projects.context}"
+Keywords: {projects.keywords}
+
+For each snippet, return JSON:
+{ "section_type": "article|ad|header|caption",
+  "relevance_score": 0-10,
+  "topic_tags": ["..."] }
+
+Snippet: "{sections.preview_text}"
+```
+
+**Vision fallback (GPT-5)**
+
+```
+System: Extract verbatim text from this cropped newspaper region. Preserve paragraphs. De-hyphenate line-end splits. No summary.
+```
+
+---
+
+If you’re happy with these decisions, proceed with the **MVP (Phases 1–3)** and use the **1934 Kerryman** as the acceptance test: must result in a **single Story text** you can view in-app and pass straight into chapter generation.

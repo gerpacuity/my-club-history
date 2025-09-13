@@ -1,0 +1,100 @@
+Direct answers to the agent’s 8 questions
+
+Project context for relevance
+
+Use Project.description + Project.keywords (user-entered) as the relevance prompt context.
+
+Allow optional club/company names, people, years, locations to sharpen filtering.
+
+User control vs automation
+
+Default automated threshold 6/10 with preview UI showing scored sections.
+
+Users can toggle include/exclude and adjust a slider (5–8) before final extract.
+
+Remember per-project defaults.
+
+OCR provider
+
+Start with Tesseract (on your infra) for baseline cost control.
+
+Add OpenAI vision (GPT-5) as a targeted fallback for low-confidence blocks.
+
+Keep provider as a config flag so you can swap in Google Vision/Textract later if needed.
+
+Cost controls
+
+Per-doc token budget + per-page section cap (e.g., process top N sections by relevance).
+
+Batch calls; use GPT-5 mini for scoring, GPT-5 only for final tricky text.
+
+Provide a cost preview (“Estimated tokens: 38k; You save 76% by skipping ads/articles”).
+
+Historical document complexity
+
+Use a newspaper mode profile: multi-column reading order, aggressive de-hyphenation, ad heuristics.
+
+Slightly raise threshold for ads and fixtures; lower threshold for blocks mentioning club names/venues/dates.
+
+Workflow order (relevance vs OCR)
+
+Hybrid:
+
+Light OCR (fast) → previews → LLM relevance → high-quality OCR/GPT-vision only for chosen sections.
+
+This minimises cost while keeping quality.
+
+Migration
+
+Re-queue failed PDFs into the new pipeline.
+
+Mark old items with needs_reprocess=true; show a “Reprocess with new pipeline” button.
+
+Error handling
+
+If relevance scoring fails, fall back to full page extraction only if under a cost cap; otherwise “Paused awaiting confirmation” with a one-click “Proceed anyway (est. cost …)”.
+
+Minimal data model (what you’ll need)
+
+documents: id, title, period, location, contributor, status, created_at
+
+pages: id, doc_id, page_num, thumb_url
+
+sections: id, doc_id, page_id, bbox, preview_text, section_type, relevance_score, selected (bool)
+
+extractions: id, section_id, ocr_provider, text, confidence, tokens_used
+
+stories (merged sections): id, doc_id, title, text, section_ids[]
+
+provenance: story_id, char_start, char_end, page_id, bbox
+
+API/UX you asked for (“view the output text” like audio)
+
+Statuses: uploaded → processing → transcribed (with sub-states you can show on hover: layout, scoring, extracting).
+List view: show each doc with a green “Transcribed” pill, a 👁 View Text action, and a Download .txt.
+Detail view (document): page thumbnails on left; centre pane lists ranked sections with:
+
+checkbox (include), score, type badge (article/ad/header), preview snippet.
+
+“Process selected” → creates Story with concatenated text + provenance map.
+
+Copy / Export and “Send to Chapter Draft”.
+
+Prompts (ready to drop in)
+
+Relevance scoring (GPT-5 mini)
+
+You are classifying snippets from a scanned vintage newspaper for a {project_description}.
+Return JSON for each snippet:
+{ "section_type": "article|ad|header|caption", "relevance_score": 0-10, "why": "...", "topic_tags": [] }
+Relevance: prioritise articles about {keywords}. Downrank ads, classifieds, fixtures unless they directly mention {keywords}.
+
+Vision fallback (GPT-5)
+
+Extract verbatim text from this cropped newspaper region. Preserve paragraph breaks, de-hyphenate at line ends. Do not summarise.
+
+Quick note on the “token limit”
+
+Your earlier 4k limit was way too small. GPT-5 API supports ~400k total context, which is ample for multi-page or multi-section batches if you still filter first. 
+OpenAI
++1
