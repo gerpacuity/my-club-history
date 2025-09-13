@@ -273,15 +273,20 @@ async function extractDocumentText(submission: any): Promise<string | null> {
       // Plain text files
       return documentBuffer.toString('utf8');
     } else if (extension === 'pdf') {
-      // Use pdfjs-dist for PDF text extraction
-      console.log(`Extracting text from PDF using pdfjs-dist: ${filename}`);
+      // Use pdfjs-dist legacy build for Node.js compatibility
+      console.log(`Extracting text from PDF using pdfjs-dist legacy: ${filename}`);
       try {
-        const pdfjsLib = await import('pdfjs-dist');
+        // Import the legacy build for Node.js environments
+        const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
         
         // Load PDF document
         const loadingTask = pdfjsLib.getDocument({ 
           data: documentBuffer,
-          useSystemFonts: true
+          useSystemFonts: true,
+          // Disable workers in Node.js environment
+          useWorkerFetch: false,
+          isEvalSupported: false,
+          disableFontFace: true
         });
         const pdf = await loadingTask.promise;
         
