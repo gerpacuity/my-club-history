@@ -300,7 +300,7 @@ async function extractDocumentText(submission: any): Promise<string | null> {
             ]
           }
         ],
-        max_tokens: 4000,
+        max_tokens: 12000, // Increased for longer vintage documents and multi-page PDFs
       });
 
       return response.choices[0]?.message?.content || null;
