@@ -129,7 +129,7 @@ async function processUploadedSubmissions(): Promise<void> {
           await db.update(submissions)
             .set({ 
               status: finalStatus,
-              transcript: extractedText,
+              extracted_text: extractedText,
               updated_at: new Date()
             })
             .where(eq(submissions.id, submission.id));
