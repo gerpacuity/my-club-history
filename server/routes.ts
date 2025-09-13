@@ -52,7 +52,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const reset = await db.update(submissions)
         .set({ 
           status: 'uploaded',
-          transcript: null,
+          extracted_text: null,
           updated_at: new Date()
         })
         .where(inArray(submissions.status, ['transcribing', 'error']))
@@ -76,7 +76,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const reset = await db.update(submissions)
         .set({ 
           status: 'uploaded',
-          transcript: null,
+          extracted_text: null,
           updated_at: new Date()
         })
         .where(eq(submissions.id, id))
@@ -298,13 +298,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         audioFilePath = objectStorageService.normalizeObjectEntityPath(audioFileURL);
       }
       
-      // If it's text-only content (has transcript but no file), mark as transcribed immediately
-      if (validatedData.transcript && validatedData.transcript.trim() && !audioFileURL) {
+      // If it's text-only content (has extracted_text but no file), mark as transcribed immediately
+      if (validatedData.extracted_text && validatedData.extracted_text.trim() && !audioFileURL) {
         status = 'transcribed';
       }
       
       // If it's a URL submission, mark as transcribed immediately (no processing needed)
-      if (validatedData.source_type === 'weblink' || validatedData.file_type === 'url') {
+      if (validatedData.source_type === 'weblink' || validatedData.content_type === 'url') {
         status = 'transcribed';
       }
 
@@ -359,13 +359,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Determine initial status based on content type
       let initialStatus = 'uploaded';
       
-      // If it's text-only content (has transcript but no file), mark as transcribed immediately
-      if (validatedData.transcript && validatedData.transcript.trim() && !audioFileURL) {
+      // If it's text-only content (has extracted_text but no file), mark as transcribed immediately
+      if (validatedData.extracted_text && validatedData.extracted_text.trim() && !audioFileURL) {
         initialStatus = 'transcribed';
       }
       
       // If it's a URL submission, mark as transcribed immediately (no processing needed)
-      if (validatedData.source_type === 'weblink' || validatedData.file_type === 'url') {
+      if (validatedData.source_type === 'weblink' || validatedData.content_type === 'url') {
         initialStatus = 'transcribed';
       }
 
@@ -795,7 +795,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .update(submissions)
         .set({ 
           status: 'uploaded',
-          transcript: null,
+          extracted_text: null,
           updated_at: new Date()
         })
         .where(eq(submissions.id, '93126a34-b3d0-4697-b66e-41035e2ab8da'))
@@ -1077,8 +1077,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // In production, this would download the file from object storage first
       const result = await documentProcessor.processDocument(normalizedPath, {
         title: submissionData.title,
-        period: submissionData.time_period,
-        location: submissionData.location,
+        period: submissionData.time_period || undefined,
+        location: submissionData.location || undefined,
         contributor: submissionData.contributor_name,
         submissionId: submissionData.id
       });

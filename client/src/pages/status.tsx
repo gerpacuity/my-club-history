@@ -215,7 +215,7 @@ export default function StatusPage() {
       submission.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       submission.contributor_name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = filterStatus === 'all' || submission.status === filterStatus;
-    const matchesType = filterType === 'all' || submission.file_type === filterType;
+    const matchesType = filterType === 'all' || submission.content_type === filterType;
     const matchesProject = !projectFilter || submission.book_project_id === projectFilter;
     return matchesSearch && matchesStatus && matchesType && matchesProject;
   });
@@ -241,7 +241,7 @@ export default function StatusPage() {
   const getFileIcon = (fileType: string) => {
     switch (fileType) {
       case 'audio': return <FileAudio className="h-4 w-4 text-blue-600" />;
-      case 'photo': return <FileImage className="h-4 w-4 text-green-600" />;
+      case 'photo': case 'image': return <FileImage className="h-4 w-4 text-green-600" />;
       case 'document': return <FileText className="h-4 w-4 text-purple-600" />;
       default: return <FileText className="h-4 w-4 text-gray-600" />;
     }
@@ -391,9 +391,9 @@ export default function StatusPage() {
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center">
-                          {getFileIcon(submission.file_type || '')}
+                          {getFileIcon(submission.content_type || '')}
                           <span className="ml-2 text-sm font-medium capitalize">
-                            {submission.file_type || 'Unknown'}
+                            {submission.content_type || 'Unknown'}
                           </span>
                         </div>
                       </td>
@@ -427,7 +427,7 @@ export default function StatusPage() {
                               size="sm"
                               onClick={() => {
                                 const fileUrl = getFileUrl(submission)!;
-                                if (submission.file_type === 'photo') {
+                                if (submission.content_type === 'photo' || submission.content_type === 'image') {
                                   // For images, open in a new window with proper image display
                                   const newWindow = window.open('', '_blank');
                                   if (newWindow) {
@@ -486,13 +486,13 @@ export default function StatusPage() {
                                 }
                               }}
                             >
-                              {getViewButtonText(submission.file_type || '')}
+                              {getViewButtonText(submission.content_type || '')}
                               <ExternalLink className="ml-1 h-3 w-3" />
                             </Button>
                           )}
                           
                           {/* View Full Transcript */}
-                          {submission.file_type === 'audio' && submission.transcript && submission.status === 'transcribed' && (
+                          {submission.content_type === 'audio' && submission.extracted_text && submission.status === 'transcribed' && (
                             <Button 
                               variant="outline" 
                               size="sm"
@@ -520,7 +520,7 @@ export default function StatusPage() {
                                             Date: ${submission.created_at ? format(new Date(submission.created_at), 'MMM d, yyyy') : 'Unknown'}
                                           </div>
                                         </div>
-                                        <div class="transcript">${submission.transcript}</div>
+                                        <div class="transcript">${submission.extracted_text}</div>
                                       </body>
                                     </html>
                                   `);
@@ -534,7 +534,7 @@ export default function StatusPage() {
                           )}
                           
                           {/* Download Original Audio File */}
-                          {submission.file_type === 'audio' && (
+                          {submission.content_type === 'audio' && (
                             <Button 
                               variant="outline" 
                               size="sm"
@@ -565,7 +565,7 @@ export default function StatusPage() {
                           )}
 
                           {/* Download Transcript */}
-                          {submission.file_type === 'audio' && submission.transcript && submission.status === 'transcribed' && (
+                          {submission.content_type === 'audio' && submission.extracted_text && submission.status === 'transcribed' && (
                             <Button 
                               variant="outline" 
                               size="sm"
@@ -577,7 +577,7 @@ Date: ${submission.created_at ? format(new Date(submission.created_at), 'MMM d, 
 
 ---
 
-${submission.transcript}`;
+${submission.extracted_text}`;
                                 
                                 const blob = new Blob([content], { type: 'text/plain' });
                                 const url = URL.createObjectURL(blob);

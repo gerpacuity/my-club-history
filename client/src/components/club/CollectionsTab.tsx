@@ -86,7 +86,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
     const matchesSearch = submission.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          submission.contributor_name?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = filterStatus === 'all' || submission.status === filterStatus;
-    const matchesType = filterType === 'all' || submission.file_type === filterType || submission.source_type === filterType;
+    const matchesType = filterType === 'all' || submission.content_type === filterType || submission.source_type === filterType;
     return matchesSearch && matchesStatus && matchesType;
   });
 
@@ -118,7 +118,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
 
   const isReadyForDraft = (submission: Submission) => {
     // Images are always ready for draft use
-    if (submission.file_type === 'photo' || submission.file_type === 'image') {
+    if (submission.content_type === 'photo' || submission.content_type === 'image') {
       return true;
     }
     return submission.status === 'transcribed'; // Audio/docs need transcription
@@ -442,15 +442,15 @@ function ContentViewer({ submission }: { submission: Submission }) {
                 )}
               </div>
             </div>
-            {submission.transcript && submission.transcript.trim() && (
+            {(submission.extracted_text || submission.transcript) && (submission.extracted_text || submission.transcript)?.trim() && (
               <div>
                 <h4 className="font-medium mb-2">Content:</h4>
                 <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
-                  {submission.transcript}
+                  {submission.extracted_text || submission.transcript}
                 </div>
               </div>
             )}
-            {(!submission.transcript || submission.transcript.trim() === '') && submission.audio_file_path && (
+            {(!(submission.extracted_text || submission.transcript) || (submission.extracted_text || submission.transcript)?.trim() === '') && submission.audio_file_path && (
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-700">
                 Text extraction is being processed...
               </div>
@@ -486,8 +486,8 @@ function ContentViewer({ submission }: { submission: Submission }) {
           </div>
         )}
         
-        {/* Fallback: Any content with transcript that hasn't been handled above */}
-        {submission.transcript && submission.transcript.trim() && 
+        {/* Fallback: Any content with extracted text that hasn't been handled above */}
+        {(submission.extracted_text || submission.transcript) && (submission.extracted_text || submission.transcript)?.trim() && 
          fileType !== 'audio' && 
          !(fileType === 'url' && submission.source_url && isValidExternalUrl(submission.source_url)) && (
           <div className="space-y-4">
@@ -503,7 +503,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
             <div>
               <h4 className="font-medium mb-2">Content:</h4>
               <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
-                {submission.transcript}
+                {submission.extracted_text || submission.transcript}
               </div>
             </div>
             <div className="bg-green-50 border border-green-200 rounded p-3">
