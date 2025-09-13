@@ -1066,16 +1066,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Submission is not a document or has no file path' });
       }
 
-      // Get object file from storage
+      // Get object file from storage and download content
       const { ObjectStorageService } = await import('./objectStorage');
       const storageService = new ObjectStorageService();
-      const normalizedPath = storageService.normalizeObjectEntityPath(submissionData.audio_file_path);
+      
+      let documentFile;
+      let documentBuffer: Buffer;
+      
+      try {
+        documentFile = await storageService.getObjectEntityFile(submissionData.audio_file_path);
+        
+        // Download document content from object storage
+        const stream = documentFile.createReadStream();
+        const chunks: Buffer[] = [];
+        
+        for await (const chunk of stream) {
+          chunks.push(chunk);
+        }
+        
+        documentBuffer = Buffer.concat(chunks);
+        
+        if (documentBuffer.length === 0) {
+          throw new Error('Downloaded file is empty');
+        }
+        
+        console.log(`Downloaded document from object storage: ${documentBuffer.length} bytes`);
+      } catch (downloadError) {
+        console.error(`Failed to download document from object storage: ${submissionData.audio_file_path}`, downloadError);
+        return res.status(500).json({ 
+          error: 'Failed to download document from storage',
+          details: downloadError instanceof Error ? downloadError.message : 'Unknown download error'
+        });
+      }
       
       const { documentProcessor } = await import('./services/documentProcessor');
       
-      // For now, we'll use the file path directly for processing
-      // In production, this would download the file from object storage first
-      const result = await documentProcessor.processDocument(normalizedPath, {
+      // Process document using the downloaded buffer
+      const result = await documentProcessor.processDocument(documentBuffer, {
         title: submissionData.title,
         period: submissionData.time_period || undefined,
         location: submissionData.location || undefined,

@@ -1,5 +1,3 @@
-import pdf from 'pdf-parse';
-import fs from 'fs/promises';
 import { db } from '../db';
 import { documents, pages, sections, Document, NewDocument, NewPage, NewSection } from '@shared/schema';
 import { eq } from 'drizzle-orm';
@@ -32,7 +30,7 @@ export class DocumentProcessor {
    * Extracts text and creates logical sections for relevance scoring
    */
   async processDocument(
-    filePath: string,
+    documentBuffer: Buffer,
     metadata: {
       title: string;
       period?: string;
@@ -42,7 +40,7 @@ export class DocumentProcessor {
     }
   ): Promise<ProcessingResult> {
     try {
-      console.log(`[DocumentProcessor] Starting processing of ${filePath}`);
+      console.log(`[DocumentProcessor] Starting processing of ${metadata.title} (${documentBuffer.length} bytes)`);
       
       // Create document record
       const docResult = await db
@@ -60,11 +58,30 @@ export class DocumentProcessor {
       const document = docResult[0];
       console.log(`[DocumentProcessor] Created document record: ${document.id}`);
 
-      // Read and parse PDF
-      const buffer = await fs.readFile(filePath);
-      const data = await pdf(buffer);
-      
-      console.log(`[DocumentProcessor] PDF parsed: ${data.numpages} pages, ${data.text.length} characters`);
+      // Parse PDF directly from buffer with lazy import
+      let data;
+      try {
+        // Lazy import pdf-parse to avoid module side effects
+        let pdf: any;
+        try {
+          ({ default: pdf } = await import('pdf-parse/lib/pdf-parse.js'));
+        } catch {
+          ({ default: pdf } = await import('pdf-parse'));
+        }
+
+        data = await pdf(documentBuffer);
+        console.log(`[DocumentProcessor] PDF parsed: ${data.numpages} pages, ${data.text.length} characters`);
+      } catch (pdfError) {
+        console.error(`[DocumentProcessor] Failed to parse PDF: ${pdfError instanceof Error ? pdfError.message : 'Unknown error'}`);
+        
+        // Update document status to error
+        await db
+          .update(documents)
+          .set({ status: 'error' })
+          .where(eq(documents.id, document.id));
+          
+        throw new Error(`Failed to parse PDF document: ${pdfError instanceof Error ? pdfError.message : 'Unknown error'}`);
+      }
 
       // Process each page
       const processedPages = [];

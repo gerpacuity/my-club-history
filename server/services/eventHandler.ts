@@ -279,9 +279,9 @@ async function extractDocumentText(submission: any): Promise<string | null> {
         // Import the legacy build for Node.js environments
         const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
         
-        // Load PDF document
+        // Load PDF document - convert Buffer to Uint8Array for pdfjs-dist compatibility
         const loadingTask = pdfjsLib.getDocument({ 
-          data: documentBuffer,
+          data: new Uint8Array(documentBuffer),
           useSystemFonts: true,
           // Disable workers in Node.js environment
           useWorkerFetch: false,
