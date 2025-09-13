@@ -5,6 +5,7 @@ import { gladiaService } from './gladia';
 import { ObjectStorageService } from '../objectStorage';
 import { attributionService, type AttributionMetadata } from './attributionService';
 import OpenAI from 'openai';
+import Anthropic from '@anthropic-ai/sdk';
 
 interface ProcessingState {
   [submissionId: string]: boolean;
@@ -271,39 +272,43 @@ async function extractDocumentText(submission: any): Promise<string | null> {
       // Plain text files
       return documentBuffer.toString('utf8');
     } else if (extension === 'pdf' || extension === 'doc' || extension === 'docx') {
-      // For PDFs and Word documents, use GPT-4 to extract text
+      // For PDFs and Word documents, use Claude for text extraction
       // Convert to base64 for API
       const base64Content = documentBuffer.toString('base64');
       
-      const openai = new OpenAI({
-        apiKey: process.env.OPENAI_API_KEY,
+      const anthropic = new Anthropic({
+        apiKey: process.env.ANTHROPIC_API_KEY,
       });
 
-      const response = await openai.chat.completions.create({
-        model: 'gpt-4o',
+      const response = await anthropic.messages.create({
+        model: 'claude-3-5-sonnet-20241022',
+        max_tokens: 12000,
         messages: [
-          {
-            role: 'system',
-            content: 'You are a document text extraction expert. Extract all readable text content from the provided document. Return only the extracted text content, no commentary or formatting notes.'
-          },
           {
             role: 'user',
             content: [
               {
                 type: 'text',
-                text: `Extract all text content from this ${extension?.toUpperCase()} document. Preserve formatting and structure where possible.`
+                text: `Extract all readable text content from this ${extension?.toUpperCase()} document. Preserve formatting and structure where possible. Return only the extracted text content, no commentary or formatting notes.\n\nDocument filename: ${filename}`
               },
               {
-                type: 'text',
-                text: `Document filename: ${filename}`
+                type: 'document',
+                source: {
+                  type: 'base64',
+                  media_type: 'application/pdf',
+                  data: base64Content
+                }
               }
             ]
           }
-        ],
-        max_tokens: 12000, // Increased for longer vintage documents and multi-page PDFs
+        ]
       });
 
-      return response.choices[0]?.message?.content || null;
+      const content = response.content[0];
+      if (content.type === 'text') {
+        return content.text;
+      }
+      return null;
     } else {
       // Try to read as text for other file types
       const textContent = documentBuffer.toString('utf8');
