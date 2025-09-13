@@ -150,6 +150,8 @@ export const documents = pgTable("documents", {
   period: varchar("period"),
   location: varchar("location"),
   contributor: varchar("contributor"),
+  file_path: varchar("file_path"), // Object storage path for the uploaded PDF
+  extract_intent: boolean("extract_intent").notNull().default(false), // Stage 1: User wants text extraction?
   status: varchar("status").notNull().default('uploaded'), // uploaded -> processing -> transcribed
   created_at: timestamp("created_at").defaultNow(),
 });
@@ -158,6 +160,8 @@ export const pages = pgTable("pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   doc_id: varchar("doc_id").notNull().references(() => documents.id),
   page_num: integer("page_num").notNull(),
+  width: integer("width"), // PDF page width for overlay positioning
+  height: integer("height"), // PDF page height for overlay positioning
   thumb_url: varchar("thumb_url"),
 });
 
@@ -175,7 +179,7 @@ export const sections = pgTable("sections", {
 export const extractions = pgTable("extractions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   section_id: varchar("section_id").notNull().references(() => sections.id),
-  ocr_provider: varchar("ocr_provider").notNull(), // tesseract | gpt5-vision
+  ocr_provider: varchar("ocr_provider").notNull(), // tesseract | gpt5-vision | gcloud-vision
   text: text("text"),
   confidence: varchar("confidence"), // Store as string for flexibility
   tokens_used: integer("tokens_used"),
