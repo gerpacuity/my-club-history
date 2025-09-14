@@ -219,7 +219,7 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
     );
   }
 
-  const { document, pages, sections } = documentData;
+  const { pages, sections, ...document } = documentData;
   const selectedSections = sections.filter(s => s.selected);
   const estimatedCost = selectedSections.length * 0.003;
 
