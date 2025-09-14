@@ -956,7 +956,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         selected: false // Default to not selected
       }));
 
-      const savedSections = await db.insert(sections).values(sectionsData).returning();
+      // Only insert if there are sections to save
+      const savedSections = sectionsData.length > 0 
+        ? await db.insert(sections).values(sectionsData).returning()
+        : [];
 
       // Update document status to indicate analysis is complete
       await db.update(documents)
