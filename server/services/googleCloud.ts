@@ -35,7 +35,7 @@ export interface OCRResult {
 /**
  * Convert PDF buffer to image for Vision API processing
  */
-async function convertPdfToImage(pdfBuffer: Buffer): Promise<Buffer> {
+export async function convertPdfToImage(pdfBuffer: Buffer): Promise<Buffer> {
   // Write PDF buffer to temporary file
   const tempPdfPath = join(tmpdir(), `pdf_${Date.now()}.pdf`);
   writeFileSync(tempPdfPath, pdfBuffer);

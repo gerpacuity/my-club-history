@@ -9,7 +9,7 @@ import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
 import { YouTubeService } from "./services/youtube-service.js";
-import { analyzeDocumentLayout, extractTextFromRegion, trackOCRUsage, canProcessOCR } from "./services/googleCloud";
+import { analyzeDocumentLayout, extractTextFromRegion, trackOCRUsage, canProcessOCR, convertPdfToImage } from "./services/googleCloud";
 
 // Start the event processing loop
 startEventLoop();
@@ -801,6 +801,197 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error deleting book project:', error);
       res.status(500).json({ error: 'Failed to delete book project' });
+    }
+  });
+
+  // Stage 2 API: Get documents waiting for section selection
+  app.get("/api/documents/pending-selection", async (req, res) => {
+    try {
+      const pendingDocuments = await db
+        .select({
+          id: documents.id,
+          title: documents.title,
+          file_path: documents.file_path,
+          status: documents.status,
+          submission_id: documents.submission_id,
+          created_at: documents.created_at
+        })
+        .from(documents)
+        .where(and(
+          eq(documents.extract_intent, true),
+          inArray(documents.status, ['uploaded', 'analyzed'])
+        ))
+        .orderBy(desc(documents.created_at));
+
+      res.json({ documents: pendingDocuments });
+    } catch (error) {
+      console.error('Error fetching pending documents:', error);
+      res.status(500).json({ error: 'Failed to fetch pending documents' });
+    }
+  });
+
+  // Stage 2 API: Analyze document layout and save sections
+  app.post("/api/documents/:id/analyze-layout", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Get document from database
+      const [document] = await db.select().from(documents).where(eq(documents.id, id));
+      if (!document) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+
+      // Cost control: Check if we can process OCR for this document
+      if (!canProcessOCR(document.id)) {
+        return res.status(429).json({ 
+          error: 'OCR processing limit exceeded for this document. Please contact support.' 
+        });
+      }
+
+      // Idempotency: Check for existing pages/sections and clean them up
+      const existingPages = await db.select().from(pages).where(eq(pages.doc_id, id));
+      if (existingPages.length > 0) {
+        // Delete existing sections first (foreign key constraint)
+        await db.delete(sections).where(eq(sections.doc_id, id));
+        // Then delete existing pages  
+        await db.delete(pages).where(eq(pages.doc_id, id));
+        console.log(`Cleaned up ${existingPages.length} existing pages for document ${id}`);
+      }
+
+      // Download file from object storage
+      const objectStorageService = new ObjectStorageService();
+      const fileBuffer = await objectStorageService.downloadFileAsBuffer(document.file_path);
+      
+      // Determine MIME type from file path
+      const mimeType = document.file_path.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg';
+      
+      // Track OCR usage before processing
+      trackOCRUsage(document.id, 1);
+      
+      // Analyze document layout using Google Cloud
+      const layoutSections = await analyzeDocumentLayout(fileBuffer, mimeType);
+      
+      // Create a page record (assuming single page for now)
+      const [page] = await db.insert(pages).values({
+        doc_id: document.id,
+        page_num: 1,
+        width: 2000, // Standard width from PDF conversion
+        height: 2800, // Standard height from PDF conversion
+        thumb_url: `/api/documents/${document.id}/image`
+      }).returning();
+
+      // Save layout sections to database
+      const sectionsData = layoutSections.map(section => ({
+        doc_id: document.id,
+        page_id: page.id,
+        bbox: JSON.stringify(section.bbox),
+        preview_text: section.text.substring(0, 200), // First 200 chars for preview
+        section_type: section.type,
+        selected: false // Default to not selected
+      }));
+
+      const savedSections = await db.insert(sections).values(sectionsData).returning();
+
+      // Update document status to indicate analysis is complete
+      await db.update(documents)
+        .set({ 
+          status: 'analyzed',
+          updated_at: new Date()
+        })
+        .where(eq(documents.id, document.id));
+
+      res.json({ 
+        message: 'Document layout analyzed successfully',
+        sections: savedSections.length,
+        page,
+        documentId: document.id
+      });
+    } catch (error) {
+      console.error('Error analyzing document layout:', error);
+      res.status(500).json({ error: 'Failed to analyze document layout' });
+    }
+  });
+
+  // Stage 2 API: Get document with sections for selection interface
+  app.get("/api/documents/:id/sections", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Get document with its pages and sections
+      const [document] = await db.select().from(documents).where(eq(documents.id, id));
+      if (!document) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+
+      const documentPages = await db.select().from(pages).where(eq(pages.doc_id, id));
+      const documentSections = await db.select().from(sections).where(eq(sections.doc_id, id));
+
+      res.json({
+        document,
+        pages: documentPages,
+        sections: documentSections.map(section => ({
+          ...section,
+          bbox: JSON.parse(section.bbox) // Parse JSON bbox back to object
+        }))
+      });
+    } catch (error) {
+      console.error('Error fetching document sections:', error);
+      res.status(500).json({ error: 'Failed to fetch document sections' });
+    }
+  });
+
+  // Stage 2 API: Update section selection
+  app.put("/api/sections/:id/select", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { selected } = req.body;
+      
+      const [updatedSection] = await db.update(sections)
+        .set({ selected })
+        .where(eq(sections.id, id))
+        .returning();
+
+      if (!updatedSection) {
+        return res.status(404).json({ error: 'Section not found' });
+      }
+
+      res.json({ section: updatedSection });
+    } catch (error) {
+      console.error('Error updating section selection:', error);
+      res.status(500).json({ error: 'Failed to update section selection' });
+    }
+  });
+
+  // Stage 2 API: Get document image for PDF viewer
+  app.get("/api/documents/:id/image", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Get document from database  
+      const [document] = await db.select().from(documents).where(eq(documents.id, id));
+      if (!document) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+
+      // Download and convert file to image
+      const objectStorageService = new ObjectStorageService();
+      const fileBuffer = await objectStorageService.downloadFileAsBuffer(document.file_path);
+      
+      let imageBuffer: Buffer;
+      if (document.file_path.toLowerCase().endsWith('.pdf')) {
+        // Convert PDF to image using the same function as Google Cloud service
+        imageBuffer = await convertPdfToImage(fileBuffer);
+        res.set('Content-Type', 'image/png');
+      } else {
+        // Return image as-is
+        imageBuffer = fileBuffer;
+        res.set('Content-Type', 'image/jpeg');
+      }
+      
+      res.send(imageBuffer);
+    } catch (error) {
+      console.error('Error serving document image:', error);
+      res.status(500).json({ error: 'Failed to serve document image' });
     }
   });
 
