@@ -168,6 +168,12 @@ export default function PublicProjectPage() {
             extractIntent: extractIntent // Pass extract intent from checkbox state
           };
           
+          console.log('DEBUG: File processed with extractIntent:', {
+            fileName: file.name,
+            extractIntent: extractIntent,
+            fileInfoExtractIntent: fileInfo.extractIntent
+          });
+          
           newFiles.push(fileInfo);
         } catch (fileError) {
           console.error('Error processing individual file:', file.name, fileError);
@@ -532,6 +538,13 @@ export default function PublicProjectPage() {
           // Set status directly if we have text content
           ...(file.status && { status: file.status })
         };
+
+        console.log('DEBUG: Submitting data with extractIntent:', {
+          fileName: file.name,
+          fileExtractIntent: file.extractIntent,
+          submissionExtractIntent: submissionData.extractIntent,
+          fullSubmissionData: submissionData
+        });
 
         const response = await fetch(`/api/public/project/${shareId}/submit`, {
           method: 'POST',
