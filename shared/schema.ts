@@ -153,6 +153,8 @@ export const documents = pgTable("documents", {
   file_path: varchar("file_path"), // Object storage path for the uploaded PDF
   extract_intent: boolean("extract_intent").notNull().default(false), // Stage 1: User wants text extraction?
   status: varchar("status").notNull().default('uploaded'), // uploaded -> processing -> transcribed
+  external_ocr_needed: boolean("external_ocr_needed").notNull().default(false), // Flagged for external OCR processing
+  external_ocr_text: text("external_ocr_text"), // Text pasted from external OCR (Gemini results)
   created_at: timestamp("created_at").defaultNow(),
 });
 
