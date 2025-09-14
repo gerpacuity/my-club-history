@@ -11,6 +11,7 @@ import { anthropicService } from "./services/anthropic";
 import { YouTubeService } from "./services/youtube-service.js";
 import { analyzeDocumentLayout, extractTextFromRegion, trackOCRUsage, canProcessOCR, convertPdfToImage, convertPdfPageToImage, cropImageRegion, scaleBbox } from "./services/googleCloud";
 import { requireAdminAuth, authenticateAdmin } from "./middleware/auth";
+import { contentFilterService } from "./services/contentFilterService";
 
 // Start the event processing loop
 startEventLoop();
@@ -2272,6 +2273,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Get full document error:', error);
       res.status(500).json({
         error: 'Failed to retrieve document details',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // AI-based content filtering endpoint
+  app.post("/api/documents/:id/filter-content", async (req, res) => {
+    try {
+      const { id: documentId } = req.params;
+      const { subject, context, keywords, excludeKeywords, projectId } = req.body;
+
+      if (!subject) {
+        return res.status(400).json({ 
+          error: "Subject is required for content filtering" 
+        });
+      }
+
+      console.log(`[API] Starting content filtering for document ${documentId} with subject: ${subject}`);
+
+      const filterCriteria = {
+        subject,
+        context,
+        keywords: keywords || [],
+        excludeKeywords: excludeKeywords || []
+      };
+
+      // Use the content filtering service
+      const filterResponse = await contentFilterService.filterDocumentContent(
+        documentId, 
+        filterCriteria,
+        projectId
+      );
+
+      console.log(`[API] Content filtering completed: ${filterResponse.results.length} relevant sections found`);
+
+      res.json({
+        success: true,
+        message: `Content filtering completed - found ${filterResponse.results.length} relevant sections`,
+        data: filterResponse
+      });
+
+    } catch (error) {
+      console.error('[API] Content filtering error:', error);
+      
+      if (error instanceof Error) {
+        if (error.message.includes('not found')) {
+          return res.status(404).json({ 
+            error: error.message 
+          });
+        }
+        if (error.message.includes('No full-document OCR extractions')) {
+          return res.status(400).json({ 
+            error: "This document has not been processed with full-document OCR yet. Please run OCR extraction first.",
+            details: error.message
+          });
+        }
+        if (error.message.includes('API key not configured')) {
+          return res.status(503).json({ 
+            error: "AI content filtering is not available - missing API configuration",
+            details: error.message
+          });
+        }
+      }
+
+      res.status(500).json({
+        error: 'Failed to filter document content',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get previously filtered content for a document
+  app.get("/api/documents/:id/filtered-content", async (req, res) => {
+    try {
+      const { id: documentId } = req.params;
+
+      console.log(`[API] Retrieving filtered content for document ${documentId}`);
+
+      const filteredContent = await contentFilterService.getFilteredContent(documentId);
+
+      if (filteredContent.length === 0) {
+        return res.json({
+          success: true,
+          message: "No filtered content found for this document",
+          data: {
+            documentId,
+            results: []
+          }
+        });
+      }
+
+      res.json({
+        success: true,
+        message: `Found ${filteredContent.length} previously filtered sections`,
+        data: {
+          documentId,
+          results: filteredContent
+        }
+      });
+
+    } catch (error) {
+      console.error('[API] Get filtered content error:', error);
+      res.status(500).json({
+        error: 'Failed to retrieve filtered content',
         details: error instanceof Error ? error.message : 'Unknown error'
       });
     }
