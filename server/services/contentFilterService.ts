@@ -26,6 +26,7 @@ interface FilteredContent {
   confidence: 'high' | 'medium' | 'low';
   originalLength: number;
   filteredLength: number;
+  extractionId?: string; // ID from database after storing
 }
 
 interface FilterResponse {
@@ -75,17 +76,36 @@ export class ContentFilterService {
       // Get project context if projectId provided
       let projectContext = '';
       if (projectId) {
-        const project = await db
+        // First, try to use projectId directly as bookProject.id
+        let project = await db
           .select()
           .from(bookProjects)
           .where(eq(bookProjects.id, projectId))
           .limit(1);
+        
+        // If not found, try to resolve projectId as submission_id
+        if (project.length === 0) {
+          const submission = await db
+            .select({ book_project_id: submissions.book_project_id })
+            .from(submissions)
+            .where(eq(submissions.id, projectId))
+            .limit(1);
+          
+          if (submission.length > 0 && submission[0].book_project_id) {
+            project = await db
+              .select()
+              .from(bookProjects)
+              .where(eq(bookProjects.id, submission[0].book_project_id))
+              .limit(1);
+          }
+        }
         
         if (project.length > 0) {
           projectContext = project[0].context || '';
           // Merge project keywords with criteria keywords
           const projectKeywords = project[0].keywords || [];
           criteria.keywords = [...(criteria.keywords || []), ...projectKeywords];
+          console.log(`[ContentFilterService] Using project context from: ${project[0].title}`);
         }
       }
 
@@ -96,7 +116,10 @@ export class ContentFilterService {
           page: pages
         })
         .from(extractions)
-        .leftJoin(pages, eq(pages.id, eq(extractions.page_number, pages.page_num)))
+        .leftJoin(pages, and(
+          eq(pages.doc_id, extractions.doc_id),
+          eq(pages.page_num, extractions.page_number)
+        ))
         .where(
           and(
             eq(extractions.doc_id, documentId),
@@ -392,7 +415,7 @@ ${page.text}
   }
 
   /**
-   * Store filtered results in the extractions table
+   * Store filtered results in the extractions table and update results with extractionIds
    */
   private async storeFilteredResults(documentId: string, results: FilteredContent[]): Promise<void> {
     if (results.length === 0) return;
@@ -407,7 +430,15 @@ ${page.text}
       extraction_type: 'subject_filtered'
     }));
 
-    await db.insert(extractions).values(insertData);
+    const insertedExtractions = await db.insert(extractions).values(insertData).returning();
+    
+    // Update results with extractionIds
+    insertedExtractions.forEach((extraction, index) => {
+      if (results[index]) {
+        results[index].extractionId = extraction.id;
+      }
+    });
+
     console.log(`[ContentFilterService] Stored ${insertData.length} filtered extractions in database`);
   }
 
