@@ -118,6 +118,9 @@ export async function analyzeDocumentLayout(
     const textAnnotations = result.textAnnotations || [];
     const sections: LayoutSection[] = [];
 
+    console.log(`Document AI Analysis: Found ${textAnnotations.length} text annotations`);
+    console.log('First annotation (full text):', textAnnotations[0]?.description?.substring(0, 100));
+
     // Skip the first annotation (full text) and process individual blocks
     for (let i = 1; i < textAnnotations.length; i++) {
       const annotation = textAnnotations[i];
