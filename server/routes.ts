@@ -386,7 +386,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: status
       }).returning();
 
-      // Stage 1: Create document record if extractIntent is true for document/image files
+      // Stage 1: Create document record for ALL document/image files
       console.log('Stage 1 OCR Workflow - Checking conditions:', {
         extractIntent: extractIntent,
         hasAudioFilePath: !!audioFilePath,
@@ -396,27 +396,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         submissionTitle: validatedData.title
       });
 
-      if (extractIntent && audioFilePath && (validatedData.content_type === 'document' || validatedData.content_type === 'image')) {
-        console.log('Stage 1 OCR Workflow - Creating document record for OCR processing');
+      if (audioFilePath && (validatedData.content_type === 'document' || validatedData.content_type === 'image')) {
+        console.log('Stage 1 OCR Workflow - Creating document record for document/image upload');
         
         const [document] = await db.insert(documents).values({
           submission_id: submission.id,
           title: validatedData.title,
           file_path: audioFilePath, // Object storage path for Google Cloud processing
-          extract_intent: true, // Stage 1: Mark for text extraction
+          extract_intent: !!extractIntent, // Store the original extractIntent flag for OCR processing
           status: 'uploaded'
         }).returning();
 
         console.log('Stage 1 OCR Workflow - Document record created successfully:', {
           documentId: document.id,
           submissionId: submission.id,
-          extractIntent: true,
+          extractIntent: !!extractIntent,
           contentType: validatedData.content_type,
           filePath: audioFilePath
         });
       } else {
         console.log('Stage 1 OCR Workflow - Skipping document creation. Conditions not met:', {
-          extractIntentMet: !!extractIntent,
+          extractIntentValue: extractIntent,
           filePathMet: !!audioFilePath,
           contentTypeMet: validatedData.content_type === 'document' || validatedData.content_type === 'image',
           contentType: validatedData.content_type
@@ -482,6 +482,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         original_filename: originalFilename, // Store original filename
         status: initialStatus
       }).returning();
+
+      // Create document record for document/image uploads in private submission endpoint
+      const { extractIntent } = req.body;
+      if (audioFilePath && (validatedData.content_type === 'document' || validatedData.content_type === 'image')) {
+        console.log('Private submission - Creating document record for document/image upload:', {
+          submissionId: submission.id,
+          contentType: validatedData.content_type,
+          filePath: audioFilePath,
+          extractIntent: !!extractIntent
+        });
+        
+        const [document] = await db.insert(documents).values({
+          submission_id: submission.id,
+          title: validatedData.title,
+          file_path: audioFilePath,
+          extract_intent: !!extractIntent, // Store the original extractIntent flag for OCR processing
+          status: 'uploaded'
+        }).returning();
+
+        console.log('Private submission - Document record created successfully:', {
+          documentId: document.id,
+          submissionId: submission.id
+        });
+      }
 
       res.json({ submission });
     } catch (error) {
