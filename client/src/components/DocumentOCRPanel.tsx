@@ -219,8 +219,8 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
     );
   }
 
-  const { pages, sections, ...document } = documentData;
-  const selectedSections = sections.filter(s => s.selected);
+  const { pages, sections, ...document } = documentData as any;
+  const selectedSections = sections.filter((s: any) => s.selected);
   const estimatedCost = selectedSections.length * 0.003;
 
   return (
@@ -294,7 +294,7 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
               {/* Document Image with Overlays */}
               <div className="space-y-4">
                 <h3 className="font-medium">Document Preview</h3>
-                {pages.map((page) => (
+                {pages.map((page: any) => (
                   <div key={page.id} className="relative border rounded-lg overflow-hidden bg-gray-50">
                     {!imageLoaded && (
                       <div className="aspect-[8.5/11] flex items-center justify-center">
@@ -312,8 +312,8 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
                       
                       {/* Section Overlays */}
                       {imageLoaded && sections
-                        .filter(section => section.page_id === page.id)
-                        .map((section) => {
+                        .filter((section: any) => section.page_id === page.id)
+                        .map((section: any) => {
                           const scaleX = imageDimensions.width > 0 ? 1 : 1;
                           const scaleY = imageDimensions.height > 0 ? 1 : 1;
                           
@@ -349,7 +349,7 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
               <div className="space-y-4">
                 <h3 className="font-medium">Detected Sections</h3>
                 <div className="space-y-2 max-h-96 overflow-y-auto">
-                  {sections.map((section) => (
+                  {sections.map((section: any) => (
                     <div
                       key={section.id}
                       className={`p-3 border rounded-lg cursor-pointer transition-colors ${
