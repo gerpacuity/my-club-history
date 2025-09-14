@@ -10,6 +10,7 @@ import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
 import { YouTubeService } from "./services/youtube-service.js";
 import { analyzeDocumentLayout, extractTextFromRegion, trackOCRUsage, canProcessOCR, convertPdfToImage, convertPdfPageToImage, cropImageRegion, scaleBbox } from "./services/googleCloud";
+import { pdfTextExtractionService } from "./services/pdfTextExtraction";
 import { requireAdminAuth, authenticateAdmin } from "./middleware/auth";
 import { contentFilterService } from "./services/contentFilterService";
 
@@ -1294,98 +1295,155 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let totalTokensUsed = 0;
 
       if (mimeType === 'application/pdf') {
-        // For PDFs, check page count and enforce 20-page limit
-        try {
-          const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-          const loadingTask = pdfjsLib.getDocument({ 
-            data: new Uint8Array(fileBuffer),
-            useSystemFonts: true,
-            useWorkerFetch: false,
-            isEvalSupported: false,
-            disableFontFace: true
+        console.log(`Hybrid PDF Processing - Starting analysis for document ${id}`);
+        
+        // Step 1: Attempt direct text extraction first
+        const textExtractionResult = await pdfTextExtractionService.extractTextFromPDF(fileBuffer);
+        console.log(`Hybrid PDF Processing - Text extraction result: success=${textExtractionResult.success}, text-based=${textExtractionResult.isTextBased}, ${textExtractionResult.wordCount} words`);
+        
+        totalPages = textExtractionResult.pageCount;
+        
+        // Enforce 20-page limit
+        if (totalPages > 20) {
+          return res.status(400).json({ 
+            error: `Document has ${totalPages} pages. Full-document processing is limited to 20 pages maximum. Please use the section-based processing for larger documents.`
           });
-          const pdf = await loadingTask.promise;
-          totalPages = pdf.numPages;
+        }
+        
+        if (textExtractionResult.success && textExtractionResult.isTextBased) {
+          // Success: Use extracted text directly (much faster and cheaper)
+          console.log(`Hybrid PDF Processing - Using text extraction (${textExtractionResult.extractionTime}ms)`);
+          
+          const pageResults = await pdfTextExtractionService.extractTextByPages(fileBuffer);
+          
+          for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+            const pageData = pageResults.pages[pageNum - 1] || { text: '', wordCount: 0 };
+            
+            // Minimal token usage for text extraction (much lower cost)
+            const tokensUsed = Math.max(1, Math.ceil(pageData.text.length / 100)); // Much lower token count
+            totalTokensUsed += tokensUsed;
+            
+            // Track usage with text extraction identifier
+            trackOCRUsage(`${document.id}-text-extract-${pageNum}`, tokensUsed);
+            
+            // Store extraction result in database
+            const [extraction] = await db.insert(extractions).values({
+              section_id: null,
+              doc_id: document.id,
+              page_number: pageNum,
+              ocr_provider: 'pdf-text-extraction', // New provider type
+              text: pageData.text,
+              confidence: textExtractionResult.confidence === 'high' ? '95' : 
+                         textExtractionResult.confidence === 'medium' ? '75' : '50',
+              tokens_used: tokensUsed,
+              extraction_type: 'text_extraction'
+            }).returning();
 
-          // Enforce 20-page limit
-          if (totalPages > 20) {
-            return res.status(400).json({ 
-              error: `Document has ${totalPages} pages. Full-document OCR is limited to 20 pages maximum. Please use the section-based OCR for larger documents.`
+            results.push({
+              pageNumber: pageNum,
+              extractionId: extraction.id,
+              text: pageData.text,
+              confidence: textExtractionResult.confidence === 'high' ? 0.95 : 
+                         textExtractionResult.confidence === 'medium' ? 0.75 : 0.50,
+              tokensUsed,
+              wordCount: pageData.wordCount,
+              method: 'text_extraction'
             });
           }
+          
+          console.log(`Hybrid PDF Processing - Text extraction completed: ${totalPages} pages, ${totalTokensUsed} tokens, ${textExtractionResult.wordCount} total words`);
+          
+        } else {
+          // Fallback: Use OCR for scanned/image-based PDFs
+          console.log(`Hybrid PDF Processing - Falling back to OCR processing`);
+          
+          try {
+            const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+            const loadingTask = pdfjsLib.getDocument({ 
+              data: new Uint8Array(fileBuffer),
+              useSystemFonts: true,
+              useWorkerFetch: false,
+              isEvalSupported: false,
+              disableFontFace: true
+            });
+            const pdf = await loadingTask.promise;
+            totalPages = pdf.numPages;
 
-          console.log(`Full-Document OCR - Processing ${totalPages} pages for document ${id}`);
+            console.log(`Hybrid PDF Processing - OCR processing ${totalPages} pages for document ${id}`);
 
-          // Process each page
-          for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-            try {
-              console.log(`Full-Document OCR - Processing page ${pageNum}/${totalPages}`);
-              
-              // Convert specific page to image
-              const pageImageBuffer = await convertPdfPageToImage(fileBuffer, pageNum);
-              
-              // Extract text from entire page using Google Cloud Vision OCR
-              const ocrResult = await extractTextFromRegion(pageImageBuffer);
-              
-              // Estimate tokens used (rough calculation)
-              const tokensUsed = Math.ceil(ocrResult.text.length / 4);
-              totalTokensUsed += tokensUsed;
-              
-              // Track per-page usage
-              trackOCRUsage(`${document.id}-full-page-${pageNum}`, tokensUsed);
-              
-              // Store extraction result in database
-              const [extraction] = await db.insert(extractions).values({
-                section_id: null, // No section for full-document processing
-                doc_id: document.id, // Track document directly
-                page_number: pageNum,
-                ocr_provider: 'gcloud-vision-full',
-                text: ocrResult.text,
-                confidence: Math.round(ocrResult.confidence * 100).toString(),
-                tokens_used: tokensUsed,
-                extraction_type: 'ocr_full'
-              }).returning();
+            // Process each page with OCR
+            for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+              try {
+                console.log(`Hybrid PDF Processing - OCR page ${pageNum}/${totalPages}`);
+                
+                // Convert specific page to image
+                const pageImageBuffer = await convertPdfPageToImage(fileBuffer, pageNum);
+                
+                // Extract text from entire page using Google Cloud Vision OCR
+                const ocrResult = await extractTextFromRegion(pageImageBuffer);
+                
+                // Standard OCR token calculation (higher cost)
+                const tokensUsed = Math.ceil(ocrResult.text.length / 4);
+                totalTokensUsed += tokensUsed;
+                
+                // Track per-page usage
+                trackOCRUsage(`${document.id}-ocr-page-${pageNum}`, tokensUsed);
+                
+                // Store extraction result in database
+                const [extraction] = await db.insert(extractions).values({
+                  section_id: null,
+                  doc_id: document.id,
+                  page_number: pageNum,
+                  ocr_provider: 'gcloud-vision-full',
+                  text: ocrResult.text,
+                  confidence: Math.round(ocrResult.confidence * 100).toString(),
+                  tokens_used: tokensUsed,
+                  extraction_type: 'ocr_full'
+                }).returning();
 
-              results.push({
-                pageNumber: pageNum,
-                extractionId: extraction.id,
-                text: ocrResult.text,
-                confidence: ocrResult.confidence,
-                tokensUsed,
-                wordCount: ocrResult.text.split(/\s+/).filter(word => word.length > 0).length
-              });
+                results.push({
+                  pageNumber: pageNum,
+                  extractionId: extraction.id,
+                  text: ocrResult.text,
+                  confidence: ocrResult.confidence,
+                  tokensUsed,
+                  wordCount: ocrResult.text.split(/\s+/).filter(word => word.length > 0).length,
+                  method: 'ocr_processing'
+                });
 
-              console.log(`Full-Document OCR - Page ${pageNum}: ${ocrResult.text.length} chars, confidence: ${Math.round(ocrResult.confidence * 100)}%, tokens: ${tokensUsed}`);
-              
-            } catch (pageError) {
-              console.error(`Full-Document OCR - Error processing page ${pageNum}:`, pageError);
-              
-              // Store error record
-              const [errorExtraction] = await db.insert(extractions).values({
-                section_id: null,
-                doc_id: document.id,
-                page_number: pageNum,
-                ocr_provider: 'gcloud-vision-full',
-                text: `Error processing page: ${pageError instanceof Error ? pageError.message : 'Unknown error'}`,
-                confidence: '0',
-                tokens_used: 0,
-                extraction_type: 'ocr_full'
-              }).returning();
+                console.log(`Hybrid PDF Processing - OCR Page ${pageNum}: ${ocrResult.text.length} chars, confidence: ${Math.round(ocrResult.confidence * 100)}%, tokens: ${tokensUsed}`);
+                
+              } catch (pageError) {
+                console.error(`Hybrid PDF Processing - Error OCR processing page ${pageNum}:`, pageError);
+                
+                // Store error record
+                const [errorExtraction] = await db.insert(extractions).values({
+                  section_id: null,
+                  doc_id: document.id,
+                  page_number: pageNum,
+                  ocr_provider: 'gcloud-vision-full',
+                  text: `Error processing page: ${pageError instanceof Error ? pageError.message : 'Unknown error'}`,
+                  confidence: '0',
+                  tokens_used: 0,
+                  extraction_type: 'ocr_full'
+                }).returning();
 
-              results.push({
-                pageNumber: pageNum,
-                extractionId: errorExtraction.id,
-                text: '',
-                confidence: 0,
-                tokensUsed: 0,
-                wordCount: 0,
-                error: pageError instanceof Error ? pageError.message : 'Unknown error'
-              });
+                results.push({
+                  pageNumber: pageNum,
+                  extractionId: errorExtraction.id,
+                  text: '',
+                  confidence: 0,
+                  tokensUsed: 0,
+                  wordCount: 0,
+                  method: 'ocr_processing',
+                  error: pageError instanceof Error ? pageError.message : 'Unknown error'
+                });
+              }
             }
+          } catch (pdfError) {
+            console.error('Hybrid PDF Processing - Error in OCR fallback:', pdfError);
+            return res.status(500).json({ error: 'Failed to process PDF document with both text extraction and OCR' });
           }
-        } catch (pdfError) {
-          console.error('Full-Document OCR - Error processing PDF:', pdfError);
-          return res.status(500).json({ error: 'Failed to process PDF document' });
         }
       } else {
         // For single images, process directly
@@ -1415,7 +1473,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             text: ocrResult.text,
             confidence: ocrResult.confidence,
             tokensUsed,
-            wordCount: ocrResult.text.split(/\s+/).filter(word => word.length > 0).length
+            wordCount: ocrResult.text.split(/\s+/).filter(word => word.length > 0).length,
+            method: 'ocr_processing'
           });
 
           console.log(`Full-Document OCR - Image: ${ocrResult.text.length} chars, confidence: ${Math.round(ocrResult.confidence * 100)}%`);
@@ -1440,12 +1499,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const successCount = results.filter(r => !r.error).length;
       const totalWords = results.reduce((sum, r) => sum + (r.wordCount || 0), 0);
       const avgConfidence = results.filter(r => !r.error).reduce((sum, r) => sum + r.confidence, 0) / Math.max(successCount, 1);
-
-      console.log(`Full-Document OCR - Completed processing ${totalPages} pages (${successCount} successful), total tokens: ${totalTokensUsed}, total words: ${totalWords}`);
+      
+      // Determine processing method statistics
+      const textExtractionPages = results.filter(r => r.method === 'text_extraction').length;
+      const ocrPages = results.filter(r => r.method === 'ocr_processing').length;
+      const processingMethod = textExtractionPages > 0 ? 
+        (ocrPages > 0 ? 'hybrid' : 'text_extraction') : 
+        'ocr_processing';
+      
+      console.log(`Hybrid PDF Processing - Completed processing ${totalPages} pages (${successCount} successful), method: ${processingMethod}, tokens: ${totalTokensUsed}, words: ${totalWords}`);
 
       res.json({
         message: successCount > 0 ? 
-          `Successfully extracted text from ${successCount}/${totalPages} pages` :
+          `Successfully extracted text from ${successCount}/${totalPages} pages using ${processingMethod} method` :
           `Failed to extract text from ${totalPages} pages`,
         results,
         summary: {
@@ -1455,14 +1521,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           totalTokensUsed,
           totalWords,
           averageConfidence: Math.round(avgConfidence * 100),
-          processingType: 'full_document',
+          processingType: 'hybrid_document', // Updated to indicate hybrid capability
+          processingMethod, // 'text_extraction', 'ocr_processing', or 'hybrid'
+          textExtractionPages,
+          ocrPages,
+          costEfficiency: textExtractionPages > 0 ? 
+            `${Math.round((textExtractionPages / totalPages) * 100)}% cost reduction through text extraction` : 
+            'Standard OCR processing costs',
           documentId: document.id
         }
       });
 
     } catch (error) {
-      console.error('Full-Document OCR - Error processing document:', error);
-      res.status(500).json({ error: 'Failed to process document with full OCR' });
+      console.error('Hybrid PDF Processing - Error processing document:', error);
+      res.status(500).json({ error: 'Failed to process document with hybrid text extraction and OCR' });
     }
   });
 
