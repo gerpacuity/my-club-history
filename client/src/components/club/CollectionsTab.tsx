@@ -131,6 +131,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
     return submission.status === 'transcribed'; // Audio/docs need transcription
   };
 
+
   const handleDownload = async (submission: Submission) => {
     if (submission.audio_file_path) {
       try {
@@ -155,20 +156,11 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
   };
 
   const isOCRProcessable = (submission: Submission) => {
-    return (submission.content_type === 'document' || 
-            submission.content_type === 'image') && 
-            isAdmin;
+    // Show OCR button for all documents and images, auth will be checked on click
+    return submission.content_type === 'document' || submission.content_type === 'image';
   };
 
   const handleOCRClick = (submission: Submission) => {
-    if (!isAdmin) {
-      toast({
-        title: "Admin Access Required",
-        description: "OCR processing requires admin authentication.",
-        variant: "destructive",
-      });
-      return;
-    }
     setOcrSubmission(submission);
     setIsOcrModalOpen(true);
   };
@@ -331,7 +323,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                         title="Process OCR"
                         data-testid={`button-ocr-${submission.id}`}
                       >
-                        {!isAdmin ? <Lock className="h-4 w-4" /> : <Zap className="h-4 w-4" />}
+                        <Zap className="h-4 w-4" />
                       </Button>
                     )}
 
