@@ -79,7 +79,14 @@ async function processUploadedSubmissions(): Promise<void> {
       }
       
       if (!submission.audio_file_path) {
-        console.log(`Skipping text-only submission: ${submission.id}`);
+        console.log(`Text-only submission detected: ${submission.id} - marking as transcribed`);
+        // Update text-only submissions to 'transcribed' status to prevent infinite loop
+        await db.update(submissions)
+          .set({ 
+            status: 'transcribed',
+            updated_at: new Date()
+          })
+          .where(eq(submissions.id, submission.id));
         continue;
       }
 

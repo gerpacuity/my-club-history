@@ -9,7 +9,7 @@ import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
 import { YouTubeService } from "./services/youtube-service.js";
-import { analyzeDocumentLayout, extractTextFromRegion, trackOCRUsage, canProcessOCR, convertPdfToImage, convertPdfPageToImage, cropImageRegion, scaleBbox } from "./services/googleCloud";
+// Google Cloud Vision OCR imports removed - using external OCR workflow now
 import { pdfTextExtractionService } from "./services/pdfTextExtraction";
 import { requireAdminAuth, authenticateAdmin } from "./middleware/auth";
 import { contentFilterService } from "./services/contentFilterService";
