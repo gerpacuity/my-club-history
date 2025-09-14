@@ -33,11 +33,28 @@ export interface OCRResult {
 }
 
 /**
- * Convert PDF buffer to image for Vision API processing
+ * Enhanced OCR result for Stage 3 processing
+ */
+export interface EnhancedOCRResult extends OCRResult {
+  tokensUsed?: number;
+  provider?: string;
+  sectionId?: string;
+  pageNumber?: number;
+}
+
+/**
+ * Convert PDF buffer to image for Vision API processing (first page only)
  */
 export async function convertPdfToImage(pdfBuffer: Buffer): Promise<Buffer> {
+  return convertPdfPageToImage(pdfBuffer, 1);
+}
+
+/**
+ * Convert specific PDF page to image for Vision API processing
+ */
+export async function convertPdfPageToImage(pdfBuffer: Buffer, pageNumber: number): Promise<Buffer> {
   // Write PDF buffer to temporary file
-  const tempPdfPath = join(tmpdir(), `pdf_${Date.now()}.pdf`);
+  const tempPdfPath = join(tmpdir(), `pdf_${Date.now()}_${pageNumber}.pdf`);
   writeFileSync(tempPdfPath, pdfBuffer);
 
   try {
@@ -51,8 +68,8 @@ export async function convertPdfToImage(pdfBuffer: Buffer): Promise<Buffer> {
       height: 2800,          // Max height for good OCR quality
     });
 
-    // Convert first page to image
-    const result = await convert(1, { responseType: "buffer" });
+    // Convert specific page to image
+    const result = await convert(pageNumber, { responseType: "buffer" });
     
     // Clean up temp PDF file
     unlinkSync(tempPdfPath);
@@ -123,6 +140,52 @@ export async function analyzeDocumentLayout(
   } catch (error) {
     console.error('Error analyzing document layout:', error);
     throw new Error(`Document layout analysis failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Crop a specific region from an image buffer using Canvas
+ */
+export async function cropImageRegion(
+  imageBuffer: Buffer, 
+  bbox: { x: number; y: number; width: number; height: number }
+): Promise<Buffer> {
+  try {
+    // Static import to avoid dynamic import issues
+    const { createCanvas, loadImage } = require('canvas');
+    
+    // Load the image
+    const image = await loadImage(imageBuffer);
+    
+    // Validate and clamp coordinates to image bounds
+    const actualWidth = image.width;
+    const actualHeight = image.height;
+    
+    const clampedBbox = {
+      x: Math.max(0, Math.min(bbox.x, actualWidth - 1)),
+      y: Math.max(0, Math.min(bbox.y, actualHeight - 1)),
+      width: Math.max(1, Math.min(bbox.width, actualWidth - bbox.x)),
+      height: Math.max(1, Math.min(bbox.height, actualHeight - bbox.y))
+    };
+    
+    console.log(`Cropping region: (${clampedBbox.x}, ${clampedBbox.y}, ${clampedBbox.width}x${clampedBbox.height}) from image ${actualWidth}x${actualHeight}`);
+    
+    // Create canvas for cropped region
+    const canvas = createCanvas(clampedBbox.width, clampedBbox.height);
+    const ctx = canvas.getContext('2d');
+    
+    // Draw the cropped region
+    ctx.drawImage(
+      image,
+      clampedBbox.x, clampedBbox.y, clampedBbox.width, clampedBbox.height, // Source rectangle
+      0, 0, clampedBbox.width, clampedBbox.height                         // Destination rectangle
+    );
+    
+    // Return cropped image as buffer
+    return canvas.toBuffer('image/png');
+  } catch (error) {
+    console.error('Error cropping image region:', error);
+    throw new Error(`Image cropping failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -226,4 +289,23 @@ export function getOCRUsage(documentId: string): OCRUsage | null {
 export function canProcessOCR(documentId: string, maxRequests: number = 10): boolean {
   const usage = getOCRUsage(documentId);
   return !usage || usage.requestCount < maxRequests;
+}
+
+/**
+ * Scale bounding box coordinates from one dimension to another
+ */
+export function scaleBbox(
+  bbox: { x: number; y: number; width: number; height: number },
+  fromDimensions: { width: number; height: number },
+  toDimensions: { width: number; height: number }
+) {
+  const scaleX = toDimensions.width / fromDimensions.width;
+  const scaleY = toDimensions.height / fromDimensions.height;
+  
+  return {
+    x: Math.round(bbox.x * scaleX),
+    y: Math.round(bbox.y * scaleY),
+    width: Math.round(bbox.width * scaleX),
+    height: Math.round(bbox.height * scaleY)
+  };
 }

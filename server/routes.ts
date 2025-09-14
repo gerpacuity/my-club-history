@@ -9,7 +9,8 @@ import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
 import { YouTubeService } from "./services/youtube-service.js";
-import { analyzeDocumentLayout, extractTextFromRegion, trackOCRUsage, canProcessOCR, convertPdfToImage } from "./services/googleCloud";
+import { analyzeDocumentLayout, extractTextFromRegion, trackOCRUsage, canProcessOCR, convertPdfToImage, convertPdfPageToImage, cropImageRegion, scaleBbox } from "./services/googleCloud";
+import { requireAdminAuth, authenticateAdmin } from "./middleware/auth";
 
 // Start the event processing loop
 startEventLoop();
@@ -26,6 +27,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
         object_storage: "configured"
       }
     });
+  });
+
+  // ADMIN AUTHENTICATION ENDPOINTS
+  
+  // Admin login endpoint
+  app.post("/api/admin/login", (req, res) => {
+    try {
+      const { password } = req.body;
+
+      if (!password) {
+        return res.status(400).json({ error: "Password is required" });
+      }
+
+      if (authenticateAdmin(password)) {
+        req.session.isAdmin = true;
+        req.session.adminAuthTime = Date.now();
+        res.json({ 
+          success: true, 
+          message: "Admin authentication successful",
+          expiresIn: 24 * 60 * 60 * 1000 // 24 hours in milliseconds
+        });
+      } else {
+        res.status(401).json({ error: "Invalid admin password" });
+      }
+    } catch (error) {
+      console.error("Admin login error:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Admin logout endpoint
+  app.post("/api/admin/logout", (req, res) => {
+    try {
+      req.session.isAdmin = false;
+      req.session.adminAuthTime = undefined;
+      res.json({ success: true, message: "Admin logout successful" });
+    } catch (error) {
+      console.error("Admin logout error:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Check admin session status
+  app.get("/api/admin/status", (req, res) => {
+    try {
+      const session = req.session;
+      const isAdmin = session?.isAdmin === true;
+      const isExpired = session?.adminAuthTime && 
+        (Date.now() - session.adminAuthTime) > 24 * 60 * 60 * 1000;
+
+      if (isExpired && session) {
+        session.isAdmin = false;
+        session.adminAuthTime = undefined;
+      }
+
+      res.json({ 
+        isAdmin: isAdmin && !isExpired,
+        authenticated: isAdmin && !isExpired,
+        sessionExpiry: session?.adminAuthTime ? 
+          new Date(session.adminAuthTime + 24 * 60 * 60 * 1000).toISOString() : null
+      });
+    } catch (error) {
+      console.error("Admin status error:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
   });
 
   // Admin endpoint to clean up test submissions
@@ -995,6 +1061,207 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Stage 3 API: Process selected sections with OCR
+  app.post("/api/documents/:id/process-sections", requireAdminAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Get document from database
+      const [document] = await db.select().from(documents).where(eq(documents.id, id));
+      if (!document) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+
+      // We'll check per-section OCR limits during processing
+
+      // Get selected sections for this document
+      const selectedSections = await db
+        .select()
+        .from(sections)
+        .where(and(
+          eq(sections.doc_id, document.id),
+          eq(sections.selected, true)
+        ));
+
+      if (selectedSections.length === 0) {
+        return res.status(400).json({ error: 'No sections selected for OCR processing' });
+      }
+
+      // Download document file
+      const objectStorageService = new ObjectStorageService();
+      const fileBuffer = await objectStorageService.downloadFileAsBuffer(document.file_path);
+      const mimeType = document.file_path.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg';
+
+      // Process each selected section
+      const results = [];
+      let totalTokensUsed = 0;
+
+      // Group sections by page for efficient processing
+      const sectionsByPage = new Map<string, typeof selectedSections>();
+      for (const section of selectedSections) {
+        const pageId = section.page_id;
+        if (!sectionsByPage.has(pageId)) {
+          sectionsByPage.set(pageId, []);
+        }
+        sectionsByPage.get(pageId)!.push(section);
+      }
+
+      // Get page information for proper rendering
+      const pageIds = Array.from(sectionsByPage.keys());
+      const pagesData = await db
+        .select()
+        .from(pages)
+        .where(inArray(pages.id, pageIds));
+      
+      const pageMap = new Map(pagesData.map(p => [p.id, p]));
+
+      for (const [pageId, sectionsOnPage] of sectionsByPage) {
+        const pageData = pageMap.get(pageId);
+        if (!pageData) {
+          console.error(`Stage 3 OCR - Page data not found for page ${pageId}`);
+          continue;
+        }
+
+        try {
+          // Convert the specific page to image
+          let pageImageBuffer: Buffer;
+          if (mimeType === 'application/pdf') {
+            pageImageBuffer = await convertPdfPageToImage(fileBuffer, pageData.page_num);
+          } else {
+            pageImageBuffer = fileBuffer;
+          }
+
+          // Process each section on this page
+          for (const section of sectionsOnPage) {
+            try {
+              // Check per-section OCR limits
+              const canProcessSection = canProcessOCR(`${document.id}-section-${section.id}`);
+              if (!canProcessSection) {
+                console.log(`Stage 3 OCR - Skipping section ${section.id} due to usage limits`);
+                results.push({
+                  sectionId: section.id,
+                  error: 'OCR usage limit exceeded for this section',
+                  text: '',
+                  confidence: 0,
+                  tokensUsed: 0
+                });
+                continue;
+              }
+
+              console.log(`Stage 3 OCR - Processing section ${section.id} on page ${pageData.page_num} (${section.section_type})`);
+              
+              // Parse bbox from JSON and scale coordinates
+              const bbox = JSON.parse(section.bbox);
+              
+              // Scale bbox coordinates from Stage 2 analysis dimensions to rendered image dimensions
+              // Stage 2 analysis uses original PDF dimensions, but our rendered image has fixed dimensions
+              const originalDimensions = {
+                width: pageData.width || 2000,  // Original PDF page width
+                height: pageData.height || 2800  // Original PDF page height
+              };
+              
+              const renderedDimensions = {
+                width: 2000,   // Our pdf2pic render width
+                height: 2800   // Our pdf2pic render height
+              };
+              
+              const scaledBbox = scaleBbox(bbox, originalDimensions, renderedDimensions);
+              
+              // Crop the section from the page image
+              const croppedImage = await cropImageRegion(pageImageBuffer, scaledBbox);
+              
+              // Extract text from the cropped region using Google Cloud Vision OCR
+              const ocrResult = await extractTextFromRegion(croppedImage);
+              
+              // Estimate tokens used (rough calculation)
+              const tokensUsed = Math.ceil(ocrResult.text.length / 4);
+              totalTokensUsed += tokensUsed;
+              
+              // Track per-section usage
+              trackOCRUsage(`${document.id}-section-${section.id}`, tokensUsed);
+              
+              // Store extraction result in database with confidence as number
+              const [extraction] = await db.insert(extractions).values({
+                section_id: section.id,
+                ocr_provider: 'gcloud-vision',
+                text: ocrResult.text,
+                confidence: Math.round(ocrResult.confidence * 100).toString(), // Store as percentage string for now
+                tokens_used: tokensUsed
+              }).returning();
+
+              results.push({
+                sectionId: section.id,
+                extractionId: extraction.id,
+                text: ocrResult.text,
+                confidence: ocrResult.confidence,
+                tokensUsed,
+                pageNum: pageData.page_num
+              });
+
+              console.log(`Stage 3 OCR - Section ${section.id}: ${ocrResult.text.length} chars, confidence: ${Math.round(ocrResult.confidence * 100)}%`);
+              
+            } catch (sectionError) {
+              console.error(`Stage 3 OCR - Error processing section ${section.id}:`, sectionError);
+              results.push({
+                sectionId: section.id,
+                error: sectionError instanceof Error ? sectionError.message : 'Unknown error',
+                text: '',
+                confidence: 0,
+                tokensUsed: 0,
+                pageNum: pageData.page_num
+              });
+            }
+          }
+        } catch (pageError) {
+          console.error(`Stage 3 OCR - Error processing page ${pageData.page_num}:`, pageError);
+          // Mark all sections on this page as failed
+          for (const section of sectionsOnPage) {
+            results.push({
+              sectionId: section.id,
+              error: `Page processing failed: ${pageError instanceof Error ? pageError.message : 'Unknown error'}`,
+              text: '',
+              confidence: 0,
+              tokensUsed: 0,
+              pageNum: pageData.page_num
+            });
+          }
+        }
+      }
+
+      // Track overall document OCR usage
+      trackOCRUsage(document.id, totalTokensUsed);
+
+      // Only update document status to 'processed' if at least one section succeeded
+      const successfulResults = results.filter(r => !r.error);
+      const newStatus = successfulResults.length > 0 ? 'processed' : 'error';
+      
+      await db.update(documents)
+        .set({ 
+          status: newStatus,
+          updated_at: new Date()
+        })
+        .where(eq(documents.id, document.id));
+
+      const successCount = results.filter(r => !r.error).length;
+      console.log(`Stage 3 OCR - Completed processing ${selectedSections.length} sections (${successCount} successful), total tokens: ${totalTokensUsed}`);
+
+      res.json({
+        message: successCount > 0 ? 
+          `Successfully processed ${successCount}/${selectedSections.length} sections with OCR` :
+          `Failed to process any of ${selectedSections.length} sections`,
+        results,
+        totalTokensUsed,
+        documentId: document.id,
+        successCount,
+        totalSections: selectedSections.length
+      });
+
+    } catch (error) {
+      console.error('Stage 3 OCR - Error processing sections:', error);
+      res.status(500).json({ error: 'Failed to process selected sections' });
+    }
+  });
+
   // Fix photo submissions stuck in error status
   app.post("/api/fix-photo-errors", async (req, res) => {
     try {
@@ -1409,43 +1676,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Process selected sections with OCR (Phase 3: High-Quality OCR Pipeline)
-  app.post("/api/documents/:docId/process-sections", async (req, res) => {
-    try {
-      const { docId } = req.params;
-      const { sectionIds, storyTitle } = req.body;
-
-      if (!sectionIds || !Array.isArray(sectionIds) || sectionIds.length === 0) {
-        return res.status(400).json({ error: 'Section IDs array is required' });
-      }
-
-      const { ocrProcessor } = await import('./services/ocrProcessor');
-      
-      // Process sections with OCR
-      const ocrResults = await ocrProcessor.processSelectedSections(sectionIds);
-      
-      // Assemble into story
-      const storyId = await ocrProcessor.assembleStory({
-        docId,
-        selectedSectionIds: sectionIds,
-        storyTitle
-      });
-
-      res.json({
-        message: 'Sections processed and story assembled',
-        storyId,
-        processedSections: ocrResults.length,
-        ocrResults
-      });
-
-    } catch (error) {
-      console.error('Section processing error:', error);
-      res.status(500).json({ 
-        error: 'Failed to process sections',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
-    }
-  });
 
   // Get document details with sections and pages
   app.get("/api/documents/:docId", async (req, res) => {

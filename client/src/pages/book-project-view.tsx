@@ -47,28 +47,22 @@ import {
   Tag
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAdminAuth } from '@/hooks/use-admin-auth';
 import type { Submission, Chapter, BookProject } from '@shared/schema';
 
-// Admin Password Check Component
+// Admin Authentication Component
 function AdminPasswordCheck({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState('');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showError, setShowError] = useState(false);
+  const { isAdmin, loading, authenticate } = useAdminAuth();
   const { toast } = useToast();
 
-  useEffect(() => {
-    const adminAuth = sessionStorage.getItem('admin_authenticated');
-    if (adminAuth === 'true') {
-      setIsAuthenticated(true);
-    }
-  }, []);
-
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === 'hero-admin-2024') {
-      setIsAuthenticated(true);
-      sessionStorage.setItem('admin_authenticated', 'true');
-      setShowError(false);
+    setShowError(false);
+    
+    const success = await authenticate(password);
+    if (success) {
       toast({
         title: "Access Granted",
         description: "Welcome to the admin dashboard",
@@ -83,7 +77,18 @@ function AdminPasswordCheck({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (!isAuthenticated) {
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-red-50 to-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600 mx-auto"></div>
+          <p className="mt-2 text-gray-600">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-red-50 to-white flex items-center justify-center">
         <Card className="w-full max-w-md">
@@ -277,7 +282,7 @@ function CollectionsTab({ projectId }: { projectId: string }) {
     const matchesSearch = submission.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          submission.contributor_name?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = filterStatus === 'all' || submission.status === filterStatus;
-    const matchesType = filterType === 'all' || submission.file_type === filterType || submission.source_type === filterType;
+    const matchesType = filterType === 'all' || submission.content_type === filterType || submission.source_type === filterType;
     return matchesSearch && matchesStatus && matchesType;
   });
 
@@ -338,7 +343,7 @@ function CollectionsTab({ projectId }: { projectId: string }) {
                       {submission.status}
                     </Badge>
                     <Badge variant="outline">
-                      {submission.file_type || submission.source_type}
+                      {submission.content_type || submission.source_type}
                     </Badge>
                   </div>
                   

@@ -127,6 +127,43 @@ export default function DocumentSelector() {
     }
   });
 
+  // Process selected sections with OCR mutation
+  const processSectionsMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedDocument) throw new Error('No document selected');
+      const response = await fetch(`/api/documents/${selectedDocument}/process-sections`, {
+        method: 'POST',
+        credentials: 'include', // Include session cookies for authentication
+      });
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Admin authentication required. Please log in again.');
+        }
+        if (response.status === 429) {
+          throw new Error('OCR usage limit exceeded for this document. Please try again later.');
+        }
+        throw new Error('Failed to process selected sections');
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "OCR Processing Complete",
+        description: `Successfully processed ${data.results?.length || 0} sections with ${data.totalTokensUsed || 0} tokens used.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/documents', selectedDocument, 'sections'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/documents/pending-selection'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "OCR Processing Failed",
+        description: error instanceof Error ? error.message : "Failed to process sections. Please try again.",
+        variant: "destructive"
+      });
+      console.error('OCR processing error:', error);
+    }
+  });
+
   const handleImageLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
     const img = event.currentTarget;
     setImageDimensions({ width: img.naturalWidth, height: img.naturalHeight });
@@ -365,9 +402,23 @@ export default function DocumentSelector() {
                               <span className="text-gray-600">Estimated OCR Cost:</span>
                               <span className="font-medium text-gray-900">${estimatedCost.toFixed(3)}</span>
                             </div>
-                            <Button className="w-full mt-3" disabled={selectedSections.length === 0}>
-                              <Zap className="h-4 w-4 mr-2" />
-                              Process Selected Sections ({selectedSections.length})
+                            <Button 
+                              className="w-full mt-3" 
+                              disabled={selectedSections.length === 0}
+                              onClick={() => processSectionsMutation.mutate()}
+                              data-testid="button-process-sections"
+                            >
+                              {processSectionsMutation.isPending ? (
+                                <>
+                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                  Processing OCR...
+                                </>
+                              ) : (
+                                <>
+                                  <Zap className="h-4 w-4 mr-2" />
+                                  Process Selected Sections ({selectedSections.length})
+                                </>
+                              )}
                             </Button>
                           </div>
                         </div>
