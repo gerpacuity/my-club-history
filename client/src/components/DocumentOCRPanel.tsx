@@ -5,8 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { useAdminAuth } from '@/hooks/use-admin-auth';
-import { FileText, Eye, Square, CheckSquare, Loader2, Zap, DollarSign, AlertCircle, Shield, Lock } from 'lucide-react';
+import { FileText, Eye, Square, CheckSquare, Loader2, Zap, DollarSign, AlertCircle } from 'lucide-react';
 
 interface BoundingBox {
   x: number;
@@ -60,7 +59,6 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
   const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { isAdmin, loading: authLoading } = useAdminAuth();
 
   // Get document by submission ID
   const { data: documentData, isLoading: documentLoading, error: documentError } = useQuery({
@@ -184,37 +182,6 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
     });
   };
 
-  // Handle admin authentication
-  if (authLoading) {
-    return (
-      <div className="p-6 text-center space-y-4">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-        <p className="text-gray-600">Checking authentication...</p>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="p-6 text-center space-y-4">
-        <Shield className="h-12 w-12 text-red-600 mx-auto" />
-        <div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">Admin Access Required</h3>
-          <p className="text-gray-600">
-            OCR processing requires admin authentication. Please log in with admin credentials.
-          </p>
-        </div>
-        <Button 
-          variant="outline" 
-          onClick={() => onError?.("Admin authentication required")}
-          className="mt-4"
-        >
-          <Lock className="h-4 w-4 mr-2" />
-          Close
-        </Button>
-      </div>
-    );
-  }
 
   // Handle errors
   if (documentError) {
