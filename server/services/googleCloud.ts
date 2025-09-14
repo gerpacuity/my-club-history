@@ -1,5 +1,9 @@
 import { DocumentProcessorServiceClient } from '@google-cloud/documentai';
 import { ImageAnnotatorClient } from '@google-cloud/vision';
+import { fromPath } from 'pdf2pic';
+import { writeFileSync, unlinkSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 // Initialize Google Cloud clients using API key authentication
 const documentAI = new DocumentProcessorServiceClient({
@@ -29,16 +33,56 @@ export interface OCRResult {
 }
 
 /**
- * Stage 2: Analyze document layout using Google Cloud Document AI
- * Returns detected sections with normalized coordinates [0-1]
+ * Convert PDF buffer to image for Vision API processing
+ */
+async function convertPdfToImage(pdfBuffer: Buffer): Promise<Buffer> {
+  // Write PDF buffer to temporary file
+  const tempPdfPath = join(tmpdir(), `pdf_${Date.now()}.pdf`);
+  writeFileSync(tempPdfPath, pdfBuffer);
+
+  try {
+    // Convert PDF to PNG using pdf2pic
+    const convert = fromPath(tempPdfPath, {
+      density: 200,           // 200 DPI for good quality
+      saveFilename: "page",
+      savePath: tmpdir(),
+      format: "png",
+      width: 2000,           // Max width for good OCR quality
+      height: 2800,          // Max height for good OCR quality
+    });
+
+    // Convert first page to image
+    const result = await convert(1, { responseType: "buffer" });
+    
+    // Clean up temp PDF file
+    unlinkSync(tempPdfPath);
+    
+    return result.buffer as Buffer;
+  } catch (error) {
+    // Clean up temp file on error
+    try { unlinkSync(tempPdfPath); } catch {}
+    throw error;
+  }
+}
+
+/**
+ * Stage 2: Analyze document layout using Google Cloud Vision API
+ * Handles both PDFs (converts to image) and direct images
  */
 export async function analyzeDocumentLayout(
-  imageBuffer: Buffer,
+  fileBuffer: Buffer,
   mimeType: string = 'application/pdf'
 ): Promise<LayoutSection[]> {
   try {
-    // For now, we'll use Vision API to detect text blocks as a simpler approach
-    // Document AI requires processor setup which is more complex for MVP
+    let imageBuffer: Buffer;
+    
+    // Convert PDF to image if necessary
+    if (mimeType === 'application/pdf') {
+      imageBuffer = await convertPdfToImage(fileBuffer);
+    } else {
+      imageBuffer = fileBuffer;
+    }
+
     const [result] = await visionAPI.documentTextDetection({
       image: { content: imageBuffer },
     });
@@ -130,19 +174,6 @@ export async function extractTextFromRegion(
   }
 }
 
-/**
- * Convert PDF buffer to image buffer for processing
- * This is a placeholder - will implement PDF-to-image conversion
- */
-export async function convertPdfToImage(
-  pdfBuffer: Buffer,
-  pageNumber: number = 0
-): Promise<Buffer> {
-  // For now, return the PDF buffer
-  // In a real implementation, we'd use pdf2pic or similar
-  // The frontend will handle PDF rendering with pdfjs-dist
-  return pdfBuffer;
-}
 
 /**
  * Normalize bounding box coordinates to [0-1] range

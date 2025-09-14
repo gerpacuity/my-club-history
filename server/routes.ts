@@ -258,7 +258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { shareId } = req.params;
       const validatedData = insertSubmissionSchema.parse(req.body);
-      const { audioFileURL, originalFilename } = req.body;
+      const { audioFileURL, originalFilename, extractIntent } = req.body;
 
       if (!validatedData.has_consent) {
         return res.status(400).json({ error: "Consent is required" });
@@ -317,6 +317,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         original_filename: originalFilename || '',
         status: status
       }).returning();
+
+      // Stage 1: Create document record if extractIntent is true for document/image files
+      console.log('Stage 1 OCR Workflow - Checking conditions:', {
+        extractIntent: extractIntent,
+        hasAudioFilePath: !!audioFilePath,
+        audioFilePath: audioFilePath,
+        contentType: validatedData.content_type,
+        submissionId: submission.id,
+        submissionTitle: validatedData.title
+      });
+
+      if (extractIntent && audioFilePath && (validatedData.content_type === 'document' || validatedData.content_type === 'image')) {
+        console.log('Stage 1 OCR Workflow - Creating document record for OCR processing');
+        
+        const [document] = await db.insert(documents).values({
+          submission_id: submission.id,
+          title: validatedData.title,
+          file_path: audioFilePath, // Object storage path for Google Cloud processing
+          extract_intent: true, // Stage 1: Mark for text extraction
+          status: 'uploaded'
+        }).returning();
+
+        console.log('Stage 1 OCR Workflow - Document record created successfully:', {
+          documentId: document.id,
+          submissionId: submission.id,
+          extractIntent: true,
+          contentType: validatedData.content_type,
+          filePath: audioFilePath
+        });
+      } else {
+        console.log('Stage 1 OCR Workflow - Skipping document creation. Conditions not met:', {
+          extractIntentMet: !!extractIntent,
+          filePathMet: !!audioFilePath,
+          contentTypeMet: validatedData.content_type === 'document' || validatedData.content_type === 'image',
+          contentType: validatedData.content_type
+        });
+      }
 
       res.json({ 
         submission: {
@@ -1406,10 +1443,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Download document from object storage
       const objectStorage = new ObjectStorageService();
-      const fileBuffer = await objectStorage.downloadFile(document[0].file_path);
+      const fileBuffer = await objectStorage.downloadFileAsBuffer(document[0].file_path);
+
+      // Check cost controls before processing
+      if (!canProcessOCR(docId, 10)) {
+        return res.status(429).json({ 
+          error: 'OCR request limit exceeded for this document',
+          limit: 10
+        });
+      }
 
       // Analyze layout with Google Cloud Vision
       const layoutSections = await analyzeDocumentLayout(fileBuffer, 'application/pdf');
+
+      // Track usage after successful processing
+      const usage = trackOCRUsage(docId, 1); // Count layout analysis as 1 request
 
       // Create page record (assuming single page for PDF)
       const pageResult = await db.insert(pages).values({
@@ -1440,6 +1488,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         pageId,
         sectionsFound: layoutSections.length,
         sections: layoutSections,
+        usage: {
+          requestCount: usage.requestCount,
+          totalTokens: usage.totalTokens,
+          remainingRequests: Math.max(0, 10 - usage.requestCount)
+        }
       });
 
     } catch (error) {
@@ -1503,7 +1556,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { docId } = req.params;
       const { imageBlob, sectionId, languageHint } = req.body;
 
-      // Check OCR usage limits
+      // Check OCR usage limits BEFORE processing
       if (!canProcessOCR(docId, 10)) {
         return res.status(429).json({ 
           error: 'OCR request limit exceeded for this document',
