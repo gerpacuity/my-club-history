@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { DocumentOCRPanel } from '@/components/DocumentOCRPanel';
+import { useAdminAuth } from '@/hooks/use-admin-auth';
 import { 
   Eye,
   Download,
@@ -17,7 +19,9 @@ import {
   FileText,
   Image,
   Volume2,
-  ExternalLink
+  ExternalLink,
+  Zap,
+  Lock
 } from 'lucide-react';
 
 // Helper function to check if URL is a valid external URL (not a fake one)
@@ -44,9 +48,12 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
   const [selectedContent, setSelectedContent] = useState<Submission | null>(null);
+  const [ocrSubmission, setOcrSubmission] = useState<Submission | null>(null);
+  const [isOcrModalOpen, setIsOcrModalOpen] = useState(false);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isAdmin } = useAdminAuth();
 
   const { data: submissionsData, isLoading } = useQuery({
     queryKey: ['/api/submissions', projectId],
@@ -147,6 +154,42 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
     }
   };
 
+  const isOCRProcessable = (submission: Submission) => {
+    return (submission.content_type === 'document' || 
+            submission.content_type === 'image') && 
+            isAdmin;
+  };
+
+  const handleOCRClick = (submission: Submission) => {
+    if (!isAdmin) {
+      toast({
+        title: "Admin Access Required",
+        description: "OCR processing requires admin authentication.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setOcrSubmission(submission);
+    setIsOcrModalOpen(true);
+  };
+
+  const handleOCRComplete = () => {
+    toast({
+      title: "OCR Complete",
+      description: "Document processing finished successfully.",
+    });
+    setIsOcrModalOpen(false);
+    setOcrSubmission(null);
+    queryClient.invalidateQueries({ queryKey: ['/api/submissions'] });
+  };
+
+  const handleOCRError = (error: string) => {
+    console.error('OCR Error:', error);
+    // Toast already shown by OCRPanel, just close modal
+    setIsOcrModalOpen(false);
+    setOcrSubmission(null);
+  };
+
 
   if (isLoading) {
     return <div className="text-center py-8">Loading collections...</div>;
@@ -211,6 +254,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
               <TableHead className="text-right">
                 <div className="flex items-center justify-end gap-4 text-xs text-gray-500">
                   <span>View</span>
+                  <span>OCR</span>
                   <span>Download</span>
                   <span>Delete</span>
                 </div>
@@ -222,7 +266,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
               <TableRow key={submission.id} className="hover:bg-gray-50">
                 <TableCell>
                   <div className="flex items-center justify-center">
-                    {getFileIcon(submission.content_type || submission.file_type || submission.source_type || '')}
+                    {getFileIcon(submission.content_type || submission.source_type || '')}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -249,8 +293,8 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={getStatusVariant(submission.content_type || submission.file_type, submission.status)}>
-                    {getStatusLabel(submission.content_type || submission.file_type, submission.status)}
+                  <Badge variant={getStatusVariant(submission.content_type, submission.status)}>
+                    {getStatusLabel(submission.content_type, submission.status)}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -276,6 +320,20 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                         )}
                       </DialogContent>
                     </Dialog>
+
+                    {/* OCR Processing */}
+                    {isOCRProcessable(submission) && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => handleOCRClick(submission)}
+                        className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                        title="Process OCR"
+                        data-testid={`button-ocr-${submission.id}`}
+                      >
+                        {!isAdmin ? <Lock className="h-4 w-4" /> : <Zap className="h-4 w-4" />}
+                      </Button>
+                    )}
 
                     {/* Download */}
                     {submission.audio_file_path && (
@@ -320,13 +378,37 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
           </p>
         </div>
       )}
+
+      {/* OCR Processing Modal */}
+      <Dialog open={isOcrModalOpen} onOpenChange={(open) => {
+        if (!open) {
+          setIsOcrModalOpen(false);
+          setOcrSubmission(null);
+        }
+      }}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Zap className="h-5 w-5 text-blue-600" />
+              OCR Processing: {ocrSubmission?.title}
+            </DialogTitle>
+          </DialogHeader>
+          {ocrSubmission && (
+            <DocumentOCRPanel 
+              submissionId={ocrSubmission.id}
+              onComplete={handleOCRComplete}
+              onError={handleOCRError}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 // Content Viewer Component
 function ContentViewer({ submission }: { submission: Submission }) {
-  const fileType = submission.content_type || submission.file_type || submission.source_type || '';
+  const fileType = submission.content_type || submission.source_type || '';
   
   const getStatusVariant = (fileType: string | null, status: string) => {
     if (fileType === 'photo' || fileType === 'image') {
@@ -360,8 +442,8 @@ function ContentViewer({ submission }: { submission: Submission }) {
         </div>
         <div>
           <span className="text-sm font-medium text-gray-500">Status:</span>
-          <Badge variant={getStatusVariant(submission.content_type || submission.file_type, submission.status)}>
-            {getStatusLabel(submission.content_type || submission.file_type, submission.status)}
+          <Badge variant={getStatusVariant(submission.content_type, submission.status)}>
+            {getStatusLabel(submission.content_type, submission.status)}
           </Badge>
         </div>
       </div>
@@ -377,11 +459,11 @@ function ContentViewer({ submission }: { submission: Submission }) {
             <p className="text-sm text-gray-500">
               {submission.original_filename || submission.title}
             </p>
-            {(submission.extracted_text || submission.transcript) && (
+            {submission.extracted_text && (
               <div>
                 <h4 className="font-medium mb-2">Transcript:</h4>
                 <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm">
-                  {submission.extracted_text || submission.transcript}
+                  {submission.extracted_text}
                 </div>
               </div>
             )}
@@ -434,7 +516,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
                     variant="outline" 
                     size="sm" 
                     className="mt-2"
-                    onClick={() => window.open(submission.audio_file_path, '_blank')}
+                    onClick={() => submission.audio_file_path && window.open(submission.audio_file_path, '_blank')}
                   >
                     <ExternalLink className="h-4 w-4 mr-2" />
                     Open Document
@@ -442,15 +524,15 @@ function ContentViewer({ submission }: { submission: Submission }) {
                 )}
               </div>
             </div>
-            {(submission.extracted_text || submission.transcript) && (submission.extracted_text || submission.transcript)?.trim() && (
+            {submission.extracted_text && submission.extracted_text?.trim() && (
               <div>
                 <h4 className="font-medium mb-2">Content:</h4>
                 <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
-                  {submission.extracted_text || submission.transcript}
+                  {submission.extracted_text}
                 </div>
               </div>
             )}
-            {(!(submission.extracted_text || submission.transcript) || (submission.extracted_text || submission.transcript)?.trim() === '') && submission.audio_file_path && (
+            {(!submission.extracted_text || submission.extracted_text?.trim() === '') && submission.audio_file_path && (
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-700">
                 Text extraction is being processed...
               </div>
@@ -471,7 +553,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
                   variant="outline" 
                   size="sm" 
                   className="mt-2 border-blue-300 text-blue-700 hover:bg-blue-100"
-                  onClick={() => window.open(submission.source_url, '_blank')}
+                  onClick={() => submission.source_url && window.open(submission.source_url, '_blank')}
                 >
                   <ExternalLink className="h-4 w-4 mr-2" />
                   Go to Article
@@ -487,7 +569,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
         )}
         
         {/* Fallback: Any content with extracted text that hasn't been handled above */}
-        {(submission.extracted_text || submission.transcript) && (submission.extracted_text || submission.transcript)?.trim() && 
+        {submission.extracted_text && submission.extracted_text?.trim() && 
          fileType !== 'audio' && 
          !(fileType === 'url' && submission.source_url && isValidExternalUrl(submission.source_url)) && (
           <div className="space-y-4">
@@ -503,7 +585,7 @@ function ContentViewer({ submission }: { submission: Submission }) {
             <div>
               <h4 className="font-medium mb-2">Content:</h4>
               <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
-                {submission.extracted_text || submission.transcript}
+                {submission.extracted_text}
               </div>
             </div>
             <div className="bg-green-50 border border-green-200 rounded p-3">
