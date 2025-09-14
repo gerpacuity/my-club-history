@@ -64,11 +64,20 @@ export async function convertPdfToImage(pdfBuffer: Buffer): Promise<Buffer> {
  * Convert specific PDF page to image for Vision API processing
  */
 export async function convertPdfPageToImage(pdfBuffer: Buffer, pageNumber: number): Promise<Buffer> {
+  console.log(`[PDF Conversion] Starting conversion - PDF buffer size: ${pdfBuffer.length} bytes, Page: ${pageNumber}`);
+  
+  // Validate PDF buffer
+  if (!pdfBuffer || pdfBuffer.length === 0) {
+    throw new Error('Invalid PDF buffer: empty or null');
+  }
+  
   // Write PDF buffer to temporary file
   const tempPdfPath = join(tmpdir(), `pdf_${Date.now()}_${pageNumber}.pdf`);
-  writeFileSync(tempPdfPath, pdfBuffer);
-
+  
   try {
+    writeFileSync(tempPdfPath, pdfBuffer);
+    console.log(`[PDF Conversion] PDF written to temp file: ${tempPdfPath}`);
+
     // Convert PDF to PNG using pdf2pic
     const convert = fromPath(tempPdfPath, {
       density: 200,           // 200 DPI for good quality
@@ -79,17 +88,33 @@ export async function convertPdfPageToImage(pdfBuffer: Buffer, pageNumber: numbe
       height: 2800,          // Max height for good OCR quality
     });
 
+    console.log(`[PDF Conversion] Starting pdf2pic conversion for page ${pageNumber}`);
+    
     // Convert specific page to image
     const result = await convert(pageNumber, { responseType: "buffer" });
+    
+    // Validate result
+    if (!result || !result.buffer) {
+      throw new Error('PDF conversion failed: no image buffer returned');
+    }
+    
+    const imageBuffer = result.buffer as Buffer;
+    console.log(`[PDF Conversion] Conversion successful - Image buffer size: ${imageBuffer.length} bytes`);
+    
+    // Validate image buffer
+    if (imageBuffer.length === 0) {
+      throw new Error('PDF conversion failed: empty image buffer');
+    }
     
     // Clean up temp PDF file
     unlinkSync(tempPdfPath);
     
-    return result.buffer as Buffer;
+    return imageBuffer;
   } catch (error) {
+    console.error(`[PDF Conversion] Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
     // Clean up temp file on error
     try { unlinkSync(tempPdfPath); } catch {}
-    throw error;
+    throw new Error(`PDF to image conversion failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
