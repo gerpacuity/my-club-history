@@ -824,6 +824,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       if (project.admin_password === password) {
+        // Set admin session for OCR operations
+        req.session.isAdmin = true;
+        req.session.adminAuthTime = Date.now();
         res.json({ success: true });
       } else {
         res.status(401).json({ error: "Invalid password" });
