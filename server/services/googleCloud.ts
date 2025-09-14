@@ -71,50 +71,90 @@ export async function convertPdfPageToImage(pdfBuffer: Buffer, pageNumber: numbe
     throw new Error('Invalid PDF buffer: empty or null');
   }
   
-  // Write PDF buffer to temporary file
-  const tempPdfPath = join(tmpdir(), `pdf_${Date.now()}_${pageNumber}.pdf`);
-  
   try {
-    writeFileSync(tempPdfPath, pdfBuffer);
-    console.log(`[PDF Conversion] PDF written to temp file: ${tempPdfPath}`);
-
-    // Convert PDF to PNG using pdf2pic
-    const convert = fromPath(tempPdfPath, {
-      density: 200,           // 200 DPI for good quality
-      saveFilename: "page",
-      savePath: tmpdir(),
-      format: "png",
-      width: 2000,           // Max width for good OCR quality
-      height: 2800,          // Max height for good OCR quality
+    // Use pdfjs-dist for reliable PDF rendering
+    const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const Canvas = await import('canvas');
+    
+    console.log(`[PDF Conversion] Using pdfjs-dist for page ${pageNumber} rendering`);
+    
+    const loadingTask = pdfjsLib.getDocument({ 
+      data: new Uint8Array(pdfBuffer),
+      useSystemFonts: true,
+      useWorkerFetch: false,
+      isEvalSupported: false,
+      disableFontFace: true
     });
-
-    console.log(`[PDF Conversion] Starting pdf2pic conversion for page ${pageNumber}`);
     
-    // Convert specific page to image
-    const result = await convert(pageNumber, { responseType: "buffer" });
+    const pdf = await loadingTask.promise;
     
-    // Validate result
-    if (!result || !result.buffer) {
-      throw new Error('PDF conversion failed: no image buffer returned');
+    if (pageNumber > pdf.numPages) {
+      throw new Error(`Page ${pageNumber} does not exist. Document has ${pdf.numPages} pages.`);
     }
     
-    const imageBuffer = result.buffer as Buffer;
-    console.log(`[PDF Conversion] Conversion successful - Image buffer size: ${imageBuffer.length} bytes`);
+    const page = await pdf.getPage(pageNumber);
+    const viewport = page.getViewport({ scale: 2.0 }); // 2x scale for better quality
     
-    // Validate image buffer
+    // Create canvas
+    const canvas = Canvas.createCanvas(viewport.width, viewport.height);
+    const context = canvas.getContext('2d');
+    
+    const renderContext = {
+      canvasContext: context,
+      viewport: viewport,
+    };
+    
+    await page.render(renderContext).promise;
+    
+    // Convert canvas to PNG buffer
+    const imageBuffer = canvas.toBuffer('image/png');
+    
+    console.log(`[PDF Conversion] pdfjs-dist conversion successful - Image buffer size: ${imageBuffer.length} bytes`);
+    
     if (imageBuffer.length === 0) {
-      throw new Error('PDF conversion failed: empty image buffer');
+      throw new Error('PDF conversion failed: empty image buffer from pdfjs-dist');
     }
-    
-    // Clean up temp PDF file
-    unlinkSync(tempPdfPath);
     
     return imageBuffer;
+    
   } catch (error) {
-    console.error(`[PDF Conversion] Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    // Clean up temp file on error
-    try { unlinkSync(tempPdfPath); } catch {}
-    throw new Error(`PDF to image conversion failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error(`[PDF Conversion] pdfjs-dist failed, trying pdf2pic fallback: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    
+    // Fallback to pdf2pic if pdfjs-dist fails
+    const tempPdfPath = join(tmpdir(), `pdf_${Date.now()}_${pageNumber}.pdf`);
+    
+    try {
+      writeFileSync(tempPdfPath, pdfBuffer);
+      console.log(`[PDF Conversion] PDF written to temp file for pdf2pic fallback: ${tempPdfPath}`);
+
+      const convert = fromPath(tempPdfPath, {
+        density: 200,
+        saveFilename: "page",
+        savePath: tmpdir(),
+        format: "png",
+        width: 2000,
+        height: 2800,
+      });
+
+      console.log(`[PDF Conversion] Starting pdf2pic fallback conversion for page ${pageNumber}`);
+      
+      const result = await convert(pageNumber, { responseType: "buffer" });
+      
+      if (!result || !result.buffer || (result.buffer as Buffer).length === 0) {
+        throw new Error('Both pdfjs-dist and pdf2pic conversion failed');
+      }
+      
+      const imageBuffer = result.buffer as Buffer;
+      console.log(`[PDF Conversion] pdf2pic fallback successful - Image buffer size: ${imageBuffer.length} bytes`);
+      
+      unlinkSync(tempPdfPath);
+      return imageBuffer;
+      
+    } catch (fallbackError) {
+      try { unlinkSync(tempPdfPath); } catch {}
+      console.error(`[PDF Conversion] Both conversion methods failed:`, fallbackError);
+      throw new Error(`PDF to image conversion failed with both methods: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 }
 
