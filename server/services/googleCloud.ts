@@ -5,13 +5,24 @@ import { writeFileSync, unlinkSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-// Initialize Google Cloud clients using API key authentication
+// Initialize Google Cloud clients using service account credentials
+let credentials;
+try {
+  // Parse the JSON credentials from the environment variable
+  credentials = JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS || '{}');
+} catch (error) {
+  console.error('Failed to parse Google Cloud credentials:', error);
+  credentials = {};
+}
+
 const documentAI = new DocumentProcessorServiceClient({
-  apiKey: process.env.GOOGLE_API_KEY,
+  credentials,
+  projectId: process.env.GOOGLE_CLOUD_PROJECT_ID,
 });
 
 const visionAPI = new ImageAnnotatorClient({
-  apiKey: process.env.GOOGLE_API_KEY,
+  credentials,
+  projectId: process.env.GOOGLE_CLOUD_PROJECT_ID,
 });
 
 export interface LayoutSection {
