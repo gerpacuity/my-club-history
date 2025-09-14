@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { FileText, Loader2, Zap, DollarSign, AlertCircle, Copy, Download, CheckCircle, ArrowRight, BookOpen } from 'lucide-react';
+import { FileText, Loader2, Zap, DollarSign, AlertCircle, Copy, Download, CheckCircle, ArrowRight, BookOpen, Eye, Scan, Clock } from 'lucide-react';
 
 interface PendingDocument {
   id: string;
@@ -27,10 +27,31 @@ interface FilteredContent {
   extractionId: string;
 }
 
+interface ProcessingMethod {
+  method: 'text_extraction' | 'ocr_processing' | 'hybrid';
+  provider: string;
+  processingTimeMs?: number;
+  pagesProcessed?: number;
+}
+
+interface ExtractionResult {
+  summary?: {
+    totalTokensUsed?: number;
+    processingMethod?: ProcessingMethod;
+    costBreakdown?: {
+      textExtraction?: number;
+      ocrProcessing?: number;
+      aiFiltering?: number;
+      total?: number;
+    };
+  };
+}
+
 interface OCRProgress {
-  step: 'idle' | 'ocr' | 'filtering' | 'complete';
+  step: 'idle' | 'text_extraction' | 'ocr_processing' | 'filtering' | 'complete';
   progress: number;
   message: string;
+  processingMethod?: 'text_extraction' | 'ocr_processing' | 'hybrid';
 }
 
 interface DocumentOCRPanelProps {
@@ -47,6 +68,7 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
     progress: 0, 
     message: 'Ready to extract content' 
   });
+  const [processingResult, setProcessingResult] = useState<ProcessingMethod | null>(null);
   const [filteredResults, setFilteredResults] = useState<FilteredContent[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
@@ -83,9 +105,10 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
       if (!subject.trim()) throw new Error('Subject is required for content extraction');
       
       setIsProcessing(true);
-      setProgress({ step: 'ocr', progress: 25, message: 'Extracting text from document...' });
+      // Determine processing method - start with text extraction attempt
+      setProgress({ step: 'text_extraction', progress: 25, message: 'Attempting fast text extraction...' });
       
-      // Step 1: Full document OCR
+      // Step 1: Full document processing (hybrid approach)
       const ocrResponse = await fetch(`/api/documents/${documentData.id}/ocr-full`, {
         method: 'POST',
         credentials: 'include',
@@ -96,14 +119,40 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
           throw new Error('Admin authentication required. Please log in again.');
         }
         if (ocrResponse.status === 429) {
-          throw new Error('OCR usage limit exceeded for this document. Please try again later.');
+          throw new Error('Processing usage limit exceeded for this document. Please try again later.');
         }
         const errorData = await ocrResponse.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to extract text from document');
       }
       
-      const ocrResult = await ocrResponse.json();
-      setProgress({ step: 'filtering', progress: 60, message: 'Filtering relevant content with AI...' });
+      const ocrResult: ExtractionResult = await ocrResponse.json();
+      
+      // Update progress based on processing method used
+      const processingMethod = ocrResult.summary?.processingMethod;
+      setProcessingResult(processingMethod || null);
+      
+      if (processingMethod?.method === 'text_extraction') {
+        setProgress({ 
+          step: 'filtering', 
+          progress: 60, 
+          message: 'Text extracted successfully! Filtering content with AI...', 
+          processingMethod: 'text_extraction'
+        });
+      } else if (processingMethod?.method === 'ocr_processing') {
+        setProgress({ 
+          step: 'filtering', 
+          progress: 60, 
+          message: 'OCR processing complete! Filtering content with AI...', 
+          processingMethod: 'ocr_processing'
+        });
+      } else {
+        setProgress({ 
+          step: 'filtering', 
+          progress: 60, 
+          message: 'Hybrid processing complete! Filtering content with AI...', 
+          processingMethod: 'hybrid'
+        });
+      }
       
       // Step 2: AI Content Filtering
       const filterResponse = await fetch(`/api/documents/${documentData.id}/filter-content`, {
@@ -130,16 +179,36 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
         ocrResult,
         filterResult,
         totalTokensUsed: (ocrResult.summary?.totalTokensUsed || 0) + (filterResult.tokensUsed || 0),
-        costEstimate: filterResult.costEstimate || '$0.00'
+        costEstimate: filterResult.costEstimate || ocrResult.summary?.costBreakdown?.total?.toFixed(3) || '$0.00',
+        processingMethod: ocrResult.summary?.processingMethod
       };
     },
     onSuccess: (data) => {
       setIsProcessing(false);
       setFilteredResults(data.filterResult.results || []);
       
+      // Create success message based on processing method
+      const method = data.processingMethod;
+      let methodDescription = 'Content extracted and filtered';
+      let methodIcon = '📄';
+      
+      if (method?.method === 'text_extraction') {
+        methodDescription = '⚡ Lightning-fast text extraction completed';
+        methodIcon = '🚀';
+      } else if (method?.method === 'ocr_processing') {
+        methodDescription = '🔍 OCR processing completed';
+        methodIcon = '📷';
+      } else if (method?.method === 'hybrid') {
+        methodDescription = '🔧 Hybrid processing completed';
+        methodIcon = '⚙️';
+      }
+      
+      const processingTime = method?.processingTimeMs ? ` in ${method.processingTimeMs}ms` : '';
+      const pageCount = method?.pagesProcessed ? ` (${method.pagesProcessed} pages)` : '';
+      
       toast({
-        title: "Content Extraction Complete",
-        description: `Successfully extracted and filtered content using ${data.totalTokensUsed || 0} tokens (${data.costEstimate || '$0.00'}).`,
+        title: `${methodIcon} Content Extraction Complete`,
+        description: `${methodDescription}${processingTime}${pageCount}. Used ${data.totalTokensUsed || 0} tokens (${data.costEstimate || '$0.00'}).`,
       });
       
       queryClient.invalidateQueries({ queryKey: ['/api/submissions', submissionId, 'document'] });
@@ -149,6 +218,7 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
     onError: (error) => {
       setIsProcessing(false);
       setProgress({ step: 'idle', progress: 0, message: 'Ready to extract content' });
+      setProcessingResult(null);
       
       const errorMessage = error instanceof Error ? error.message : "Failed to extract content. Please try again.";
       toast({
@@ -196,24 +266,64 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
 
   const getProgressColor = () => {
     switch (progress.step) {
-      case 'ocr': return 'bg-blue-500';
+      case 'text_extraction': return 'bg-green-500';
+      case 'ocr_processing': return 'bg-blue-500';
       case 'filtering': return 'bg-yellow-500';
-      case 'complete': return 'bg-green-500';
+      case 'complete': return 'bg-emerald-500';
       default: return 'bg-gray-300';
     }
   };
 
   const getStepIcon = (stepName: string) => {
     const isActive = progress.step === stepName;
-    const isComplete = ['ocr', 'filtering'].indexOf(stepName) < ['ocr', 'filtering'].indexOf(progress.step);
+    const steps = ['text_extraction', 'ocr_processing', 'filtering'];
+    const currentIndex = steps.indexOf(progress.step);
+    const stepIndex = steps.indexOf(stepName);
+    const isComplete = stepIndex < currentIndex || (stepName === 'complete' && progress.step === 'complete');
     
     if (isComplete || (stepName === 'complete' && progress.step === 'complete')) {
       return <CheckCircle className="h-5 w-5 text-green-600" />;
     }
     if (isActive) {
-      return <Loader2 className="h-5 w-5 animate-spin text-blue-600" />;
+      if (stepName === 'text_extraction') {
+        return <Eye className="h-5 w-5 animate-pulse text-green-600" />;
+      } else if (stepName === 'ocr_processing') {
+        return <Scan className="h-5 w-5 animate-spin text-blue-600" />;
+      } else {
+        return <Loader2 className="h-5 w-5 animate-spin text-yellow-600" />;
+      }
     }
     return <div className="h-5 w-5 rounded-full border-2 border-gray-300" />;
+  };
+
+  const getMethodIcon = (method?: string) => {
+    switch (method) {
+      case 'text_extraction': return <Eye className="h-4 w-4" />;
+      case 'ocr_processing': return <Scan className="h-4 w-4" />;
+      case 'hybrid': return <Zap className="h-4 w-4" />;
+      default: return <BookOpen className="h-4 w-4" />;
+    }
+  };
+
+  const getMethodDescription = (method?: string) => {
+    switch (method) {
+      case 'text_extraction': return 'Lightning-fast direct text extraction';
+      case 'ocr_processing': return 'Advanced OCR image processing';
+      case 'hybrid': return 'Intelligent hybrid processing';
+      default: return 'Smart document processing';
+    }
+  };
+
+  const getCostEstimate = () => {
+    if (processingResult?.method === 'text_extraction') {
+      const pages = processingResult.pagesProcessed || 10;
+      return (pages * 0.001).toFixed(3);
+    } else if (processingResult?.method === 'ocr_processing') {
+      const pages = processingResult.pagesProcessed || 10;
+      return (pages * 0.02).toFixed(3);
+    }
+    // Default estimate - will be updated with real cost after processing
+    return '0.010';
   };
 
   // Handle errors
@@ -252,8 +362,8 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
     );
   }
 
-  // Dynamic cost estimation based on document size - will be replaced with real cost after processing
-  const estimatedCost = 0.02; // Base estimate for full document OCR + filtering
+  // Dynamic cost estimation based on processing method
+  const estimatedCost = parseFloat(getCostEstimate());
 
   return (
     <div className="space-y-6 p-6">
@@ -301,14 +411,46 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
           </div>
 
           {/* Cost Estimate */}
-          <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <div className="flex items-center gap-2 text-blue-800">
+          <div className={`p-4 border rounded-lg ${
+            processingResult?.method === 'text_extraction' 
+              ? 'bg-green-50 border-green-200' 
+              : processingResult?.method === 'ocr_processing'
+              ? 'bg-blue-50 border-blue-200'
+              : 'bg-gray-50 border-gray-200'
+          }`}>
+            <div className={`flex items-center gap-2 ${
+              processingResult?.method === 'text_extraction' 
+                ? 'text-green-800' 
+                : processingResult?.method === 'ocr_processing'
+                ? 'text-blue-800'
+                : 'text-gray-800'
+            }`}>
               <DollarSign className="h-5 w-5" />
               <span className="font-medium">Cost Estimate</span>
+              {processingResult?.method === 'text_extraction' && (
+                <Clock className="h-4 w-4 text-green-600" />
+              )}
             </div>
-            <p className="text-sm text-blue-700 mt-1">
-              Full document extraction and AI filtering: approximately ${estimatedCost.toFixed(3)}
-            </p>
+            <div className={`text-sm mt-1 ${
+              processingResult?.method === 'text_extraction' 
+                ? 'text-green-700' 
+                : processingResult?.method === 'ocr_processing'
+                ? 'text-blue-700'
+                : 'text-gray-700'
+            }`}>
+              <p className="flex items-center gap-2">
+                {getMethodIcon(processingResult?.method)}
+                {getMethodDescription(processingResult?.method)}
+              </p>
+              <p className="mt-1">
+                {processingResult?.method === 'text_extraction' 
+                  ? `⚡ Ultra-fast processing: ~$${estimatedCost.toFixed(3)}`
+                  : processingResult?.method === 'ocr_processing'
+                  ? `🔍 Advanced OCR processing: ~$${estimatedCost.toFixed(3)}`
+                  : `📄 Smart document analysis: ~$${estimatedCost.toFixed(3)}`
+                }
+              </p>
+            </div>
           </div>
 
           <Button
@@ -320,11 +462,13 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
             {extractContentMutation.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Extracting Content...
+                {progress.step === 'text_extraction' ? 'Fast Text Extraction...' 
+                 : progress.step === 'ocr_processing' ? 'OCR Processing...' 
+                 : 'Extracting Content...'}
               </>
             ) : (
               <>
-                <Zap className="h-4 w-4 mr-2" />
+                {getMethodIcon(processingResult?.method) || <Zap className="h-4 w-4 mr-2" />}
                 Extract Content (${estimatedCost.toFixed(3)})
               </>
             )}
@@ -344,14 +488,35 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
               <Progress value={progress.progress} className={`h-2 ${getProgressColor()}`} />
               
               {/* Step Indicators */}
+              {/* Dynamic Step Indicators based on processing method */}
               <div className="flex items-center justify-between mt-6">
-                <div className="flex items-center gap-2">
-                  {getStepIcon('ocr')}
-                  <span className={`text-sm ${progress.step === 'ocr' ? 'font-medium text-blue-600' : 'text-gray-600'}`}>
-                    OCR Extraction
-                  </span>
-                </div>
-                <ArrowRight className="h-4 w-4 text-gray-400" />
+                {/* Text Extraction Flow */}
+                {(progress.processingMethod === 'text_extraction' || progress.step === 'text_extraction') && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      {getStepIcon('text_extraction')}
+                      <span className={`text-sm ${progress.step === 'text_extraction' ? 'font-medium text-green-600' : 'text-gray-600'}`}>
+                        Text Extraction
+                      </span>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-gray-400" />
+                  </>
+                )}
+                
+                {/* OCR Processing Flow */}
+                {(progress.processingMethod === 'ocr_processing' || progress.step === 'ocr_processing') && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      {getStepIcon('ocr_processing')}
+                      <span className={`text-sm ${progress.step === 'ocr_processing' ? 'font-medium text-blue-600' : 'text-gray-600'}`}>
+                        OCR Processing
+                      </span>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-gray-400" />
+                  </>
+                )}
+                
+                {/* AI Filtering - always shown */}
                 <div className="flex items-center gap-2">
                   {getStepIcon('filtering')}
                   <span className={`text-sm ${progress.step === 'filtering' ? 'font-medium text-yellow-600' : 'text-gray-600'}`}>
@@ -359,6 +524,8 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
                   </span>
                 </div>
                 <ArrowRight className="h-4 w-4 text-gray-400" />
+                
+                {/* Complete - always shown */}
                 <div className="flex items-center gap-2">
                   {getStepIcon('complete')}
                   <span className={`text-sm ${progress.step === 'complete' ? 'font-medium text-green-600' : 'text-gray-600'}`}>
