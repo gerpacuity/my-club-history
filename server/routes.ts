@@ -1265,6 +1265,206 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Simplified Full-Document OCR API: Process entire document (up to 20 pages)
+  app.post("/api/documents/:id/ocr-full", requireAdminAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Get document from database
+      const [document] = await db.select().from(documents).where(eq(documents.id, id));
+      if (!document) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+
+      // Cost control: Check if we can process OCR for this document
+      if (!canProcessOCR(document.id, 25)) { // Allow higher limit for full-document processing
+        return res.status(429).json({ 
+          error: 'OCR processing limit exceeded for this document. Please contact support.' 
+        });
+      }
+
+      // Download document file
+      const objectStorageService = new ObjectStorageService();
+      const fileBuffer = await objectStorageService.downloadFileAsBuffer(document.file_path);
+      const mimeType = document.file_path.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg';
+
+      let totalPages = 1;
+      let results = [];
+      let totalTokensUsed = 0;
+
+      if (mimeType === 'application/pdf') {
+        // For PDFs, check page count and enforce 20-page limit
+        try {
+          const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+          const loadingTask = pdfjsLib.getDocument({ 
+            data: new Uint8Array(fileBuffer),
+            useSystemFonts: true,
+            useWorkerFetch: false,
+            isEvalSupported: false,
+            disableFontFace: true
+          });
+          const pdf = await loadingTask.promise;
+          totalPages = pdf.numPages;
+
+          // Enforce 20-page limit
+          if (totalPages > 20) {
+            return res.status(400).json({ 
+              error: `Document has ${totalPages} pages. Full-document OCR is limited to 20 pages maximum. Please use the section-based OCR for larger documents.`
+            });
+          }
+
+          console.log(`Full-Document OCR - Processing ${totalPages} pages for document ${id}`);
+
+          // Process each page
+          for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+            try {
+              console.log(`Full-Document OCR - Processing page ${pageNum}/${totalPages}`);
+              
+              // Convert specific page to image
+              const pageImageBuffer = await convertPdfPageToImage(fileBuffer, pageNum);
+              
+              // Extract text from entire page using Google Cloud Vision OCR
+              const ocrResult = await extractTextFromRegion(pageImageBuffer);
+              
+              // Estimate tokens used (rough calculation)
+              const tokensUsed = Math.ceil(ocrResult.text.length / 4);
+              totalTokensUsed += tokensUsed;
+              
+              // Track per-page usage
+              trackOCRUsage(`${document.id}-full-page-${pageNum}`, tokensUsed);
+              
+              // Store extraction result in database
+              const [extraction] = await db.insert(extractions).values({
+                section_id: null, // No section for full-document processing
+                doc_id: document.id, // Track document directly
+                page_number: pageNum,
+                ocr_provider: 'gcloud-vision-full',
+                text: ocrResult.text,
+                confidence: Math.round(ocrResult.confidence * 100).toString(),
+                tokens_used: tokensUsed,
+                extraction_type: 'ocr_full'
+              }).returning();
+
+              results.push({
+                pageNumber: pageNum,
+                extractionId: extraction.id,
+                text: ocrResult.text,
+                confidence: ocrResult.confidence,
+                tokensUsed,
+                wordCount: ocrResult.text.split(/\s+/).filter(word => word.length > 0).length
+              });
+
+              console.log(`Full-Document OCR - Page ${pageNum}: ${ocrResult.text.length} chars, confidence: ${Math.round(ocrResult.confidence * 100)}%, tokens: ${tokensUsed}`);
+              
+            } catch (pageError) {
+              console.error(`Full-Document OCR - Error processing page ${pageNum}:`, pageError);
+              
+              // Store error record
+              const [errorExtraction] = await db.insert(extractions).values({
+                section_id: null,
+                doc_id: document.id,
+                page_number: pageNum,
+                ocr_provider: 'gcloud-vision-full',
+                text: `Error processing page: ${pageError instanceof Error ? pageError.message : 'Unknown error'}`,
+                confidence: '0',
+                tokens_used: 0,
+                extraction_type: 'ocr_full'
+              }).returning();
+
+              results.push({
+                pageNumber: pageNum,
+                extractionId: errorExtraction.id,
+                text: '',
+                confidence: 0,
+                tokensUsed: 0,
+                wordCount: 0,
+                error: pageError instanceof Error ? pageError.message : 'Unknown error'
+              });
+            }
+          }
+        } catch (pdfError) {
+          console.error('Full-Document OCR - Error processing PDF:', pdfError);
+          return res.status(500).json({ error: 'Failed to process PDF document' });
+        }
+      } else {
+        // For single images, process directly
+        console.log(`Full-Document OCR - Processing single image for document ${id}`);
+        
+        try {
+          const ocrResult = await extractTextFromRegion(fileBuffer);
+          const tokensUsed = Math.ceil(ocrResult.text.length / 4);
+          totalTokensUsed += tokensUsed;
+          
+          trackOCRUsage(`${document.id}-full-image`, tokensUsed);
+          
+          const [extraction] = await db.insert(extractions).values({
+            section_id: null,
+            doc_id: document.id,
+            page_number: 1,
+            ocr_provider: 'gcloud-vision-full',
+            text: ocrResult.text,
+            confidence: Math.round(ocrResult.confidence * 100).toString(),
+            tokens_used: tokensUsed,
+            extraction_type: 'ocr_full'
+          }).returning();
+
+          results.push({
+            pageNumber: 1,
+            extractionId: extraction.id,
+            text: ocrResult.text,
+            confidence: ocrResult.confidence,
+            tokensUsed,
+            wordCount: ocrResult.text.split(/\s+/).filter(word => word.length > 0).length
+          });
+
+          console.log(`Full-Document OCR - Image: ${ocrResult.text.length} chars, confidence: ${Math.round(ocrResult.confidence * 100)}%`);
+          
+        } catch (imageError) {
+          console.error('Full-Document OCR - Error processing image:', imageError);
+          return res.status(500).json({ error: 'Failed to process image document' });
+        }
+      }
+
+      // Update document usage tracking
+      trackOCRUsage(document.id, totalTokensUsed);
+
+      // Update document status to 'processed'
+      await db.update(documents)
+        .set({ 
+          status: 'processed',
+          updated_at: new Date()
+        })
+        .where(eq(documents.id, document.id));
+
+      const successCount = results.filter(r => !r.error).length;
+      const totalWords = results.reduce((sum, r) => sum + (r.wordCount || 0), 0);
+      const avgConfidence = results.filter(r => !r.error).reduce((sum, r) => sum + r.confidence, 0) / Math.max(successCount, 1);
+
+      console.log(`Full-Document OCR - Completed processing ${totalPages} pages (${successCount} successful), total tokens: ${totalTokensUsed}, total words: ${totalWords}`);
+
+      res.json({
+        message: successCount > 0 ? 
+          `Successfully extracted text from ${successCount}/${totalPages} pages` :
+          `Failed to extract text from ${totalPages} pages`,
+        results,
+        summary: {
+          totalPages,
+          successfulPages: successCount,
+          failedPages: totalPages - successCount,
+          totalTokensUsed,
+          totalWords,
+          averageConfidence: Math.round(avgConfidence * 100),
+          processingType: 'full_document',
+          documentId: document.id
+        }
+      });
+
+    } catch (error) {
+      console.error('Full-Document OCR - Error processing document:', error);
+      res.status(500).json({ error: 'Failed to process document with full OCR' });
+    }
+  });
+
   // Fix photo submissions stuck in error status
   app.post("/api/fix-photo-errors", async (req, res) => {
     try {

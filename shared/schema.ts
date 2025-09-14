@@ -178,11 +178,15 @@ export const sections = pgTable("sections", {
 
 export const extractions = pgTable("extractions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  section_id: varchar("section_id").notNull().references(() => sections.id),
-  ocr_provider: varchar("ocr_provider").notNull(), // tesseract | gpt5-vision | gcloud-vision
+  section_id: varchar("section_id").references(() => sections.id), // Optional - null for full-document extractions
+  doc_id: varchar("doc_id").references(() => documents.id), // Track document directly for full-document processing
+  page_number: integer("page_number"), // Page number for full-document extractions
+  ocr_provider: varchar("ocr_provider").notNull(), // tesseract | gpt5-vision | gcloud-vision | gcloud-vision-full
   text: text("text"),
   confidence: varchar("confidence"), // Store as string for flexibility
   tokens_used: integer("tokens_used"),
+  extraction_type: varchar("extraction_type").default('section'), // 'section' | 'ocr_full'
+  created_at: timestamp("created_at").defaultNow(),
 });
 
 export const stories = pgTable("stories", {
