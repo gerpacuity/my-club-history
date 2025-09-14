@@ -1315,7 +1315,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Download document file
       const objectStorageService = new ObjectStorageService();
       const fileBuffer = await objectStorageService.downloadFileAsBuffer(document.file_path);
-      const mimeType = document.file_path.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg';
+      
+      // Detect file type by checking magic bytes instead of filename
+      const isPDF = fileBuffer.length > 4 && fileBuffer.toString('ascii', 0, 4) === '%PDF';
+      const mimeType = isPDF ? 'application/pdf' : 'image/jpeg';
+      
+      console.log(`Full-Document OCR - File type detection: ${isPDF ? 'PDF' : 'Image'} (buffer size: ${fileBuffer.length} bytes)`);
 
       let totalPages = 1;
       let results = [];
