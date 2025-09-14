@@ -42,8 +42,7 @@ interface PendingDocument {
   created_at: string;
 }
 
-interface DocumentWithSections {
-  document: PendingDocument;
+interface DocumentWithSections extends PendingDocument {
   pages: DocumentPage[];
   sections: DocumentSection[];
 }
@@ -132,8 +131,8 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
   // Process selected sections with OCR mutation
   const processSectionsMutation = useMutation({
     mutationFn: async () => {
-      if (!documentData?.document.id) throw new Error('No document selected');
-      const response = await fetch(`/api/documents/${documentData.document.id}/process-sections`, {
+      if (!documentData?.id) throw new Error('No document selected');
+      const response = await fetch(`/api/documents/${documentData.id}/process-sections`, {
         method: 'POST',
         credentials: 'include',
       });
@@ -219,7 +218,7 @@ export function DocumentOCRPanel({ submissionId, onComplete, onError }: Document
     );
   }
 
-  const { document, pages, sections } = documentData;
+  const { pages, sections, ...document } = documentData;
   const selectedSections = sections.filter((s: any) => s.selected);
   const estimatedCost = selectedSections.length * 0.003;
 
