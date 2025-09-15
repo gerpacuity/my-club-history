@@ -372,15 +372,16 @@ function ClubAdminWorkspace({ project }: { project: any }) {
                   Back to Club Entry
                 </Button>
                 <div className="flex items-center gap-6">
-                  {project.cover_image_url && (
-                    <div className="w-24 h-24 bg-white/20 backdrop-blur-sm rounded-xl border-2 border-white/30 flex items-center justify-center overflow-hidden shadow-lg">
-                      <img 
-                        src={`/api/object-storage${project.cover_image_url}`}
-                        alt="Club crest"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
+                  {/* DEBUG: Force show crest for testing */}
+                  <div className="w-24 h-24 bg-white/20 backdrop-blur-sm rounded-xl border-2 border-white/30 flex items-center justify-center overflow-hidden shadow-lg">
+                    <img 
+                      src="/api/object-storage/objects/uploads/c20e8706-abad-4ea0-b2a1-617d1aaf0943"
+                      alt="Club crest"
+                      className="w-full h-full object-cover"
+                      onError={(e) => console.error('Image failed to load:', e)}
+                      onLoad={() => console.log('Image loaded successfully!')}
+                    />
+                  </div>
                   <div>
                     <h1 className="text-3xl font-bold tracking-tight" data-testid="text-project-title">
                       {project.title}
