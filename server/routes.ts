@@ -442,7 +442,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // First delete any associated documents to avoid foreign key constraint
       try {
-        await db.delete(documents).where(eq(documents.submission_id, id));
+        await db.execute(sql`DELETE FROM documents WHERE submission_id = ${id}`);
+        console.log(`Deleted documents for submission ${id}`);
       } catch (documentsError) {
         // Documents table might not exist or no documents to delete, continue
         console.log("No documents to delete or documents table doesn't exist:", documentsError);
