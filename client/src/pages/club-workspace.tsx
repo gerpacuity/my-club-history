@@ -371,15 +371,26 @@ function ClubAdminWorkspace({ project }: { project: any }) {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back to Club Entry
                 </Button>
-                <div>
-                  <h1 className="text-3xl font-bold tracking-tight" data-testid="text-project-title">
-                    {project.title}
-                  </h1>
-                  {project.description && (
-                    <p className="text-blue-100 mt-2 leading-relaxed" data-testid="text-project-description">
-                      {project.description}
-                    </p>
+                <div className="flex items-center gap-4">
+                  {project.cover_image_url && (
+                    <div className="w-16 h-16 bg-white/10 rounded-lg border border-white/20 flex items-center justify-center overflow-hidden">
+                      <img 
+                        src={project.cover_image_url.startsWith('/objects/') ? `/api/object-storage${project.cover_image_url}` : project.cover_image_url}
+                        alt="Club crest"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                   )}
+                  <div>
+                    <h1 className="text-3xl font-bold tracking-tight" data-testid="text-project-title">
+                      {project.title}
+                    </h1>
+                    {project.description && (
+                      <p className="text-blue-100 mt-2 leading-relaxed" data-testid="text-project-description">
+                        {project.description}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
               

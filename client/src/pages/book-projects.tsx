@@ -4,7 +4,7 @@ import { useBookProjects, useCreateBookProject, useDeleteBookProject, type BookP
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, BookOpen, Users, FileText, Trash2, Settings, Upload, FileAudio, Share2, Copy, QrCode } from 'lucide-react';
+import { Plus, BookOpen, Users, FileText, Trash2, Settings, Upload, FileAudio, Share2, Copy, QrCode, Image as ImageIcon } from 'lucide-react';
 import clubBooksImage from '@assets/club-books.png';
 import {
   Dialog,
@@ -21,6 +21,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { insertBookProjectSchema } from '@shared/schema';
 import type { NewBookProject } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
+import { ObjectUploader } from '@/components/ObjectUploader';
 import QRCode from 'qrcode';
 
 // Share Project Dialog Component
@@ -157,6 +158,8 @@ function ShareProjectDialog({ project }: { project: BookProjectWithStats }) {
 
 export default function BookProjectsPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [crestImageUrl, setCrestImageUrl] = useState<string>('');
+  const [isUploadingCrest, setIsUploadingCrest] = useState(false);
   const { data: projectsData, isLoading } = useBookProjects();
   const createProject = useCreateBookProject();
   const deleteProject = useDeleteBookProject();
@@ -168,13 +171,19 @@ export default function BookProjectsPage() {
       title: '',
       description: '',
       status: 'active',
+      cover_image_url: '',
     },
   });
 
   const onSubmit = async (data: NewBookProject) => {
     try {
-      await createProject.mutateAsync(data);
+      const projectData = {
+        ...data,
+        cover_image_url: crestImageUrl || undefined,
+      };
+      await createProject.mutateAsync(projectData);
       form.reset();
+      setCrestImageUrl('');
       setShowCreateDialog(false);
       toast({
         title: 'Success',
@@ -185,6 +194,34 @@ export default function BookProjectsPage() {
         title: 'Error',
         description: 'Failed to create book project',
         variant: 'destructive',
+      });
+    }
+  };
+
+  const handleCrestUpload = async () => {
+    try {
+      const response = await fetch('/api/object-storage/upload-url');
+      if (!response.ok) throw new Error('Failed to get upload URL');
+      const data = await response.json();
+      return {
+        method: 'PUT' as const,
+        url: data.uploadUrl,
+      };
+    } catch (error) {
+      console.error('Error getting upload URL:', error);
+      throw error;
+    }
+  };
+
+  const handleCrestComplete = (result: any) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadedFile = result.successful[0];
+      const objectPath = `/objects/uploads/${uploadedFile.uploadURL.split('/uploads/')[1].split('?')[0]}`;
+      setCrestImageUrl(objectPath);
+      setIsUploadingCrest(false);
+      toast({
+        title: 'Success',
+        description: 'Club crest uploaded successfully',
       });
     }
   };
@@ -331,6 +368,51 @@ export default function BookProjectsPage() {
                   rows={3}
                   data-testid="input-project-description"
                 />
+              </div>
+              
+              {/* Club Crest Upload */}
+              <div>
+                <Label>Club Crest (Optional)</Label>
+                <p className="text-sm text-gray-600 mb-3">Upload your club logo or crest to display across all project pages</p>
+                
+                {crestImageUrl ? (
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
+                      <img 
+                        src={crestImageUrl.startsWith('/objects/') ? `/api/object-storage${crestImageUrl}` : crestImageUrl}
+                        alt="Club crest"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm text-green-600 font-medium">Crest uploaded successfully</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCrestImageUrl('')}
+                        className="mt-1"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <ObjectUploader
+                    maxNumberOfFiles={1}
+                    maxFileSize={5242880} // 5MB
+                    onGetUploadParameters={handleCrestUpload}
+                    onComplete={handleCrestComplete}
+                    onFileSelected={() => setIsUploadingCrest(true)}
+                    buttonClassName="w-full h-24 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400 transition-colors"
+                  >
+                    <div className="flex flex-col items-center justify-center text-gray-500">
+                      <ImageIcon className="h-8 w-8 mb-2" />
+                      <span className="text-sm font-medium">Upload Club Crest</span>
+                      <span className="text-xs">PNG, JPG up to 5MB</span>
+                    </div>
+                  </ObjectUploader>
+                )}
               </div>
               
               <div className="flex justify-end gap-3 pt-4">
