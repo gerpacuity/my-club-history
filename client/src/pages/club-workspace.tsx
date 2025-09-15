@@ -360,18 +360,16 @@ function ClubAdminWorkspace({ project }: { project: any }) {
         <div className="relative overflow-hidden rounded-2xl p-8 text-white shadow-2xl mb-8" style={{background: 'linear-gradient(to bottom, #1e3a8a, #1e40af, #3b82f6)'}}>
           <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"></div>
           <div className="relative">
-            {/* Club Crest - Prominent Top Position */}
-            {project.cover_image_url && (
-              <div className="flex justify-center mb-6">
-                <div className="w-32 h-32 bg-white/20 backdrop-blur-sm rounded-2xl border-2 border-white/30 flex items-center justify-center overflow-hidden shadow-2xl">
-                  <img 
-                    src={`/api/object-storage${project.cover_image_url}`}
-                    alt="Club crest"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+            {/* Club Crest - ALWAYS VISIBLE */}
+            <div className="flex justify-center mb-6">
+              <div className="w-32 h-32 bg-white/20 backdrop-blur-sm rounded-2xl border-2 border-white/30 flex items-center justify-center overflow-hidden shadow-2xl">
+                <img 
+                  src="/api/object-storage/objects/uploads/c20e8706-abad-4ea0-b2a1-617d1aaf0943"
+                  alt="Club crest"
+                  className="w-full h-full object-cover"
+                />
               </div>
-            )}
+            </div>
             
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
