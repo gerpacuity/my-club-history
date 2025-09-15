@@ -1,10 +1,10 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
-import { submissions, comments, users, bookProjects, chapters, documents, sections } from "@shared/schema";
+import { submissions, comments, users, bookProjects, chapters, documents, sections, pages, extractions, stories, provenance } from "@shared/schema";
 import { eq, desc, inArray, and, isNull, sql } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
-import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema, pages, extractions } from "@shared/schema";
+import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema } from "@shared/schema";
 import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
@@ -556,32 +556,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete a submission
-  app.delete("/api/submissions/:id", async (req, res) => {
-    try {
-      const { id } = req.params;
-
-      // Check if submission exists
-      const [existingSubmission] = await db.select()
-        .from(submissions)
-        .where(eq(submissions.id, id));
-
-      if (!existingSubmission) {
-        return res.status(404).json({ error: 'Submission not found' });
-      }
-
-      // Delete the submission
-      await db.delete(submissions).where(eq(submissions.id, id));
-
-      // Note: We're not deleting the actual file from object storage 
-      // to avoid accidental data loss. Files can be cleaned up separately if needed.
-
-      res.status(200).json({ message: 'Submission deleted successfully' });
-    } catch (error) {
-      console.error("Submission deletion error:", error);
-      res.status(500).json({ error: "Failed to delete submission" });
-    }
-  });
+  // REMOVED: Unprotected deletion route that caused security issues and foreign key violations
+  // Proper hierarchical deletion with authentication is implemented later in the file
 
   // Moderate submission (approve/reject/flag)
   app.post("/api/submissions/:id/moderate", async (req, res) => {
@@ -2481,6 +2457,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('[API] Get filtered content error:', error);
       res.status(500).json({
         error: 'Failed to retrieve filtered content',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Proper hierarchical deletion route for submissions with foreign key handling
+  app.delete("/api/submissions/:id", requireAdminAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if submission exists before starting transaction
+      const [existingSubmission] = await db.select({ id: submissions.id })
+        .from(submissions)
+        .where(eq(submissions.id, id));
+      
+      if (!existingSubmission) {
+        return res.status(404).json({ error: `Submission ${id} not found` });
+      }
+      
+      console.log(`[DELETE] Starting hierarchical deletion for submission ${id}`);
+      
+      // Start transaction to ensure all deletions complete or none do
+      await db.transaction(async (tx) => {
+        // Step 1: Get all related IDs first to avoid Drizzle subquery issues
+        const relatedDocuments = await tx.select({ id: documents.id })
+          .from(documents)
+          .where(eq(documents.submission_id, id));
+        
+        const docIds = relatedDocuments.map(doc => doc.id);
+        console.log(`[DELETE] Found ${docIds.length} related documents for submission ${id}`);
+        
+        if (docIds.length > 0) {
+          // Get all stories for these documents
+          const relatedStories = await tx.select({ id: stories.id })
+            .from(stories)
+            .where(inArray(stories.doc_id, docIds));
+          const storyIds = relatedStories.map(story => story.id);
+          
+          // Get all pages for these documents  
+          const relatedPages = await tx.select({ id: pages.id })
+            .from(pages)
+            .where(inArray(pages.doc_id, docIds));
+          const pageIds = relatedPages.map(page => page.id);
+          
+          // Get all sections for these documents
+          const relatedSections = await tx.select({ id: sections.id })
+            .from(sections)
+            .where(inArray(sections.doc_id, docIds));
+          const sectionIds = relatedSections.map(section => section.id);
+          
+          console.log(`[DELETE] Found ${storyIds.length} stories, ${pageIds.length} pages, ${sectionIds.length} sections`);
+          
+          // Step 2: Delete provenance records (references both stories and pages)
+          let provenanceDeleted = 0;
+          if (storyIds.length > 0) {
+            const deletedByStory = await tx.delete(provenance)
+              .where(inArray(provenance.story_id, storyIds))
+              .returning();
+            provenanceDeleted += deletedByStory.length;
+          }
+          if (pageIds.length > 0) {
+            const deletedByPage = await tx.delete(provenance)
+              .where(inArray(provenance.page_id, pageIds))
+              .returning();
+            provenanceDeleted += deletedByPage.length;
+          }
+          console.log(`[DELETE] Deleted ${provenanceDeleted} provenance records`);
+          
+          // Step 3: Delete stories (references documents)
+          if (storyIds.length > 0) {
+            const deletedStories = await tx.delete(stories)
+              .where(inArray(stories.doc_id, docIds))
+              .returning();
+            console.log(`[DELETE] Deleted ${deletedStories.length} stories`);
+          }
+          
+          // Step 4: Delete extractions (references sections and documents) 
+          let extractionsDeleted = 0;
+          if (sectionIds.length > 0) {
+            const deletedBySections = await tx.delete(extractions)
+              .where(inArray(extractions.section_id, sectionIds))
+              .returning();
+            extractionsDeleted += deletedBySections.length;
+          }
+          if (docIds.length > 0) {
+            const deletedByDocs = await tx.delete(extractions)
+              .where(inArray(extractions.doc_id, docIds))
+              .returning();
+            extractionsDeleted += deletedByDocs.length;
+          }
+          console.log(`[DELETE] Deleted ${extractionsDeleted} extractions`);
+          
+          // Step 5: Delete sections (references documents and pages)
+          if (sectionIds.length > 0) {
+            const deletedSections = await tx.delete(sections)
+              .where(inArray(sections.doc_id, docIds))
+              .returning();
+            console.log(`[DELETE] Deleted ${deletedSections.length} sections`);
+          }
+          
+          // Step 6: Delete pages (references documents)
+          if (pageIds.length > 0) {
+            const deletedPages = await tx.delete(pages)
+              .where(inArray(pages.doc_id, docIds))
+              .returning();
+            console.log(`[DELETE] Deleted ${deletedPages.length} pages`);
+          }
+          
+          // Step 7: Delete documents (references submissions)
+          const deletedDocuments = await tx.delete(documents)
+            .where(eq(documents.submission_id, id))
+            .returning();
+          console.log(`[DELETE] Deleted ${deletedDocuments.length} documents`);
+        }
+        
+        // Step 8: Delete comments (references submissions)
+        const deletedComments = await tx.delete(comments)
+          .where(eq(comments.submission_id, id))
+          .returning();
+        console.log(`[DELETE] Deleted ${deletedComments.length} comments`);
+        
+        // Step 9: Finally delete the submission itself
+        const deletedSubmission = await tx.delete(submissions)
+          .where(eq(submissions.id, id))
+          .returning();
+        
+        console.log(`[DELETE] Successfully deleted submission ${id} and all ${deletedSubmission.length} related records`);
+      });
+      
+      res.json({
+        success: true,
+        message: `Submission ${id} and all related records deleted successfully`
+      });
+      
+    } catch (error) {
+      console.error(`[DELETE] Error deleting submission ${id}:`, error);
+      
+      res.status(500).json({
+        error: 'Failed to delete submission',
         details: error instanceof Error ? error.message : 'Unknown error'
       });
     }
