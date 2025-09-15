@@ -17,7 +17,10 @@ import {
   FileText,
   Image,
   Volume2,
-  ExternalLink
+  Globe,
+  Headphones,
+  Camera,
+  File
 } from 'lucide-react';
 
 // Helper function to check if URL is a valid external URL (not a fake one)
@@ -92,11 +95,17 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
 
   const getFileIcon = (type: string) => {
     switch (type) {
-      case 'audio': return <Volume2 className="h-4 w-4" />;
-      case 'photo': case 'image': return <Image className="h-4 w-4" />;
-      case 'document': return <FileText className="h-4 w-4" />;
-      case 'url': return <ExternalLink className="h-4 w-4" />;
-      default: return <FileText className="h-4 w-4" />;
+      case 'audio': 
+        return <Headphones className="h-4 w-4 text-blue-500" />;
+      case 'photo': 
+      case 'image': 
+        return <Camera className="h-4 w-4 text-green-500" />;
+      case 'document': 
+        return <File className="h-4 w-4 text-purple-500" />;
+      case 'url': 
+        return <Globe className="h-4 w-4 text-orange-500" />;
+      default: 
+        return <FileText className="h-4 w-4 text-gray-400" />;
     }
   };
 
