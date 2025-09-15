@@ -319,6 +319,7 @@ export default function HeroAdmin() {
         });
         setShowEditModal(false);
         setEditingClub(null);
+        // Force page reload to refresh crest display
         window.location.reload();
       } else {
         throw new Error('Failed to update club');
