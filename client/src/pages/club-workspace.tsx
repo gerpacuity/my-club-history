@@ -28,7 +28,7 @@ function PublicClubLanding({ project }: { project: any }) {
               <div className="flex justify-center mb-8">
                 <div className="w-32 h-32 bg-white/20 backdrop-blur-sm rounded-2xl border-2 border-white/30 flex items-center justify-center overflow-hidden shadow-2xl">
                   <img 
-                    src={`/api/object-storage${project.cover_image_url}`}
+                    src={project.cover_image_url}
                     alt="Club crest"
                     className="w-full h-full object-cover"
                   />
