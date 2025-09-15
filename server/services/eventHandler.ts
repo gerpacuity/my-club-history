@@ -44,13 +44,13 @@ async function processUploadedSubmissions(): Promise<void> {
     
     // Filter for documents/images without transcript content - but skip URLs and text-only content
     const needsReprocessing = unprocessedContent.filter(submission => {
-      // Skip if already has transcript
-      if (submission.transcript && submission.transcript.trim().length > 0) {
+      // Skip if already has extracted text
+      if (submission.extracted_text && submission.extracted_text.trim().length > 0) {
         return false;
       }
       
       // Skip URL submissions (they don't need extraction)
-      if (submission.source_type === 'weblink' || submission.file_type === 'url') {
+      if (submission.source_type === 'weblink' || submission.content_type === 'url') {
         return false;
       }
       
@@ -59,7 +59,7 @@ async function processUploadedSubmissions(): Promise<void> {
         return false;
       }
       
-      return (submission.file_type === 'document' || submission.file_type === 'photo' || submission.file_type === 'image');
+      return (submission.content_type === 'document' || submission.content_type === 'photo' || submission.content_type === 'image');
     });
     
     // Combine new uploads and content that needs reprocessing
@@ -73,7 +73,7 @@ async function processUploadedSubmissions(): Promise<void> {
       }
       
       // Skip URL submissions and text-only content that doesn't need file processing
-      if (submission.source_type === 'weblink' || submission.file_type === 'url') {
+      if (submission.source_type === 'weblink' || submission.content_type === 'url') {
         console.log(`Skipping URL submission: ${submission.id}`);
         continue;
       }
