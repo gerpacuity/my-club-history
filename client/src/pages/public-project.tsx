@@ -43,7 +43,6 @@ interface FileWithMetadata {
   extractedText?: string; // For web text content and pasted text
   sourceUrl?: string; // For URL imports
   status?: string; // For direct status setting
-  extractIntent?: boolean; // Stage 1: Whether to extract text using Google Cloud OCR
   metadata?: {
     caption?: string;
     dateTaken?: string;
@@ -71,7 +70,6 @@ export default function PublicProjectPage() {
   const [importUrl, setImportUrl] = useState('');
   const [isProcessingUrl, setIsProcessingUrl] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
-  const [extractIntent, setExtractIntent] = useState(false); // Stage 1: OCR intent checkbox
   
   const { toast } = useToast();
   const getUploadUrl = useUploadUrl();
@@ -164,10 +162,8 @@ export default function PublicProjectPage() {
           const fileInfo: FileWithMetadata = {
             url: objectPath,
             type: fileType,
-            name: file.name || 'Unknown file',
-            extractIntent: extractIntent // Pass extract intent from checkbox state
+            name: file.name || 'Unknown file'
           };
-          
           
           newFiles.push(fileInfo);
         } catch (fileError) {
@@ -203,7 +199,7 @@ export default function PublicProjectPage() {
     }
   };
 
-  const determineFileType = (fileName: string, mimeType?: string): 'audio' | 'image' | 'document' => {
+  const determineFileType = (fileName: string, mimeType?: string): 'audio' | 'photo' | 'document' => {
     const ext = fileName.toLowerCase().split('.').pop() || '';
     const mime = mimeType?.toLowerCase() || '';
     
@@ -212,7 +208,7 @@ export default function PublicProjectPage() {
     }
     
     if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext) || mime.startsWith('image/')) {
-      return 'image';
+      return 'photo';
     }
     
     return 'document';
@@ -247,8 +243,7 @@ export default function PublicProjectPage() {
       const recordingFile: FileWithMetadata = {
         url: objectPath,
         type: 'audio',
-        name: `Recording-${new Date().toLocaleTimeString()}.webm`,
-        extractIntent: extractIntent // Pass extract intent from checkbox state
+        name: `Recording-${new Date().toLocaleTimeString()}.webm`
       };
 
       setUploadedFiles(prev => [...prev, recordingFile]);
@@ -298,8 +293,7 @@ export default function PublicProjectPage() {
       const photoFile: FileWithMetadata = {
         url: objectPath,
         type: 'image',
-        name: `Photo-${new Date().toLocaleTimeString()}.jpg`,
-        extractIntent: extractIntent // Pass extract intent from checkbox state
+        name: `Photo-${new Date().toLocaleTimeString()}.jpg`
       };
 
       setUploadedFiles(prev => [...prev, photoFile]);
@@ -524,8 +518,6 @@ export default function PublicProjectPage() {
           extracted_text: file.extractedText || '', // Unified field for all processed content
           raw_url: file.sourceUrl || '', // For URL content type
           processing_status: file.extractedText ? 'ready' : 'processing', // Ready if we have text
-          // Stage 1: OCR extract intent
-          extractIntent: file.extractIntent || false,
           // Legacy fields for backward compatibility
           transcript: file.extractedText || '',
           // Include URL for web links
@@ -533,7 +525,6 @@ export default function PublicProjectPage() {
           // Set status directly if we have text content
           ...(file.status && { status: file.status })
         };
-
 
         const response = await fetch(`/api/public/project/${shareId}/submit`, {
           method: 'POST',
@@ -731,25 +722,6 @@ export default function PublicProjectPage() {
               </TabsList>
 
               <TabsContent value="files" className="mt-6">
-                {/* Stage 1: Extract Text Intent Checkbox */}
-                <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                  <div className="flex items-center space-x-3">
-                    <Checkbox
-                      id="extract-intent"
-                      checked={extractIntent}
-                      onCheckedChange={(checked) => setExtractIntent(checked as boolean)}
-                      data-testid="checkbox-extract-text"
-                    />
-                    <div>
-                      <label htmlFor="extract-intent" className="text-sm font-medium text-blue-900 cursor-pointer">
-                        Extract text from documents and images using AI
-                      </label>
-                      <p className="text-xs text-blue-700 mt-1">
-                        Enable OCR processing to extract readable text from PDFs, photos, and scanned documents for enhanced searchability
-                      </p>
-                    </div>
-                  </div>
-                </div>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">

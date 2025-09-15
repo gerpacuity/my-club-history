@@ -1,12 +1,10 @@
 import { db } from '../db';
-import { submissions, documents } from '@shared/schema';
+import { submissions } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { gladiaService } from './gladia';
 import { ObjectStorageService } from '../objectStorage';
 import { attributionService, type AttributionMetadata } from './attributionService';
 import OpenAI from 'openai';
-import Anthropic from '@anthropic-ai/sdk';
-import mammoth from 'mammoth';
 
 interface ProcessingState {
   [submissionId: string]: boolean;
@@ -44,13 +42,13 @@ async function processUploadedSubmissions(): Promise<void> {
     
     // Filter for documents/images without transcript content - but skip URLs and text-only content
     const needsReprocessing = unprocessedContent.filter(submission => {
-      // Skip if already has extracted text
-      if (submission.extracted_text && submission.extracted_text.trim().length > 0) {
+      // Skip if already has transcript
+      if (submission.transcript && submission.transcript.trim().length > 0) {
         return false;
       }
       
       // Skip URL submissions (they don't need extraction)
-      if (submission.source_type === 'weblink' || submission.content_type === 'url') {
+      if (submission.source_type === 'weblink' || submission.file_type === 'url') {
         return false;
       }
       
@@ -59,7 +57,7 @@ async function processUploadedSubmissions(): Promise<void> {
         return false;
       }
       
-      return (submission.content_type === 'document' || submission.content_type === 'photo' || submission.content_type === 'image');
+      return (submission.file_type === 'document' || submission.file_type === 'photo' || submission.file_type === 'image');
     });
     
     // Combine new uploads and content that needs reprocessing
@@ -73,25 +71,18 @@ async function processUploadedSubmissions(): Promise<void> {
       }
       
       // Skip URL submissions and text-only content that doesn't need file processing
-      if (submission.source_type === 'weblink' || submission.content_type === 'url') {
+      if (submission.source_type === 'weblink' || submission.file_type === 'url') {
         console.log(`Skipping URL submission: ${submission.id}`);
         continue;
       }
       
       if (!submission.audio_file_path) {
-        console.log(`Text-only submission detected: ${submission.id} - marking as transcribed`);
-        // Update text-only submissions to 'transcribed' status to prevent infinite loop
-        await db.update(submissions)
-          .set({ 
-            status: 'transcribed',
-            updated_at: new Date()
-          })
-          .where(eq(submissions.id, submission.id));
+        console.log(`Skipping text-only submission: ${submission.id}`);
         continue;
       }
 
       // Use frontend-detected file type if available, otherwise fall back to extension detection
-      let fileType = submission.content_type;
+      let fileType = submission.file_type;
       
       if (!fileType) {
         // Fallback to extension-based detection for backward compatibility
@@ -116,20 +107,6 @@ async function processUploadedSubmissions(): Promise<void> {
 
       // Process different file types appropriately
       if (fileType !== 'audio') {
-        // Check if submission has documents marked for external OCR - skip if so
-        const relatedDocuments = await db.select({ id: documents.id, external_ocr_needed: documents.external_ocr_needed, status: documents.status })
-          .from(documents)
-          .where(eq(documents.submission_id, submission.id));
-        
-        const hasExternalOCR = relatedDocuments.some(doc => 
-          doc.external_ocr_needed === true || doc.status === 'external_pending'
-        );
-        
-        if (hasExternalOCR) {
-          console.log(`Skipping ${fileType} processing for ${submission.id} - marked for external OCR`);
-          continue;
-        }
-        
         console.log(`Processing ${fileType} for ${submission.id}`);
         
         try {
@@ -152,7 +129,7 @@ async function processUploadedSubmissions(): Promise<void> {
           await db.update(submissions)
             .set({ 
               status: finalStatus,
-              extracted_text: extractedText,
+              transcript: extractedText,
               updated_at: new Date()
             })
             .where(eq(submissions.id, submission.id));
@@ -293,66 +270,40 @@ async function extractDocumentText(submission: any): Promise<string | null> {
     if (extension === 'txt' || extension === 'md') {
       // Plain text files
       return documentBuffer.toString('utf8');
-    } else if (extension === 'pdf') {
-      // Use pdfjs-dist legacy build for Node.js compatibility
-      console.log(`Extracting text from PDF using pdfjs-dist legacy: ${filename}`);
-      try {
-        // Import the legacy build for Node.js environments
-        const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-        
-        // Load PDF document - convert Buffer to Uint8Array for pdfjs-dist compatibility
-        const loadingTask = pdfjsLib.getDocument({ 
-          data: new Uint8Array(documentBuffer),
-          useSystemFonts: true,
-          // Disable workers in Node.js environment
-          useWorkerFetch: false,
-          isEvalSupported: false,
-          disableFontFace: true
-        });
-        const pdf = await loadingTask.promise;
-        
-        let fullText = '';
-        const numPages = pdf.numPages;
-        
-        // Extract text from each page
-        for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-          const page = await pdf.getPage(pageNum);
-          const textContent = await page.getTextContent();
-          const pageText = textContent.items
-            .map((item: any) => item.str)
-            .join(' ');
-          fullText += pageText + '\n';
-        }
-        
-        const extractedText = fullText.trim();
-        
-        // Heuristic to detect scanned PDFs that may need OCR
-        if (extractedText.length < 200) {
-          console.log(`PDF appears to be scanned (only ${extractedText.length} characters extracted). May require OCR for better results.`);
-          // For now, return what we have. Future enhancement could fallback to OCR
-        }
-        
-        console.log(`Extracted ${extractedText.length} characters from PDF (${numPages} pages)`);
-        return extractedText;
-      } catch (pdfError) {
-        console.error('Error processing PDF with pdfjs-dist:', pdfError);
-        return null;
-      }
-    } else if (extension === 'docx') {
-      // Use mammoth for .docx files
-      console.log(`Extracting text from DOCX using mammoth: ${filename}`);
-      const result = await mammoth.extractRawText({ buffer: documentBuffer });
-      console.log(`Extracted ${result.value.length} characters from DOCX`);
-      return result.value;
-    } else if (extension === 'doc') {
-      // Legacy .doc files are harder to parse - log that they're not fully supported
-      console.log(`Legacy .doc files are not fully supported. Consider converting to .docx format: ${filename}`);
-      // Try to read as text in case it's actually RTF or similar
-      const textContent = documentBuffer.toString('utf8');
-      if (textContent.length > 0 && /^[\x20-\x7E\s]*$/.test(textContent.substring(0, 500))) {
-        return textContent;
-      }
-      return null;
+    } else if (extension === 'pdf' || extension === 'doc' || extension === 'docx') {
+      // For PDFs and Word documents, use GPT-4 to extract text
+      // Convert to base64 for API
+      const base64Content = documentBuffer.toString('base64');
+      
+      const openai = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+      });
+
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a document text extraction expert. Extract all readable text content from the provided document. Return only the extracted text content, no commentary or formatting notes.'
+          },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: `Extract all text content from this ${extension?.toUpperCase()} document. Preserve formatting and structure where possible.`
+              },
+              {
+                type: 'text',
+                text: `Document filename: ${filename}`
+              }
+            ]
+          }
+        ],
+        max_tokens: 12000, // Increased for longer vintage documents and multi-page PDFs
+      });
+
+      return response.choices[0]?.message?.content || null;
     } else {
       // Try to read as text for other file types
       const textContent = documentBuffer.toString('utf8');

@@ -22,8 +22,6 @@ import BookProjectView from "@/pages/book-project-view";
 import ClubEntry from "@/pages/club-entry";
 import ClubWorkspace from "@/pages/club-workspace";
 import HeroAdmin from "@/pages/hero-admin";
-import DocumentViewer from "@/pages/document-viewer";
-import DocumentSelector from "@/pages/document-selector";
 
 import NotFound from "@/pages/not-found";
 
@@ -362,8 +360,6 @@ function Router() {
                 <Route path="/admin/status" component={StatusPage} />
                 <Route path="/admin/drafts" component={DraftsPage} />
                 <Route path="/admin/book-projects" component={BookProjectsPage} />
-                <Route path="/admin/documents/:documentId" component={DocumentViewer} />
-                <Route path="/admin/document-selector" component={DocumentSelector} />
                 <Route component={NotFound} />
               </Switch>
             </div>

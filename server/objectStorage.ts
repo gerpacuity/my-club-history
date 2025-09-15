@@ -244,28 +244,6 @@ export class ObjectStorageService {
       requestedPermission: requestedPermission ?? ObjectPermission.READ,
     });
   }
-
-  // Downloads file content as a buffer for processing
-  async downloadFileAsBuffer(objectPath: string): Promise<Buffer> {
-    const file = await this.getObjectEntityFile(objectPath);
-    
-    return new Promise((resolve, reject) => {
-      const chunks: Buffer[] = [];
-      const stream = file.createReadStream();
-
-      stream.on('data', (chunk: Buffer) => {
-        chunks.push(chunk);
-      });
-
-      stream.on('end', () => {
-        resolve(Buffer.concat(chunks));
-      });
-
-      stream.on('error', (error) => {
-        reject(error);
-      });
-    });
-  }
 }
 
 function parseObjectPath(path: string): {

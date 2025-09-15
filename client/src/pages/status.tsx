@@ -23,22 +23,29 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { useAdminAuth } from '@/hooks/use-admin-auth';
 import type { Submission } from '@shared/schema';
 import clubBooksImage from '@assets/club-books.png';
 
 function AdminPasswordCheck({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState('');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showError, setShowError] = useState(false);
-  const { isAdmin, loading, authenticate } = useAdminAuth();
   const { toast } = useToast();
 
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
+  // Check if already authenticated in session storage
+  useEffect(() => {
+    const adminAuth = sessionStorage.getItem('admin_authenticated');
+    if (adminAuth === 'true') {
+      setIsAuthenticated(true);
+    }
+  }, []);
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setShowError(false);
-    
-    const success = await authenticate(password);
-    if (success) {
+    if (password === 'hero-admin-2024') {
+      setIsAuthenticated(true);
+      sessionStorage.setItem('admin_authenticated', 'true');
+      setShowError(false);
       toast({
         title: "Access Granted",
         description: "Welcome to the admin dashboard",
@@ -53,18 +60,7 @@ function AdminPasswordCheck({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 to-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600 mx-auto"></div>
-          <p className="mt-2 text-gray-600">Checking authentication...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
+  if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-red-50 to-white flex items-center justify-center">
         <Card className="w-full max-w-md">
@@ -219,7 +215,7 @@ export default function StatusPage() {
       submission.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       submission.contributor_name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = filterStatus === 'all' || submission.status === filterStatus;
-    const matchesType = filterType === 'all' || submission.content_type === filterType;
+    const matchesType = filterType === 'all' || submission.file_type === filterType;
     const matchesProject = !projectFilter || submission.book_project_id === projectFilter;
     return matchesSearch && matchesStatus && matchesType && matchesProject;
   });
@@ -245,7 +241,7 @@ export default function StatusPage() {
   const getFileIcon = (fileType: string) => {
     switch (fileType) {
       case 'audio': return <FileAudio className="h-4 w-4 text-blue-600" />;
-      case 'photo': case 'image': return <FileImage className="h-4 w-4 text-green-600" />;
+      case 'photo': return <FileImage className="h-4 w-4 text-green-600" />;
       case 'document': return <FileText className="h-4 w-4 text-purple-600" />;
       default: return <FileText className="h-4 w-4 text-gray-600" />;
     }
@@ -395,9 +391,9 @@ export default function StatusPage() {
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center">
-                          {getFileIcon(submission.content_type || '')}
+                          {getFileIcon(submission.file_type || '')}
                           <span className="ml-2 text-sm font-medium capitalize">
-                            {submission.content_type || 'Unknown'}
+                            {submission.file_type || 'Unknown'}
                           </span>
                         </div>
                       </td>
@@ -431,7 +427,7 @@ export default function StatusPage() {
                               size="sm"
                               onClick={() => {
                                 const fileUrl = getFileUrl(submission)!;
-                                if (submission.content_type === 'photo' || submission.content_type === 'image') {
+                                if (submission.file_type === 'photo') {
                                   // For images, open in a new window with proper image display
                                   const newWindow = window.open('', '_blank');
                                   if (newWindow) {
@@ -490,13 +486,13 @@ export default function StatusPage() {
                                 }
                               }}
                             >
-                              {getViewButtonText(submission.content_type || '')}
+                              {getViewButtonText(submission.file_type || '')}
                               <ExternalLink className="ml-1 h-3 w-3" />
                             </Button>
                           )}
                           
                           {/* View Full Transcript */}
-                          {submission.content_type === 'audio' && submission.extracted_text && submission.status === 'transcribed' && (
+                          {submission.file_type === 'audio' && submission.transcript && submission.status === 'transcribed' && (
                             <Button 
                               variant="outline" 
                               size="sm"
@@ -524,7 +520,7 @@ export default function StatusPage() {
                                             Date: ${submission.created_at ? format(new Date(submission.created_at), 'MMM d, yyyy') : 'Unknown'}
                                           </div>
                                         </div>
-                                        <div class="transcript">${submission.extracted_text}</div>
+                                        <div class="transcript">${submission.transcript}</div>
                                       </body>
                                     </html>
                                   `);
@@ -538,7 +534,7 @@ export default function StatusPage() {
                           )}
                           
                           {/* Download Original Audio File */}
-                          {submission.content_type === 'audio' && (
+                          {submission.file_type === 'audio' && (
                             <Button 
                               variant="outline" 
                               size="sm"
@@ -569,7 +565,7 @@ export default function StatusPage() {
                           )}
 
                           {/* Download Transcript */}
-                          {submission.content_type === 'audio' && submission.extracted_text && submission.status === 'transcribed' && (
+                          {submission.file_type === 'audio' && submission.transcript && submission.status === 'transcribed' && (
                             <Button 
                               variant="outline" 
                               size="sm"
@@ -581,7 +577,7 @@ Date: ${submission.created_at ? format(new Date(submission.created_at), 'MMM d, 
 
 ---
 
-${submission.extracted_text}`;
+${submission.transcript}`;
                                 
                                 const blob = new Blob([content], { type: 'text/plain' });
                                 const url = URL.createObjectURL(blob);

@@ -35,40 +35,22 @@ function HeroAdminAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
   const [showError, setShowError] = useState(false);
   const { toast } = useToast();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setShowError(false);
     
-    try {
-      const response = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ password }),
+    // Hero Books master admin password
+    if (password === 'hero-admin-2024') {
+      onAuthenticated();
+      setShowError(false);
+      toast({
+        title: "Access Granted",
+        description: "Welcome to Hero Books Admin Dashboard",
       });
-
-      if (response.ok) {
-        onAuthenticated();
-        setShowError(false);
-        toast({
-          title: "Access Granted",
-          description: "Welcome to Hero Books Admin Dashboard",
-        });
-      } else {
-        setShowError(true);
-        toast({
-          title: "Access Denied", 
-          description: "Incorrect Hero Books admin password",
-          variant: "destructive"
-        });
-      }
-    } catch (error) {
+    } else {
       setShowError(true);
       toast({
-        title: "Login Failed", 
-        description: "Unable to connect to server",
+        title: "Access Denied", 
+        description: "Incorrect Hero Books admin password",
         variant: "destructive"
       });
     }
