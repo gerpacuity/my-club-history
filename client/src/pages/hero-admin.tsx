@@ -336,7 +336,12 @@ export default function HeroAdmin() {
 
   const handleEditCrestUpload = async () => {
     try {
-      const response = await fetch('/api/object-storage/upload-url');
+      const response = await fetch('/api/upload/url', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
       if (!response.ok) throw new Error('Failed to get upload URL');
       const data = await response.json();
       return {
