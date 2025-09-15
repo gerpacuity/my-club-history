@@ -232,7 +232,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: bookProjects.title,
           description: bookProjects.description,
           share_id: bookProjects.share_id,
-          status: bookProjects.status
+          status: bookProjects.status,
+          cover_image_url: bookProjects.cover_image_url
         })
         .from(bookProjects)
         .where(eq(bookProjects.share_id, shareId));

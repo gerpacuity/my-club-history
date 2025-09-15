@@ -23,6 +23,19 @@ function PublicClubLanding({ project }: { project: any }) {
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-navy-900 to-navy-700 p-12 text-white shadow-2xl mb-12" style={{background: 'linear-gradient(to bottom, #1e3a8a, #1e40af, #3b82f6)'}}>
           <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"></div>
           <div className="relative">
+            {/* Club Crest - Prominent Top Position */}
+            {project.cover_image_url && (
+              <div className="flex justify-center mb-8">
+                <div className="w-32 h-32 bg-white/20 backdrop-blur-sm rounded-2xl border-2 border-white/30 flex items-center justify-center overflow-hidden shadow-2xl">
+                  <img 
+                    src={`/api/object-storage${project.cover_image_url}`}
+                    alt="Club crest"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            )}
+            
             <div className="flex items-start justify-between mb-8">
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
