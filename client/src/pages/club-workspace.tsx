@@ -19,26 +19,26 @@ function PublicClubLanding({ project }: { project: any }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
       <div className="max-w-6xl mx-auto px-6 py-8">
-        {/* Enhanced Club Header */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 p-12 text-white shadow-2xl mb-12">
-          <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent"></div>
+        {/* Professional Club Header */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-navy-900 to-navy-700 p-12 text-white shadow-2xl mb-12" style={{background: 'linear-gradient(to bottom, #1e3a8a, #1e40af, #3b82f6)'}}>
+          <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"></div>
           <div className="relative">
             <div className="flex items-start justify-between mb-8">
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                  <div className="p-4 bg-white/20 backdrop-blur-sm rounded-2xl border border-white/30">
-                    <BookOpen className="h-10 w-10 text-white" />
+                  <div className="p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20">
+                    <BookOpen className="h-8 w-8 text-white" />
                   </div>
                   <div>
-                    <h1 className="text-5xl font-bold tracking-tight mb-2">
+                    <h1 className="text-4xl font-bold tracking-tight mb-2">
                       {project.title}
                     </h1>
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center px-4 py-2 bg-emerald-400/90 backdrop-blur-sm text-white rounded-full text-sm font-semibold border border-white/30">
+                      <div className="flex items-center px-4 py-2 bg-green-600/80 backdrop-blur-sm text-white rounded-lg text-sm font-medium border border-white/20">
                         <div className="w-2 h-2 bg-white rounded-full mr-2 animate-pulse"></div>
                         Community Project in Progress
                       </div>
-                      <div className="flex items-center px-4 py-2 bg-white/20 backdrop-blur-sm text-white rounded-full text-sm font-medium border border-white/30">
+                      <div className="flex items-center px-4 py-2 bg-white/15 backdrop-blur-sm text-white rounded-lg text-sm font-medium border border-white/20">
                         <Users className="h-4 w-4 mr-2" />
                         Open to Contributors  
                       </div>
@@ -47,79 +47,56 @@ function PublicClubLanding({ project }: { project: any }) {
                 </div>
                 
                 {project.description && (
-                  <p className="text-xl text-indigo-100 leading-relaxed max-w-3xl">
+                  <p className="text-xl text-blue-100 leading-relaxed max-w-3xl">
                     {project.description}
                   </p>
                 )}
-                
-                <div className="flex items-center gap-6 pt-4">
-                  <div className="text-center">
-                    <div className="text-3xl font-bold mb-1">📚</div>
-                    <div className="text-sm text-indigo-200">Community History</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold mb-1">🎤</div>
-                    <div className="text-sm text-indigo-200">Share Stories</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold mb-1">📸</div>
-                    <div className="text-sm text-indigo-200">Upload Memories</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold mb-1">✨</div>
-                    <div className="text-sm text-indigo-200">Preserve Legacy</div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
           
-          {/* Decorative Elements */}
-          <div className="absolute -bottom-16 -right-16 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
-          <div className="absolute -top-8 -left-8 w-24 h-24 bg-pink-300/20 rounded-full blur-2xl"></div>
-          <div className="absolute top-1/2 right-1/4 w-20 h-20 bg-yellow-300/15 rounded-full blur-xl"></div>
-          <div className="absolute bottom-1/4 left-1/3 w-16 h-16 bg-blue-300/15 rounded-full blur-lg"></div>
+          {/* Subtle Decorative Elements */}
+          <div className="absolute -bottom-12 -right-12 w-24 h-24 bg-white/5 rounded-full blur-2xl"></div>
+          <div className="absolute -top-6 -left-6 w-16 h-16 bg-blue-300/10 rounded-full blur-xl"></div>
         </div>
 
-        {/* Enhanced Action Cards */}
+        {/* Professional Action Cards */}
         <div className="grid md:grid-cols-2 gap-8 mb-12">
-          <Card className="group relative overflow-hidden bg-gradient-to-br from-indigo-500 to-purple-600 border-0 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105">
-            <div className="absolute inset-0 bg-gradient-to-r from-indigo-600/20 to-purple-600/20"></div>
+          <Card className="group relative overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1" style={{background: 'linear-gradient(to bottom right, #1e40af, #3b82f6)'}}>
+            <div className="absolute inset-0 bg-gradient-to-r from-black/5 to-transparent"></div>
             <CardHeader className="text-center relative z-10 pb-4">
-              <div className="mx-auto mb-6 p-4 bg-white/20 backdrop-blur-sm rounded-2xl border border-white/30 w-fit">
-                <Upload className="h-12 w-12 text-white" />
+              <div className="mx-auto mb-6 p-4 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20 w-fit">
+                <Upload className="h-10 w-10 text-white" />
               </div>
               <CardTitle className="text-2xl font-bold text-white mb-2">Share Your Stories</CardTitle>
-              <p className="text-indigo-100 text-sm">
-                🎤 Audio • 📸 Photos • 📄 Documents • 🌐 Links
+              <p className="text-blue-100 text-sm">
+                Audio • Photos • Documents • Web Content
               </p>
             </CardHeader>
             <CardContent className="text-center relative z-10">
-              <p className="text-indigo-100 mb-8 leading-relaxed">
+              <p className="text-blue-100 mb-8 leading-relaxed">
                 Upload photos, documents, audio recordings, or share memories to contribute to our club's history.
               </p>
               <Button 
-                className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-semibold py-3 text-lg shadow-lg hover:shadow-xl transition-all duration-200"
+                className="w-full bg-white text-blue-600 hover:bg-blue-50 font-semibold py-3 text-lg shadow-lg hover:shadow-xl transition-all duration-200"
                 onClick={() => window.location.href = `/project/${project.share_id}`}
                 data-testid="button-contribute-stories"
               >
                 <Upload className="h-5 w-5 mr-3" />
                 Start Contributing
-                <span className="ml-2">→</span>
               </Button>
             </CardContent>
-            <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           </Card>
 
-          <Card className="group relative overflow-hidden bg-gradient-to-br from-gray-700 to-gray-900 border-0 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105">
-            <div className="absolute inset-0 bg-gradient-to-r from-gray-800/20 to-gray-900/20"></div>
+          <Card className="group relative overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1" style={{background: 'linear-gradient(to bottom right, #374151, #1f2937)'}}>
+            <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"></div>
             <CardHeader className="text-center relative z-10 pb-4">
-              <div className="mx-auto mb-6 p-4 bg-white/10 backdrop-blur-sm rounded-2xl border border-white/20 w-fit">
-                <Settings className="h-12 w-12 text-white" />
+              <div className="mx-auto mb-6 p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 w-fit">
+                <Settings className="h-10 w-10 text-white" />
               </div>
               <CardTitle className="text-2xl font-bold text-white mb-2">Club Management</CardTitle>
               <p className="text-gray-300 text-sm">
-                📊 Analytics • ✏️ Chapters • 🔧 Settings • 👥 Admin
+                Analytics • Content • Organization • Administration
               </p>
             </CardHeader>
             <CardContent className="text-center relative z-10">
@@ -136,21 +113,19 @@ function PublicClubLanding({ project }: { project: any }) {
               >
                 <Lock className="h-5 w-5 mr-3" />
                 Admin Access
-                <span className="ml-2">🔑</span>
               </Button>
             </CardContent>
-            <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-white/5 rounded-full blur-2xl"></div>
           </Card>
         </div>
 
-        {/* Enhanced About Section */}
-        <div className="bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-lg border border-gray-200/50 p-10">
+        {/* Professional About Section */}
+        <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-10">
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-3 mb-4">
-              <div className="p-3 bg-indigo-100 rounded-xl">
-                <BookOpen className="h-6 w-6 text-indigo-600" />
+              <div className="p-3 bg-navy-100 rounded-xl" style={{backgroundColor: '#dbeafe'}}>
+                <BookOpen className="h-6 w-6 text-navy-600" style={{color: '#1e40af'}} />
               </div>
-              <h2 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">About This Project</h2>
+              <h2 className="text-3xl font-bold text-navy-900" style={{color: '#1e3a8a'}}>About This Project</h2>
             </div>
             <p className="text-lg text-gray-600 max-w-3xl mx-auto">
               Building a lasting legacy of community memories through collaborative storytelling
@@ -158,55 +133,55 @@ function PublicClubLanding({ project }: { project: any }) {
           </div>
           
           <div className="grid md:grid-cols-2 gap-8">
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-indigo-100">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-green-100 rounded-lg">
-                  <Upload className="h-5 w-5 text-green-600" />
+            <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-2 bg-blue-100 rounded-lg">
+                  <Upload className="h-5 w-5 text-blue-600" />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900">How to Contribute</h3>
               </div>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 p-3 bg-green-50 rounded-lg">
-                  <span className="text-lg">📸</span>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                   <span className="text-gray-700">Share photos with stories behind them</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
-                  <span className="text-lg">🎤</span>
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                   <span className="text-gray-700">Record audio memories or interviews</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-purple-50 rounded-lg">
-                  <span className="text-lg">📄</span>
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                   <span className="text-gray-700">Upload historical documents</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-orange-50 rounded-lg">
-                  <span className="text-lg">✍️</span>
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                   <span className="text-gray-700">Add captions and context to materials</span>
                 </div>
               </div>
             </div>
             
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-purple-100">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-purple-100 rounded-lg">
-                  <Settings className="h-5 w-5 text-purple-600" />
+            <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-2 bg-gray-100 rounded-lg">
+                  <Settings className="h-5 w-5 text-gray-600" />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900">What Happens Next</h3>
               </div>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 p-3 bg-indigo-50 rounded-lg">
-                  <span className="text-lg">📊</span>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                  <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
                   <span className="text-gray-700">Content is organized by club coordinators</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-emerald-50 rounded-lg">
-                  <span className="text-lg">🤖</span>
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                  <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
                   <span className="text-gray-700">AI helps draft chapters from your stories</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-amber-50 rounded-lg">
-                  <span className="text-lg">✏️</span>
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                  <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
                   <span className="text-gray-700">Club reviews and edits all content</span>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-pink-50 rounded-lg">
-                  <span className="text-lg">📚</span>
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                  <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
                   <span className="text-gray-700">Final book is professionally published</span>
                 </div>
               </div>
