@@ -439,7 +439,7 @@ function ClubAdminWorkspace({ project }: { project: any }) {
 
         {/* Enhanced Critical Tabs */}
         <Tabs defaultValue="collections" className="w-full">
-          <div className="grid grid-cols-2 gap-6 mb-8">
+          <TabsList className="grid grid-cols-2 gap-6 w-full h-auto p-0 bg-transparent mb-8">
             <TabsTrigger 
               value="collections" 
               className="flex flex-col items-center p-8 h-auto bg-white border-2 border-blue-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-200 data-[state=active]:border-blue-500 data-[state=active]:bg-blue-50 data-[state=active]:shadow-2xl group cursor-pointer"
@@ -462,7 +462,7 @@ function ClubAdminWorkspace({ project }: { project: any }) {
               <h3 className="text-xl font-bold text-gray-900 mb-2">Chapter Drafts</h3>
               <p className="text-sm text-gray-600 text-center leading-relaxed">Create and edit AI-generated chapter drafts from your collected community stories</p>
             </TabsTrigger>
-          </div>
+          </TabsList>
 
           <TabsContent value="collections" className="mt-6">
             <CollectionsTab projectId={project.id} />
