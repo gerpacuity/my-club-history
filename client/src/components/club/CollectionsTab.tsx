@@ -20,7 +20,8 @@ import {
   Globe,
   Headphones,
   Camera,
-  File
+  File,
+  ExternalLink
 } from 'lucide-react';
 
 // Helper function to check if URL is a valid external URL (not a fake one)
