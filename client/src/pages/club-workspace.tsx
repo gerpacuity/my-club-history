@@ -371,9 +371,9 @@ function ClubAdminWorkspace({ project }: { project: any }) {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back to Club Entry
                 </Button>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-6">
                   {project.cover_image_url && (
-                    <div className="w-16 h-16 bg-white/10 rounded-lg border border-white/20 flex items-center justify-center overflow-hidden">
+                    <div className="w-24 h-24 bg-white/20 backdrop-blur-sm rounded-xl border-2 border-white/30 flex items-center justify-center overflow-hidden shadow-lg">
                       <img 
                         src={project.cover_image_url.startsWith('/objects/') ? `/api/object-storage${project.cover_image_url}` : project.cover_image_url}
                         alt="Club crest"
