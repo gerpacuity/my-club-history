@@ -163,25 +163,25 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
 
   return (
     <div className="space-y-8">
-      {/* Enhanced Header with Gradient */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-8 text-white">
-        <div className="absolute inset-0 bg-black/20"></div>
+      {/* Professional Header with Navy Blue Gradient */}
+      <div className="relative overflow-hidden rounded-2xl p-8 text-white shadow-2xl" style={{background: 'linear-gradient(to bottom, #1e3a8a, #1e40af, #3b82f6)'}}>
+        <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"></div>
         <div className="relative">
           <div className="flex items-center justify-between">
             <div className="space-y-2">
               <h2 className="text-3xl font-bold tracking-tight">Content Collections</h2>
-              <p className="text-indigo-100 text-lg">
+              <p className="text-blue-100 text-lg">
                 {filteredSubmissions.length} {filteredSubmissions.length === 1 ? 'item' : 'items'} ready for your community history book
               </p>
             </div>
-            <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-6 text-center">
+            <div className="bg-white/15 backdrop-blur-sm rounded-2xl p-6 text-center border border-white/20">
               <div className="text-3xl font-bold">{filteredSubmissions.length}</div>
-              <div className="text-sm text-indigo-100">Total Items</div>
+              <div className="text-sm text-blue-100">Total Items</div>
             </div>
           </div>
         </div>
-        <div className="absolute -bottom-16 -right-16 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
-        <div className="absolute -top-8 -left-8 w-24 h-24 bg-pink-300/20 rounded-full blur-2xl"></div>
+        <div className="absolute -bottom-12 -right-12 w-24 h-24 bg-white/5 rounded-full blur-2xl"></div>
+        <div className="absolute -top-6 -left-6 w-16 h-16 bg-blue-300/10 rounded-full blur-xl"></div>
       </div>
 
       {/* Enhanced Filters Section */}
