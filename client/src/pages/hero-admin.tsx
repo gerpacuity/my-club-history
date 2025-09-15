@@ -30,6 +30,7 @@ import {
 import type { BookProject } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
 import { ObjectUploader } from '@/components/ObjectUploader';
+import { queryClient } from '@/lib/queryClient';
 
 // Hero Books Admin Authentication Component  
 function HeroAdminAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
@@ -313,14 +314,16 @@ export default function HeroAdmin() {
       });
 
       if (response.ok) {
+        // Invalidate React Query cache for the club data
+        queryClient.invalidateQueries({ queryKey: ['/api/book-projects/by-share-id', editingClub.share_id] });
+        queryClient.invalidateQueries({ queryKey: ['/api/book-projects'] });
+        
         toast({
           title: "Club Updated",
           description: `${editClubData.title} has been updated successfully`,
         });
         setShowEditModal(false);
         setEditingClub(null);
-        // Force page reload to refresh crest display
-        window.location.reload();
       } else {
         throw new Error('Failed to update club');
       }
