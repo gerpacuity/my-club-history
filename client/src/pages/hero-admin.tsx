@@ -24,10 +24,12 @@ import {
   RefreshCw,
   Lock,
   Edit,
-  Trash2
+  Trash2,
+  Image as ImageIcon
 } from 'lucide-react';
 import type { BookProject } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
+import { ObjectUploader } from '@/components/ObjectUploader';
 
 // Hero Books Admin Authentication Component  
 function HeroAdminAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
@@ -114,7 +116,8 @@ export default function HeroAdmin() {
     title: '',
     description: '',
     share_id: '',
-    admin_password: ''
+    admin_password: '',
+    cover_image_url: ''
   });
   const { toast } = useToast();
 
@@ -275,7 +278,8 @@ export default function HeroAdmin() {
       title: club.title,
       description: club.description || '',
       share_id: club.share_id,
-      admin_password: club.admin_password
+      admin_password: club.admin_password,
+      cover_image_url: club.cover_image_url || ''
     });
     setShowEditModal(true);
   };
@@ -304,6 +308,7 @@ export default function HeroAdmin() {
           description: editClubData.description || null,
           share_id: editClubData.share_id,
           admin_password: editClubData.admin_password,
+          cover_image_url: editClubData.cover_image_url || null,
         }),
       });
 
@@ -326,6 +331,33 @@ export default function HeroAdmin() {
       });
     } finally {
       setIsCreatingClub(false);
+    }
+  };
+
+  const handleEditCrestUpload = async () => {
+    try {
+      const response = await fetch('/api/object-storage/upload-url');
+      if (!response.ok) throw new Error('Failed to get upload URL');
+      const data = await response.json();
+      return {
+        method: 'PUT' as const,
+        url: data.uploadUrl,
+      };
+    } catch (error) {
+      console.error('Error getting upload URL:', error);
+      throw error;
+    }
+  };
+
+  const handleEditCrestComplete = (result: any) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadedFile = result.successful[0];
+      const objectPath = `/objects/uploads/${uploadedFile.uploadURL.split('/uploads/')[1].split('?')[0]}`;
+      setEditClubData(prev => ({ ...prev, cover_image_url: objectPath }));
+      toast({
+        title: 'Success',
+        description: 'Club crest uploaded successfully',
+      });
     }
   };
 
@@ -751,6 +783,50 @@ export default function HeroAdmin() {
                   data-testid="input-edit-admin-password"
                 />
                 <p className="text-xs text-gray-500 mt-1">Club admins will use this to access their workspace</p>
+              </div>
+              
+              {/* Club Crest Upload */}
+              <div>
+                <Label>Club Crest (Optional)</Label>
+                <p className="text-sm text-gray-600 mb-3">Upload your club logo or crest to display across all project pages</p>
+                
+                {editClubData.cover_image_url ? (
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
+                      <img 
+                        src={editClubData.cover_image_url.startsWith('/objects/') ? `/api/object-storage${editClubData.cover_image_url}` : editClubData.cover_image_url}
+                        alt="Club crest"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm text-green-600 font-medium">Crest uploaded successfully</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditClubData(prev => ({ ...prev, cover_image_url: '' }))}
+                        className="mt-1"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <ObjectUploader
+                    maxNumberOfFiles={1}
+                    maxFileSize={5242880} // 5MB
+                    onGetUploadParameters={handleEditCrestUpload}
+                    onComplete={handleEditCrestComplete}
+                    buttonClassName="w-full h-24 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400 transition-colors"
+                  >
+                    <div className="flex flex-col items-center justify-center text-gray-500">
+                      <ImageIcon className="h-8 w-8 mb-2" />
+                      <span className="text-sm font-medium">Upload Club Crest</span>
+                      <span className="text-xs">PNG, JPG up to 5MB</span>
+                    </div>
+                  </ObjectUploader>
+                )}
               </div>
               <div className="flex gap-2 justify-end">
                 <Button 
