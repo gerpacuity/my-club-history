@@ -86,7 +86,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
     const matchesSearch = submission.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          submission.contributor_name?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = filterStatus === 'all' || submission.status === filterStatus;
-    const matchesType = filterType === 'all' || submission.file_type === filterType || submission.source_type === filterType;
+    const matchesType = filterType === 'all' || submission.content_type === filterType || submission.source_type === filterType;
     return matchesSearch && matchesStatus && matchesType;
   });
 
@@ -118,7 +118,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
 
   const isReadyForDraft = (submission: Submission) => {
     // Images are always ready for draft use
-    if (submission.file_type === 'photo' || submission.file_type === 'image') {
+    if (submission.content_type === 'photo' || submission.content_type === 'image') {
       return true;
     }
     return submission.status === 'transcribed'; // Audio/docs need transcription
@@ -222,7 +222,7 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
               <TableRow key={submission.id} className="hover:bg-gray-50">
                 <TableCell>
                   <div className="flex items-center justify-center">
-                    {getFileIcon(submission.content_type || submission.file_type || submission.source_type || '')}
+                    {getFileIcon(submission.content_type || submission.source_type || '')}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -249,8 +249,8 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={getStatusVariant(submission.content_type || submission.file_type, submission.status)}>
-                    {getStatusLabel(submission.content_type || submission.file_type, submission.status)}
+                  <Badge variant={getStatusVariant(submission.content_type, submission.status)}>
+                    {getStatusLabel(submission.content_type, submission.status)}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -360,8 +360,8 @@ function ContentViewer({ submission }: { submission: Submission }) {
         </div>
         <div>
           <span className="text-sm font-medium text-gray-500">Status:</span>
-          <Badge variant={getStatusVariant(submission.content_type || submission.file_type, submission.status)}>
-            {getStatusLabel(submission.content_type || submission.file_type, submission.status)}
+          <Badge variant={getStatusVariant(submission.content_type, submission.status)}>
+            {getStatusLabel(submission.content_type, submission.status)}
           </Badge>
         </div>
       </div>
@@ -377,11 +377,11 @@ function ContentViewer({ submission }: { submission: Submission }) {
             <p className="text-sm text-gray-500">
               {submission.original_filename || submission.title}
             </p>
-            {(submission.extracted_text || submission.transcript) && (
+            {submission.extracted_text && (
               <div>
                 <h4 className="font-medium mb-2">Transcript:</h4>
                 <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm">
-                  {submission.extracted_text || submission.transcript}
+                  {submission.extracted_text}
                 </div>
               </div>
             )}
@@ -442,15 +442,15 @@ function ContentViewer({ submission }: { submission: Submission }) {
                 )}
               </div>
             </div>
-            {submission.transcript && submission.transcript.trim() && (
+            {submission.extracted_text && submission.extracted_text.trim() && (
               <div>
                 <h4 className="font-medium mb-2">Content:</h4>
                 <div className="max-h-64 overflow-y-auto p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
-                  {submission.transcript}
+                  {submission.extracted_text}
                 </div>
               </div>
             )}
-            {(!submission.transcript || submission.transcript.trim() === '') && submission.audio_file_path && (
+            {(!submission.extracted_text || submission.extracted_text.trim() === '') && submission.audio_file_path && (
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-700">
                 Text extraction is being processed...
               </div>

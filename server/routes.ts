@@ -52,7 +52,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const reset = await db.update(submissions)
         .set({ 
           status: 'uploaded',
-          transcript: null,
+          extracted_text: null,
           updated_at: new Date()
         })
         .where(inArray(submissions.status, ['transcribing', 'error']))
@@ -76,7 +76,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const reset = await db.update(submissions)
         .set({ 
           status: 'uploaded',
-          transcript: null,
+          extracted_text: null,
           updated_at: new Date()
         })
         .where(eq(submissions.id, id))
@@ -438,6 +438,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!existingSubmission) {
         return res.status(404).json({ error: 'Submission not found' });
+      }
+
+      // First delete any associated documents to avoid foreign key constraint
+      try {
+        await db.delete(documents).where(eq(documents.submission_id, id));
+      } catch (documentsError) {
+        // Documents table might not exist or no documents to delete, continue
+        console.log("No documents to delete or documents table doesn't exist:", documentsError);
       }
 
       // Delete the submission
