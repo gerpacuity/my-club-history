@@ -52,6 +52,15 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Fetch project data to get club crest
+  const { data: projectData } = useQuery({
+    queryKey: ['/api/book-projects', projectId],
+    queryFn: async () => {
+      const response = await fetch(`/api/book-projects/${projectId}`);
+      return response.json();
+    },
+  });
+
   const { data: submissionsData, isLoading } = useQuery({
     queryKey: ['/api/submissions', projectId],
     queryFn: async () => {
@@ -169,11 +178,23 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
         <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"></div>
         <div className="relative">
           <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <h2 className="text-3xl font-bold tracking-tight">Content Collections</h2>
-              <p className="text-blue-100 text-lg">
-                {filteredSubmissions.length} {filteredSubmissions.length === 1 ? 'item' : 'items'} ready for your community history book
-              </p>
+            <div className="flex items-center gap-6">
+              {/* Club Crest Display */}
+              {projectData?.cover_image_url && (
+                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 flex items-center justify-center overflow-hidden">
+                  <img 
+                    src={projectData.cover_image_url.startsWith('/objects/') ? `/api/object-storage${projectData.cover_image_url}` : projectData.cover_image_url}
+                    alt="Club crest"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <h2 className="text-3xl font-bold tracking-tight">Content Collections</h2>
+                <p className="text-blue-100 text-lg">
+                  {filteredSubmissions.length} {filteredSubmissions.length === 1 ? 'item' : 'items'} ready for your community history book
+                </p>
+              </div>
             </div>
             <div className="bg-white/15 backdrop-blur-sm rounded-2xl p-6 text-center border border-white/20">
               <div className="text-3xl font-bold">{filteredSubmissions.length}</div>
