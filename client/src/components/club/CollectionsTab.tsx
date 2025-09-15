@@ -162,173 +162,190 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header with stats */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Content Collections</h2>
-          <p className="text-gray-600">{filteredSubmissions.length} items in collection</p>
+    <div className="space-y-8">
+      {/* Enhanced Header with Gradient */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-8 text-white">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="relative">
+          <div className="flex items-center justify-between">
+            <div className="space-y-2">
+              <h2 className="text-3xl font-bold tracking-tight">Content Collections</h2>
+              <p className="text-indigo-100 text-lg">
+                {filteredSubmissions.length} {filteredSubmissions.length === 1 ? 'item' : 'items'} ready for your community history book
+              </p>
+            </div>
+            <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-6 text-center">
+              <div className="text-3xl font-bold">{filteredSubmissions.length}</div>
+              <div className="text-sm text-indigo-100">Total Items</div>
+            </div>
+          </div>
+        </div>
+        <div className="absolute -bottom-16 -right-16 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
+        <div className="absolute -top-8 -left-8 w-24 h-24 bg-pink-300/20 rounded-full blur-2xl"></div>
+      </div>
+
+      {/* Enhanced Filters Section */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200/50 p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 bg-gray-100 rounded-lg">
+            <FolderOpen className="h-5 w-5 text-gray-600" />
+          </div>
+          <h3 className="font-semibold text-gray-900">Filter & Search</h3>
+        </div>
+        <div className="flex flex-wrap gap-4">
+          <div className="flex-1 min-w-64">
+            <Input
+              placeholder="Search by title or contributor..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full border-gray-200 focus:border-indigo-400 focus:ring-indigo-100"
+              data-testid="input-search-collections"
+            />
+          </div>
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-48 border-gray-200 focus:border-indigo-400 focus:ring-indigo-100" data-testid="select-filter-status">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="uploaded">Uploaded</SelectItem>
+              <SelectItem value="transcribing">Processing</SelectItem>
+              <SelectItem value="transcribed">Ready</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filterType} onValueChange={setFilterType}>
+            <SelectTrigger className="w-48 border-gray-200 focus:border-indigo-400 focus:ring-indigo-100" data-testid="select-filter-type">
+              <SelectValue placeholder="Filter by type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="audio">Audio</SelectItem>
+              <SelectItem value="document">Document</SelectItem>
+              <SelectItem value="photo">Photo</SelectItem>
+              <SelectItem value="url">Web Content</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-4">
-        <div className="flex-1 min-w-64">
-          <Input
-            placeholder="Search by title or contributor..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full"
-            data-testid="input-search-collections"
-          />
+      {/* Enhanced Content Cards Grid */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-gray-900">Content Items</h3>
+          <div className="text-sm text-gray-500">
+            Showing {filteredSubmissions.length} of {submissions?.length || 0} items
+          </div>
         </div>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-48" data-testid="select-filter-status">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="uploaded">Uploaded</SelectItem>
-            <SelectItem value="transcribing">Processing</SelectItem>
-            <SelectItem value="transcribed">Ready</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={filterType} onValueChange={setFilterType}>
-          <SelectTrigger className="w-48" data-testid="select-filter-type">
-            <SelectValue placeholder="Filter by type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="audio">Audio</SelectItem>
-            <SelectItem value="document">Document</SelectItem>
-            <SelectItem value="photo">Photo</SelectItem>
-            <SelectItem value="url">Web Content</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Content Table */}
-      <div className="border rounded-lg overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-12">Type</TableHead>
-              <TableHead>Title</TableHead>
-              <TableHead>Contributor</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">
-                <div className="flex items-center justify-end gap-4 text-xs text-gray-500">
-                  <span>View</span>
-                  <span>Download</span>
-                  <span>Delete</span>
-                </div>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredSubmissions.map((submission: Submission) => (
-              <TableRow key={submission.id} className="hover:bg-gray-50">
-                <TableCell>
-                  <div className="flex items-center justify-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {filteredSubmissions.map((submission: Submission) => (
+            <div 
+              key={submission.id} 
+              className="bg-white rounded-xl shadow-sm border border-gray-200/50 p-6 hover:shadow-lg hover:border-indigo-200 transition-all duration-200 group"
+            >
+              {/* Card Header */}
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-3 bg-gray-50 group-hover:bg-indigo-50 rounded-lg transition-colors">
                     {getFileIcon(submission.content_type || submission.source_type || '')}
                   </div>
-                </TableCell>
-                <TableCell>
                   <div>
-                    <div className="font-medium" data-testid={`text-submission-title-${submission.id}`}>
+                    <div className="font-semibold text-gray-900 text-sm mb-1" data-testid={`text-submission-title-${submission.id}`}>
                       {submission.title || 'Untitled Submission'}
                     </div>
-                    {submission.notes && (
-                      <div className="text-sm text-gray-500 truncate max-w-xs">
-                        {submission.notes}
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <User className="h-3 w-3" />
+                      {submission.contributor_name || 'Anonymous'}
+                    </div>
                   </div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    <User className="h-3 w-3 text-gray-400" />
-                    <span className="text-sm">{submission.contributor_name || 'Anonymous'}</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="text-sm text-gray-600">
-                    {submission.created_at ? new Date(submission.created_at).toLocaleDateString() : 'Unknown'}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={getStatusVariant(submission.content_type, submission.status)}>
-                    {getStatusLabel(submission.content_type, submission.status)}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1 justify-end">
-                    {/* View Content */}
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => setSelectedContent(submission)}
-                          data-testid={`button-view-${submission.id}`}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-                        <DialogHeader>
-                          <DialogTitle>{selectedContent?.title || 'Content Details'}</DialogTitle>
-                        </DialogHeader>
-                        {selectedContent && (
-                          <ContentViewer submission={selectedContent} />
-                        )}
-                      </DialogContent>
-                    </Dialog>
+                </div>
+                <Badge variant={getStatusVariant(submission.content_type, submission.status)} className="shrink-0">
+                  {getStatusLabel(submission.content_type, submission.status)}
+                </Badge>
+              </div>
 
-                    {/* Download */}
-                    {submission.audio_file_path && (
+              {/* Card Content */}
+              {submission.notes && (
+                <div className="text-sm text-gray-600 mb-4 line-clamp-2">
+                  {submission.notes}
+                </div>
+              )}
+
+              {/* Card Footer */}
+              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                <div className="text-xs text-gray-500">
+                  {submission.created_at ? new Date(submission.created_at).toLocaleDateString() : 'Unknown date'}
+                </div>
+                <div className="flex items-center gap-1">
+                  {/* View Content */}
+                  <Dialog>
+                    <DialogTrigger asChild>
                       <Button 
                         variant="ghost" 
-                        size="sm"
-                        onClick={() => handleDownload(submission)}
-                        data-testid={`button-download-${submission.id}`}
+                        size="sm" 
+                        onClick={() => setSelectedContent(submission)}
+                        data-testid={`button-view-${submission.id}`}
+                        className="h-8 w-8 p-0 hover:bg-indigo-100 hover:text-indigo-600"
                       >
-                        <Download className="h-4 w-4" />
+                        <Eye className="h-4 w-4" />
                       </Button>
-                    )}
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>{selectedContent?.title || 'Content Details'}</DialogTitle>
+                      </DialogHeader>
+                      {selectedContent && (
+                        <ContentViewer submission={selectedContent} />
+                      )}
+                    </DialogContent>
+                  </Dialog>
 
-
-                    {/* Delete */}
+                  {/* Download */}
+                  {submission.audio_file_path && (
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={() => deleteSubmission.mutate(submission.id)}
-                      disabled={deleteSubmission.isPending}
-                      data-testid={`button-delete-${submission.id}`}
+                      onClick={() => handleDownload(submission)}
+                      data-testid={`button-download-${submission.id}`}
+                      className="h-8 w-8 p-0 hover:bg-green-100 hover:text-green-600"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Download className="h-4 w-4" />
                     </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                  )}
 
-      {filteredSubmissions.length === 0 && (
-        <div className="text-center py-12">
-          <FolderOpen className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-600 mb-2">No collections found</h3>
-          <p className="text-gray-500">
-            {searchTerm || filterStatus !== 'all' || filterType !== 'all' 
-              ? 'Try adjusting your filters or search terms'
-              : 'Upload some content to get started'}
-          </p>
+                  {/* Delete */}
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                    onClick={() => deleteSubmission.mutate(submission.id)}
+                    disabled={deleteSubmission.isPending}
+                    data-testid={`button-delete-${submission.id}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-      )}
+
+        {/* Empty State */}
+        {filteredSubmissions.length === 0 && (
+          <div className="col-span-full">
+            <div className="text-center py-16">
+              <div className="mx-auto w-24 h-24 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center mb-6">
+                <FolderOpen className="h-12 w-12 text-gray-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-700 mb-3">No collections found</h3>
+              <p className="text-gray-500 max-w-md mx-auto">
+                {searchTerm || filterStatus !== 'all' || filterType !== 'all' 
+                  ? 'Try adjusting your filters or search terms to find more content'
+                  : 'Start contributing by uploading audio files, photos, documents, or sharing web content'}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
