@@ -2608,8 +2608,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Proper hierarchical deletion route for submissions with foreign key handling
   app.delete("/api/submissions/:id", requireAdminAuth, async (req, res) => {
+    const { id } = req.params;
+    
     try {
-      const { id } = req.params;
       
       // Check if submission exists before starting transaction
       const [existingSubmission] = await db.select({ id: submissions.id })
