@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
-import { submissions, comments, users, bookProjects, chapters } from "@shared/schema";
+import { submissions, comments, users, bookProjects, chapters, documents } from "@shared/schema";
 import { eq, desc, inArray, and, isNull, sql } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
 import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema } from "@shared/schema";
@@ -442,11 +442,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // First delete any associated documents to avoid foreign key constraint
       try {
-        await db.execute(sql`DELETE FROM documents WHERE submission_id = ${id}`);
-        console.log(`Deleted documents for submission ${id}`);
+        await db.delete(documents).where(eq(documents.submission_id, id));
       } catch (documentsError) {
-        // Documents table might not exist or no documents to delete, continue
-        console.log("No documents to delete or documents table doesn't exist:", documentsError);
+        // No documents to delete, continue
+        console.log("No documents to delete:", documentsError);
       }
 
       // Delete the submission

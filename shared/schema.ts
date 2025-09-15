@@ -105,6 +105,21 @@ export const comments = pgTable("comments", {
   created_at: timestamp("created_at").defaultNow(),
 });
 
+export const documents = pgTable("documents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  submission_id: varchar("submission_id").references(() => submissions.id).notNull(),
+  title: text("title"),
+  file_path: varchar("file_path"),
+  contributor: text("contributor"),
+  location: text("location"),
+  period: text("period"),
+  status: text("status"),
+  extract_intent: boolean("extract_intent"),
+  external_ocr_needed: boolean("external_ocr_needed"),
+  external_ocr_text: text("external_ocr_text"),
+  created_at: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
