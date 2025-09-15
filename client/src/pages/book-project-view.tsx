@@ -509,27 +509,36 @@ export default function BookProjectView() {
     <AdminPasswordCheck>
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
         <div className="max-w-6xl mx-auto p-6">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-4">
-              <Button 
-                variant="ghost" 
-                onClick={() => setLocation('/')}
-                className="text-gray-600 hover:text-gray-900"
-                data-testid="button-back-to-projects"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Projects
-              </Button>
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900" data-testid="text-project-title">
-                  {project.title}
-                </h1>
-                <p className="text-gray-600 mt-1" data-testid="text-project-description">
-                  {project.description}
-                </p>
+          {/* Professional Header with Navy Blue Gradient */}
+          <div className="relative overflow-hidden rounded-2xl p-8 text-white shadow-2xl mb-8" style={{background: 'linear-gradient(to bottom, #1e3a8a, #1e40af, #3b82f6)'}}>
+            <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"></div>
+            <div className="relative">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => setLocation('/')}
+                    className="text-white/80 hover:text-white hover:bg-white/10 border border-white/20"
+                    data-testid="button-back-to-projects"
+                  >
+                    <ArrowLeft className="h-4 w-4 mr-2" />
+                    Back to Club Entry
+                  </Button>
+                  <div>
+                    <h1 className="text-3xl font-bold tracking-tight" data-testid="text-project-title">
+                      {project.title}
+                    </h1>
+                    {project.description && (
+                      <p className="text-blue-100 mt-2 leading-relaxed" data-testid="text-project-description">
+                        {project.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
+            <div className="absolute -bottom-12 -right-12 w-24 h-24 bg-white/5 rounded-full blur-2xl"></div>
+            <div className="absolute -top-6 -left-6 w-16 h-16 bg-blue-300/10 rounded-full blur-xl"></div>
           </div>
 
           {/* Tabs for different sections */}
