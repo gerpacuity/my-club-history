@@ -339,18 +339,19 @@ export function CollectionsTab({ projectId }: CollectionsTabProps) {
                       </Button>
                     )}
 
-
                     {/* Delete */}
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={() => deleteSubmission.mutate(submission.id)}
-                      disabled={deleteSubmission.isPending}
-                      data-testid={`button-delete-${submission.id}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {isAdmin && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => deleteSubmission.mutate(submission.id)}
+                        disabled={deleteSubmission.isPending}
+                        data-testid={`button-delete-${submission.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>
