@@ -442,25 +442,25 @@ function ClubAdminWorkspace({ project }: { project: any }) {
           <TabsList className="grid grid-cols-2 gap-6 w-full h-auto p-0 bg-transparent mb-8">
             <TabsTrigger 
               value="collections" 
-              className="flex flex-col items-center p-8 h-auto bg-white border-2 border-blue-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-200 data-[state=active]:border-blue-500 data-[state=active]:bg-blue-50 data-[state=active]:shadow-2xl group cursor-pointer"
+              className="flex flex-col items-center p-8 h-auto bg-white border-2 border-blue-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-200 data-[state=active]:border-blue-500 data-[state=active]:bg-blue-50 data-[state=active]:shadow-2xl group cursor-pointer w-full"
               data-testid="tab-collections"
             >
               <div className="flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4 group-data-[state=active]:bg-blue-500 transition-colors">
                 <FolderOpen className="h-8 w-8 text-blue-600 group-data-[state=active]:text-white" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Collections Manager</h3>
-              <p className="text-sm text-gray-600 text-center leading-relaxed">Organize and review all uploaded content including audio, documents, photos, and web links</p>
+              <h3 className="text-xl font-bold text-gray-900 mb-2 text-center whitespace-normal">Collections Manager</h3>
+              <p className="text-sm text-gray-600 text-center leading-relaxed max-w-full break-words hyphens-auto px-2 whitespace-normal">Organize and review all uploaded content including audio, documents, photos, and web links</p>
             </TabsTrigger>
             <TabsTrigger 
               value="drafts" 
-              className="flex flex-col items-center p-8 h-auto bg-white border-2 border-green-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-200 data-[state=active]:border-green-500 data-[state=active]:bg-green-50 data-[state=active]:shadow-2xl group cursor-pointer"
+              className="flex flex-col items-center p-8 h-auto bg-white border-2 border-green-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-200 data-[state=active]:border-green-500 data-[state=active]:bg-green-50 data-[state=active]:shadow-2xl group cursor-pointer w-full"
               data-testid="tab-drafts"
             >
               <div className="flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4 group-data-[state=active]:bg-green-500 transition-colors">
                 <BookOpen className="h-8 w-8 text-green-600 group-data-[state=active]:text-white" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Chapter Drafts</h3>
-              <p className="text-sm text-gray-600 text-center leading-relaxed">Create and edit AI-generated chapter drafts from your collected community stories</p>
+              <h3 className="text-xl font-bold text-gray-900 mb-2 text-center whitespace-normal">Chapter Drafts</h3>
+              <p className="text-sm text-gray-600 text-center leading-relaxed max-w-full break-words hyphens-auto px-2 whitespace-normal">Create and edit AI-generated chapter drafts from your collected community stories</p>
             </TabsTrigger>
           </TabsList>
 
