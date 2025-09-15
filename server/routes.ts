@@ -2462,6 +2462,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // External OCR Workflow Endpoints
+  
+  // Mark document as needing external OCR processing
+  app.post("/api/documents/:id/mark-external", requireAdminAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if document exists
+      const [document] = await db.select()
+        .from(documents)
+        .where(eq(documents.id, id));
+      
+      if (!document) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+      
+      // Mark as needing external OCR AND block automated processing
+      await db.transaction(async (tx) => {
+        // Update document to block automated OCR pipeline
+        await tx.update(documents)
+          .set({ 
+            external_ocr_needed: true,
+            status: 'external_pending', // Block automated processing
+            updated_at: new Date()
+          })
+          .where(eq(documents.id, id));
+        
+        // Also update related submission to prevent event loop processing
+        if (document.submission_id) {
+          await tx.update(submissions)
+            .set({
+              processing_status: 'external_ocr', // Clear flag to prevent auto-processing
+              updated_at: new Date()
+            })
+            .where(eq(submissions.id, document.submission_id));
+        }
+      });
+      
+      console.log(`[EXTERNAL-OCR] Document ${id} marked for external OCR processing`);
+      
+      res.json({
+        success: true,
+        message: 'Document marked for external OCR processing',
+        documentId: id,
+        workflow: {
+          step1: 'Document flagged for external OCR',
+          step2: 'Process with Gemini 2.5 Flash manually',
+          step3: 'Paste results using /paste-external-text endpoint'
+        }
+      });
+      
+    } catch (error) {
+      console.error('[EXTERNAL-OCR] Mark external error:', error);
+      res.status(500).json({
+        error: 'Failed to mark document for external OCR',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Paste external OCR results and update submission
+  app.post("/api/documents/:id/paste-external-text", requireAdminAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { text } = req.body;
+      
+      // Validate input
+      if (!text || typeof text !== 'string' || text.trim().length === 0) {
+        return res.status(400).json({ error: 'Text content is required and must be non-empty' });
+      }
+      
+      // Limit text size to prevent abuse (500KB max)
+      if (text.length > 500000) {
+        return res.status(400).json({ error: 'Text content too large (max 500KB)' });
+      }
+      
+      // Check if document exists and is marked for external OCR
+      const [document] = await db.select()
+        .from(documents)
+        .where(eq(documents.id, id));
+      
+      if (!document) {
+        return res.status(404).json({ error: 'Document not found' });
+      }
+      
+      if (!document.external_ocr_needed) {
+        return res.status(400).json({ 
+          error: 'Document is not marked for external OCR processing',
+          hint: 'Use /mark-external endpoint first'
+        });
+      }
+      
+      const cleanedText = text.trim();
+      
+      // Start transaction to update both document and submission
+      await db.transaction(async (tx) => {
+        // Update document with external OCR text
+        await tx.update(documents)
+          .set({ 
+            external_ocr_text: cleanedText,
+            external_ocr_needed: false, // Clear the flag since we now have results
+            status: 'transcribed',
+            updated_at: new Date()
+          })
+          .where(eq(documents.id, id));
+        
+        // Update related submission with extracted text and status
+        if (document.submission_id) {
+          await tx.update(submissions)
+            .set({
+              extracted_text: cleanedText,
+              status: 'transcribed',
+              processing_status: 'completed',
+              updated_at: new Date()
+            })
+            .where(eq(submissions.id, document.submission_id));
+        }
+      });
+      
+      console.log(`[EXTERNAL-OCR] Document ${id} updated with ${cleanedText.length} characters of external OCR text`);
+      
+      res.json({
+        success: true,
+        message: 'External OCR text saved successfully',
+        documentId: id,
+        submissionId: document.submission_id,
+        textLength: cleanedText.length,
+        wordCount: cleanedText.split(/\s+/).length,
+        status: {
+          document: 'transcribed',
+          submission: 'transcribed',
+          processing: 'completed'
+        }
+      });
+      
+    } catch (error) {
+      console.error('[EXTERNAL-OCR] Paste external text error:', error);
+      res.status(500).json({
+        error: 'Failed to save external OCR text',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Proper hierarchical deletion route for submissions with foreign key handling
   app.delete("/api/submissions/:id", requireAdminAuth, async (req, res) => {
     try {

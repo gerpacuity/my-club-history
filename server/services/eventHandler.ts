@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { submissions } from '@shared/schema';
+import { submissions, documents } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { gladiaService } from './gladia';
 import { ObjectStorageService } from '../objectStorage';
@@ -116,6 +116,20 @@ async function processUploadedSubmissions(): Promise<void> {
 
       // Process different file types appropriately
       if (fileType !== 'audio') {
+        // Check if submission has documents marked for external OCR - skip if so
+        const relatedDocuments = await db.select({ id: documents.id, external_ocr_needed: documents.external_ocr_needed, status: documents.status })
+          .from(documents)
+          .where(eq(documents.submission_id, submission.id));
+        
+        const hasExternalOCR = relatedDocuments.some(doc => 
+          doc.external_ocr_needed === true || doc.status === 'external_pending'
+        );
+        
+        if (hasExternalOCR) {
+          console.log(`Skipping ${fileType} processing for ${submission.id} - marked for external OCR`);
+          continue;
+        }
+        
         console.log(`Processing ${fileType} for ${submission.id}`);
         
         try {
