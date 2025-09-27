@@ -11,17 +11,30 @@ import { Label } from '@/components/ui/label';
 import { AlertCircle, Calendar, CheckCircle, Clock, Target, Users, Trophy, BookOpen, Rocket, Lock, Unlock } from 'lucide-react';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
-import { CLUB_PHASES, COMMUNITY_EVENTS, INTERVIEW_THEMES, PHOTO_CATEGORIES, WRITTEN_ELEMENTS } from '@shared/progressConstants';
+import { CLUB_PHASES, COMMUNITY_EVENTS, THEMES, INTERVIEW_THEMES, PHOTO_CATEGORIES, WRITTEN_ELEMENTS } from '@shared/progressConstants';
 
 interface ProgressTabProps {
   projectId: string;
+}
+
+interface ProgressData {
+  progress?: {
+    current_phase: string;
+    phase_start_date?: string;
+    is_locked?: boolean;
+  };
+  themeSelections?: Array<{
+    theme_id: string;
+    theme_type: 'interview' | 'photo' | 'written';
+    target_count: number;
+  }>;
 }
 
 export function ProgressTab({ projectId }: ProgressTabProps) {
   const { toast } = useToast();
   
   // Fetch club progress data
-  const { data: progressData, isLoading } = useQuery({
+  const { data: progressData, isLoading } = useQuery<ProgressData>({
     queryKey: ['/api/club-progress', projectId],
     enabled: !!projectId
   });
@@ -167,17 +180,17 @@ function getPhaseIcon(phaseId: string) {
 // Phase-specific components
 function PhaseFoundation({ projectId }: { projectId: string }) {
   const [showWizard, setShowWizard] = useState(false);
-  const [selectedThemes, setSelectedThemes] = useState({
-    interviews: [] as string[],
-    photos: [] as string[],
-    written: [] as string[]
-  });
-  const [customTargets, setCustomTargets] = useState<Record<string, number>>({});
+  const [selectedThemes, setSelectedThemes] = useState<Set<string>>(new Set());
+  const [themeTargets, setThemeTargets] = useState<Record<string, {
+    interview: number;
+    photo: number;
+    written: number;
+  }>>({});
   const [isLocked, setIsLocked] = useState(false);
   const { toast } = useToast();
 
   // Fetch existing theme selections
-  const { data: progressData } = useQuery({
+  const { data: progressData } = useQuery<ProgressData>({
     queryKey: ['/api/club-progress', projectId],
     enabled: !!projectId
   });
@@ -185,24 +198,24 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
   // Initialize from existing data
   useEffect(() => {
     if (progressData?.themeSelections) {
-      const interviews = progressData.themeSelections
-        .filter((s: any) => s.theme_type === 'interview')
-        .map((s: any) => s.theme_id);
-      const photos = progressData.themeSelections
-        .filter((s: any) => s.theme_type === 'photo')
-        .map((s: any) => s.theme_id);
-      const written = progressData.themeSelections
-        .filter((s: any) => s.theme_type === 'written')
-        .map((s: any) => s.theme_id);
-
-      setSelectedThemes({ interviews, photos, written });
-      
-      // Set custom targets
-      const targets: Record<string, number> = {};
+      // Group existing selections by theme_id to create unified theme bundles
+      const themeMap = new Map<string, any>();
       progressData.themeSelections.forEach((s: any) => {
-        targets[s.theme_id] = s.target_count;
+        if (!themeMap.has(s.theme_id)) {
+          themeMap.set(s.theme_id, { interview: 0, photo: 0, written: 0 });
+        }
+        themeMap.get(s.theme_id)[s.theme_type] = s.target_count;
       });
-      setCustomTargets(targets);
+
+      // Set selected themes
+      setSelectedThemes(new Set(themeMap.keys()));
+      
+      // Set theme targets
+      const targets: Record<string, { interview: number; photo: number; written: number }> = {};
+      themeMap.forEach((value, themeId) => {
+        targets[themeId] = value;
+      });
+      setThemeTargets(targets);
       setIsLocked(progressData.progress?.is_locked || false);
     }
   }, [progressData]);
@@ -251,48 +264,88 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
     }
   });
 
-  const handleThemeToggle = (type: 'interviews' | 'photos' | 'written', themeId: string) => {
+  const toggleTheme = (themeId: string) => {
     if (isLocked) return;
     
-    setSelectedThemes(prev => ({
+    const newSelected = new Set(selectedThemes);
+    if (newSelected.has(themeId)) {
+      newSelected.delete(themeId);
+      const newTargets = { ...themeTargets };
+      delete newTargets[themeId];
+      setThemeTargets(newTargets);
+    } else {
+      newSelected.add(themeId);
+      const theme = THEMES.find(t => t.id === themeId);
+      if (theme) {
+        setThemeTargets(prev => ({
+          ...prev,
+          [themeId]: {
+            interview: theme.defaults.interview,
+            photo: theme.defaults.photo,
+            written: theme.defaults.written.count // Use count, not the whole object
+          }
+        }));
+      }
+    }
+    setSelectedThemes(newSelected);
+  };
+
+  const changeTarget = (themeId: string, media: 'interview' | 'photo' | 'written', value: number) => {
+    if (!selectedThemes.has(themeId)) return; // Only change targets for selected themes
+    
+    setThemeTargets(prev => ({
       ...prev,
-      [type]: prev[type].includes(themeId)
-        ? prev[type].filter(id => id !== themeId)
-        : [...prev[type], themeId]
+      [themeId]: {
+        ...prev[themeId],
+        [media]: value
+      }
     }));
   };
 
-  const handleTargetChange = (themeId: string, target: number) => {
-    setCustomTargets(prev => ({ ...prev, [themeId]: target }));
-  };
-
-  const getThemeTarget = (themeId: string, defaultTarget: number) => {
-    return customTargets[themeId] ?? defaultTarget;
+  const getTarget = (themeId: string, media: 'interview' | 'photo' | 'written') => {
+    const targets = themeTargets[themeId];
+    if (targets) return targets[media];
+    
+    // Fallback to theme defaults if not yet set
+    const theme = THEMES.find(t => t.id === themeId);
+    if (theme) {
+      if (media === 'written') return theme.defaults.written.count;
+      return theme.defaults[media];
+    }
+    return 0;
   };
 
   const handleSaveThemes = () => {
-    const themes = [
-      ...selectedThemes.interviews.map(id => ({
-        theme_type: 'interview',
-        theme_id: id,
-        target_count: getThemeTarget(id, INTERVIEW_THEMES.find(t => t.id === id)?.defaultTarget || 2)
-      })),
-      ...selectedThemes.photos.map(id => ({
-        theme_type: 'photo',
-        theme_id: id,
-        target_count: getThemeTarget(id, PHOTO_CATEGORIES.find(t => t.id === id)?.defaultTarget || 10)
-      })),
-      ...selectedThemes.written.map(id => ({
-        theme_type: 'written',
-        theme_id: id,
-        target_count: getThemeTarget(id, WRITTEN_ELEMENTS.find(t => t.id === id)?.defaultTarget || 3)
-      }))
-    ];
+    const themes: any[] = [];
+    
+    // Create three records per selected theme (interview, photo, written)
+    Array.from(selectedThemes).forEach(themeId => {
+      const targets = themeTargets[themeId];
+      if (targets) {
+        themes.push(
+          {
+            theme_type: 'interview',
+            theme_id: themeId,
+            target_count: targets.interview
+          },
+          {
+            theme_type: 'photo',
+            theme_id: themeId,
+            target_count: targets.photo
+          },
+          {
+            theme_type: 'written',
+            theme_id: themeId,
+            target_count: targets.written
+          }
+        );
+      }
+    });
 
     saveThemesMutation.mutate(themes);
   };
 
-  const totalSelectedThemes = selectedThemes.interviews.length + selectedThemes.photos.length + selectedThemes.written.length;
+  const totalSelectedThemes = selectedThemes.size;
   const canLock = totalSelectedThemes >= 5; // Minimum 5 themes selected
 
   if (!showWizard && !isLocked) {
@@ -340,37 +393,24 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
           
           <div className="space-y-3">
             <h4 className="font-semibold text-gray-900">Selected Themes Summary:</h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-              <div>
-                <p className="font-medium text-blue-600">Interviews ({selectedThemes.interviews.length})</p>
-                <ul className="list-disc list-inside text-gray-600 mt-1">
-                  {selectedThemes.interviews.slice(0, 3).map(id => {
-                    const theme = INTERVIEW_THEMES.find(t => t.id === id);
-                    return <li key={id}>{theme?.title}</li>;
-                  })}
-                  {selectedThemes.interviews.length > 3 && <li>+ {selectedThemes.interviews.length - 3} more</li>}
-                </ul>
-              </div>
-              <div>
-                <p className="font-medium text-green-600">Photos ({selectedThemes.photos.length})</p>
-                <ul className="list-disc list-inside text-gray-600 mt-1">
-                  {selectedThemes.photos.slice(0, 3).map(id => {
-                    const theme = PHOTO_CATEGORIES.find(t => t.id === id);
-                    return <li key={id}>{theme?.title}</li>;
-                  })}
-                  {selectedThemes.photos.length > 3 && <li>+ {selectedThemes.photos.length - 3} more</li>}
-                </ul>
-              </div>
-              <div>
-                <p className="font-medium text-orange-600">Written ({selectedThemes.written.length})</p>
-                <ul className="list-disc list-inside text-gray-600 mt-1">
-                  {selectedThemes.written.slice(0, 3).map(id => {
-                    const theme = WRITTEN_ELEMENTS.find(t => t.id === id);
-                    return <li key={id}>{theme?.title}</li>;
-                  })}
-                  {selectedThemes.written.length > 3 && <li>+ {selectedThemes.written.length - 3} more</li>}
-                </ul>
-              </div>
+            <div className="space-y-2">
+              {Array.from(selectedThemes).slice(0, 5).map(themeId => {
+                const theme = THEMES.find(t => t.id === themeId);
+                const targets = themeTargets[themeId];
+                return (
+                  <div key={themeId} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <span className="font-medium text-gray-800">{theme?.title}</span>
+                    <div className="flex gap-4 text-sm text-gray-600">
+                      <span>{targets?.interview || 0} interviews</span>
+                      <span>{targets?.photo || 0} photos</span>
+                      <span>{targets?.written || 0} written</span>
+                    </div>
+                  </div>
+                );
+              })}
+              {totalSelectedThemes > 5 && (
+                <p className="text-sm text-gray-500">+ {totalSelectedThemes - 5} more themes</p>
+              )}
             </div>
           </div>
         </CardContent>
@@ -390,153 +430,105 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
         <CardContent>
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-2">
-              <Progress value={(totalSelectedThemes / 15) * 100} className="flex-1 h-2" />
+              <Progress value={(totalSelectedThemes / THEMES.length) * 100} className="flex-1 h-2" />
               <span className="text-sm font-medium text-gray-600">
-                {totalSelectedThemes}/15 themes
+                {totalSelectedThemes}/{THEMES.length} themes
               </span>
             </div>
             <p className="text-sm text-gray-500">
-              Select themes that represent your club's story. Minimum 5 themes required to proceed.
+              Select themes that represent your club's story. Each theme includes interview, photo, and written content targets. Minimum 5 themes required.
             </p>
           </div>
 
-          <Tabs defaultValue="interviews" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="interviews" className="data-[state=active]:bg-blue-100">
-                Interviews ({selectedThemes.interviews.length})
-              </TabsTrigger>
-              <TabsTrigger value="photos" className="data-[state=active]:bg-green-100">
-                Photos ({selectedThemes.photos.length})
-              </TabsTrigger>
-              <TabsTrigger value="written" className="data-[state=active]:bg-orange-100">
-                Written ({selectedThemes.written.length})
-              </TabsTrigger>
-            </TabsList>
+          <div className="space-y-4">
+            <h4 className="font-semibold text-gray-900">Available Themes</h4>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            <TabsContent value="interviews" className="mt-6">
-              <div className="space-y-4">
-                <h4 className="font-semibold text-gray-900 mb-3">Interview Themes</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {INTERVIEW_THEMES.map(theme => (
-                    <Card key={theme.id} className={`cursor-pointer transition-all ${
-                      selectedThemes.interviews.includes(theme.id) 
-                        ? 'border-blue-500 bg-blue-50' 
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}>
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
-                          <Checkbox
-                            checked={selectedThemes.interviews.includes(theme.id)}
-                            onCheckedChange={() => handleThemeToggle('interviews', theme.id)}
-                            data-testid={`checkbox-interview-${theme.id}`}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <h5 className="font-medium text-gray-900 mb-1">{theme.title}</h5>
-                            <p className="text-sm text-gray-600 mb-2">{theme.description}</p>
-                            <div className="flex items-center gap-2">
-                              <Label htmlFor={`target-${theme.id}`} className="text-xs text-gray-500">
-                                Target:
-                              </Label>
-                              <Input
-                                id={`target-${theme.id}`}
-                                type="number"
-                                min="1"
-                                max="10"
-                                value={getThemeTarget(theme.id, theme.defaultTarget)}
-                                onChange={(e) => handleTargetChange(theme.id, parseInt(e.target.value) || theme.defaultTarget)}
-                                className="w-16 h-7 text-xs"
-                                data-testid={`input-target-${theme.id}`}
-                              />
-                              <span className="text-xs text-gray-500">interviews</span>
+              {THEMES.map(theme => {
+                const isSelected = selectedThemes.has(theme.id);
+                const targets = themeTargets[theme.id];
+                
+                return (
+                  <Card key={theme.id} className={`cursor-pointer transition-all ${
+                    isSelected 
+                      ? 'border-blue-500 bg-blue-50' 
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => toggleTheme(theme.id)}
+                          data-testid={`checkbox-theme-${theme.id}`}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h5 className="font-medium text-gray-900 mb-1">{theme.title}</h5>
+                          <p className="text-sm text-gray-600 mb-3">{theme.description}</p>
+                          
+                          {isSelected && (
+                            <div className="space-y-3 pt-2 border-t">
+                              <div className="grid grid-cols-3 gap-3">
+                                {/* Interview target */}
+                                <div>
+                                  <Label className="text-xs text-blue-600 font-medium mb-1 block">
+                                    Interviews
+                                  </Label>
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    max="10"
+                                    value={getTarget(theme.id, 'interview')}
+                                    onChange={(e) => changeTarget(theme.id, 'interview', parseInt(e.target.value) || 1)}
+                                    className="w-full h-7 text-xs"
+                                    data-testid={`input-interview-${theme.id}`}
+                                  />
+                                </div>
+                                
+                                {/* Photo target */}
+                                <div>
+                                  <Label className="text-xs text-green-600 font-medium mb-1 block">
+                                    Photos
+                                  </Label>
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    max="50"
+                                    value={getTarget(theme.id, 'photo')}
+                                    onChange={(e) => changeTarget(theme.id, 'photo', parseInt(e.target.value) || 1)}
+                                    className="w-full h-7 text-xs"
+                                    data-testid={`input-photo-${theme.id}`}
+                                  />
+                                </div>
+                                
+                                {/* Written target */}
+                                <div>
+                                  <Label className="text-xs text-orange-600 font-medium mb-1 block">
+                                    Written
+                                  </Label>
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    max="20"
+                                    value={getTarget(theme.id, 'written')}
+                                    onChange={(e) => changeTarget(theme.id, 'written', parseInt(e.target.value) || 1)}
+                                    className="w-full h-7 text-xs"
+                                    data-testid={`input-written-${theme.id}`}
+                                  />
+                                </div>
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                Each written piece: ~{theme.defaults.written.wordCount} words
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="photos" className="mt-6">
-              <div className="space-y-4">
-                <h4 className="font-semibold text-gray-900 mb-3">Photo Categories</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {PHOTO_CATEGORIES.map(category => (
-                    <Card key={category.id} className={`cursor-pointer transition-all ${
-                      selectedThemes.photos.includes(category.id) 
-                        ? 'border-green-500 bg-green-50' 
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}>
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
-                          <Checkbox
-                            checked={selectedThemes.photos.includes(category.id)}
-                            onCheckedChange={() => handleThemeToggle('photos', category.id)}
-                            data-testid={`checkbox-photo-${category.id}`}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <h5 className="font-medium text-gray-900 mb-1">{category.title}</h5>
-                            <p className="text-sm text-gray-600 mb-2">{category.description}</p>
-                            <div className="flex items-center gap-2">
-                              <Label htmlFor={`target-${category.id}`} className="text-xs text-gray-500">
-                                Target:
-                              </Label>
-                              <Input
-                                id={`target-${category.id}`}
-                                type="number"
-                                min="1"
-                                max="50"
-                                value={getThemeTarget(category.id, category.defaultTarget)}
-                                onChange={(e) => handleTargetChange(category.id, parseInt(e.target.value) || category.defaultTarget)}
-                                className="w-16 h-7 text-xs"
-                                data-testid={`input-target-${category.id}`}
-                              />
-                              <span className="text-xs text-gray-500">photos</span>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="written" className="mt-6">
-              <div className="space-y-4">
-                <h4 className="font-semibold text-gray-900 mb-3">Written Elements</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {WRITTEN_ELEMENTS.map(element => (
-                    <Card key={element.id} className={`cursor-pointer transition-all ${
-                      selectedThemes.written.includes(element.id) 
-                        ? 'border-orange-500 bg-orange-50' 
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}>
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
-                          <Checkbox
-                            checked={selectedThemes.written.includes(element.id)}
-                            onCheckedChange={() => handleThemeToggle('written', element.id)}
-                            data-testid={`checkbox-written-${element.id}`}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <h5 className="font-medium text-gray-900 mb-1">{element.title}</h5>
-                            <p className="text-sm text-gray-600 mb-2">{element.description}</p>
-                            <div className="flex items-center gap-2 text-xs text-gray-500">
-                              <span>Target: {getThemeTarget(element.id, element.defaultTarget)} pieces</span>
-                              <span>•</span>
-                              <span>{element.wordCount} words each</span>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </TabsContent>
-          </Tabs>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="flex items-center justify-between mt-8 pt-6 border-t">
             <div className="flex items-center gap-2">
@@ -592,7 +584,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   const [showTargets, setShowTargets] = useState(false);
 
   // Fetch club progress data for targets
-  const { data: progressData } = useQuery({
+  const { data: progressData } = useQuery<ProgressData>({
     queryKey: ['/api/club-progress', projectId],
     enabled: !!projectId
   });

@@ -166,7 +166,7 @@ export const INTERVIEW_THEMES = THEMES.map(theme => ({
   title: theme.title,
   description: theme.description,
   defaultTarget: theme.defaults.interview
-})) as const;
+}));
 
 export const PHOTO_CATEGORIES = [
   {
