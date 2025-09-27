@@ -215,6 +215,27 @@ export const communityEvents = pgTable("community_events", {
   created_at: timestamp("created_at").defaultNow(),
 });
 
+export const themeAssignments = pgTable("theme_assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  book_project_id: varchar("book_project_id").references(() => bookProjects.id).notNull(),
+  theme_id: varchar("theme_id").notNull(), // Links to THEMES constants
+  content_type: varchar("content_type").notNull(), // 'interview' | 'photo' | 'written'
+  
+  // Assignment details
+  title: varchar("title").notNull(), // "Interview with John Smith" | "Championship memories essay" | "1980s team photos"
+  assigned_to: varchar("assigned_to").notNull(), // Person responsible for completing this assignment
+  secondary_person: varchar("secondary_person"), // For interviews: the interviewee | For written: co-author | For photos: source contact
+  target_description: text("target_description"), // Specific guidance for this assignment
+  
+  // Status tracking
+  is_completed: boolean("is_completed").notNull().default(false),
+  completion_notes: text("completion_notes"), // Notes when marked complete
+  submission_id: varchar("submission_id").references(() => submissions.id), // Link to actual submission when completed
+  
+  created_at: timestamp("created_at").defaultNow(),
+  updated_at: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas for new tables
 export const insertClubProgressSchema = createInsertSchema(clubProgress).omit({
   id: true,
@@ -237,6 +258,12 @@ export const insertCommunityEventSchema = createInsertSchema(communityEvents).om
   created_at: true,
 });
 
+export const insertThemeAssignmentSchema = createInsertSchema(themeAssignments).omit({
+  id: true,
+  created_at: true,
+  updated_at: true,
+});
+
 // Types for new tables
 export type ClubProgress = typeof clubProgress.$inferSelect;
 export type NewClubProgress = z.infer<typeof insertClubProgressSchema>;
@@ -249,3 +276,6 @@ export type NewContentTarget = z.infer<typeof insertContentTargetSchema>;
 
 export type CommunityEvent = typeof communityEvents.$inferSelect;
 export type NewCommunityEvent = z.infer<typeof insertCommunityEventSchema>;
+
+export type ThemeAssignment = typeof themeAssignments.$inferSelect;
+export type NewThemeAssignment = z.infer<typeof insertThemeAssignmentSchema>;

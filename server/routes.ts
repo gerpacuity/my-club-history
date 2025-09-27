@@ -1,10 +1,10 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
-import { submissions, comments, users, bookProjects, chapters, documents, clubProgress, themeSelections, contentTargets, communityEvents } from "@shared/schema";
+import { submissions, comments, users, bookProjects, chapters, documents, clubProgress, themeSelections, contentTargets, communityEvents, themeAssignments } from "@shared/schema";
 import { eq, desc, inArray, and, isNull, sql } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
-import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema } from "@shared/schema";
+import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema, insertThemeAssignmentSchema } from "@shared/schema";
 import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
@@ -750,6 +750,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error locking themes:", error);
       res.status(500).json({ error: "Failed to lock themes" });
+    }
+  });
+
+  // THEME ASSIGNMENT ROUTES
+  
+  // Get assignments for a project
+  app.get("/api/club-progress/:projectId/assignments", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      
+      const assignments = await db.select()
+        .from(themeAssignments)
+        .where(eq(themeAssignments.book_project_id, projectId))
+        .orderBy(themeAssignments.created_at);
+      
+      res.json({ assignments });
+    } catch (error) {
+      console.error("Error fetching assignments:", error);
+      res.status(500).json({ error: "Failed to fetch assignments" });
+    }
+  });
+
+  // Create a new assignment
+  app.post("/api/club-progress/:projectId/assignments", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const data = insertThemeAssignmentSchema.parse({
+        ...req.body,
+        book_project_id: projectId
+      });
+      
+      const [assignment] = await db.insert(themeAssignments)
+        .values(data)
+        .returning();
+      
+      res.status(201).json({ assignment });
+    } catch (error) {
+      console.error("Error creating assignment:", error);
+      res.status(500).json({ error: "Failed to create assignment" });
+    }
+  });
+
+  // Update assignment status
+  app.patch("/api/club-progress/:projectId/assignments/:assignmentId", async (req, res) => {
+    try {
+      const { assignmentId } = req.params;
+      const { is_completed, completion_notes, submission_id } = req.body;
+      
+      const [assignment] = await db.update(themeAssignments)
+        .set({
+          is_completed,
+          completion_notes,
+          submission_id,
+          updated_at: new Date()
+        })
+        .where(eq(themeAssignments.id, assignmentId))
+        .returning();
+      
+      if (!assignment) {
+        return res.status(404).json({ error: "Assignment not found" });
+      }
+      
+      res.json({ assignment });
+    } catch (error) {
+      console.error("Error updating assignment:", error);
+      res.status(500).json({ error: "Failed to update assignment" });
+    }
+  });
+
+  // Delete assignment
+  app.delete("/api/club-progress/:projectId/assignments/:assignmentId", async (req, res) => {
+    try {
+      const { assignmentId } = req.params;
+      
+      const [assignment] = await db.delete(themeAssignments)
+        .where(eq(themeAssignments.id, assignmentId))
+        .returning();
+      
+      if (!assignment) {
+        return res.status(404).json({ error: "Assignment not found" });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting assignment:", error);
+      res.status(500).json({ error: "Failed to delete assignment" });
     }
   });
 
