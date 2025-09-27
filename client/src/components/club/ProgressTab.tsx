@@ -589,6 +589,149 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
 }
 
 function PhaseCollection({ projectId }: { projectId: string }) {
+  const [showTargets, setShowTargets] = useState(false);
+
+  // Fetch club progress data for targets
+  const { data: progressData } = useQuery({
+    queryKey: ['/api/club-progress', projectId],
+    enabled: !!projectId
+  });
+
+  const themeSelections = progressData?.themeSelections || [];
+  const totalTargets = themeSelections.length;
+  const completedTargets = 0; // TODO: Calculate from actual submissions
+
+  if (showTargets) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Target className="h-5 w-5 text-green-600" />
+                Content Targets Overview
+              </div>
+              <Button 
+                variant="outline" 
+                onClick={() => setShowTargets(false)}
+                data-testid="button-back-to-collection"
+              >
+                Back to Collection
+              </Button>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="mb-6">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-gray-600">Progress Overview</span>
+                <span className="text-sm font-medium text-gray-900">{completedTargets}/{totalTargets} targets completed</span>
+              </div>
+              <Progress value={(completedTargets / totalTargets) * 100} className="h-2" />
+            </div>
+
+            <div className="space-y-4">
+              <h4 className="font-semibold text-gray-900">Selected Themes & Targets</h4>
+              
+              {/* Interview Targets */}
+              {themeSelections.filter((s: any) => s.theme_type === 'interview').length > 0 && (
+                <div>
+                  <h5 className="font-medium text-blue-600 mb-3">Interview Targets</h5>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {themeSelections
+                      .filter((s: any) => s.theme_type === 'interview')
+                      .map((selection: any) => {
+                        const theme = INTERVIEW_THEMES.find(t => t.id === selection.theme_id);
+                        return (
+                          <Card key={selection.theme_id} className="border-blue-200">
+                            <CardContent className="p-4">
+                              <div className="flex justify-between items-start mb-2">
+                                <h6 className="font-medium text-gray-900 text-sm">{theme?.title}</h6>
+                                <Badge variant="outline" className="text-xs">
+                                  0/{selection.target_count}
+                                </Badge>
+                              </div>
+                              <p className="text-xs text-gray-600">{theme?.description}</p>
+                              <Progress value={0} className="h-1 mt-2" />
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              {/* Photo Targets */}
+              {themeSelections.filter((s: any) => s.theme_type === 'photo').length > 0 && (
+                <div>
+                  <h5 className="font-medium text-green-600 mb-3">Photo Targets</h5>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {themeSelections
+                      .filter((s: any) => s.theme_type === 'photo')
+                      .map((selection: any) => {
+                        const category = PHOTO_CATEGORIES.find(c => c.id === selection.theme_id);
+                        return (
+                          <Card key={selection.theme_id} className="border-green-200">
+                            <CardContent className="p-4">
+                              <div className="flex justify-between items-start mb-2">
+                                <h6 className="font-medium text-gray-900 text-sm">{category?.title}</h6>
+                                <Badge variant="outline" className="text-xs">
+                                  0/{selection.target_count}
+                                </Badge>
+                              </div>
+                              <p className="text-xs text-gray-600">{category?.description}</p>
+                              <Progress value={0} className="h-1 mt-2" />
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              {/* Written Targets */}
+              {themeSelections.filter((s: any) => s.theme_type === 'written').length > 0 && (
+                <div>
+                  <h5 className="font-medium text-orange-600 mb-3">Written Content Targets</h5>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {themeSelections
+                      .filter((s: any) => s.theme_type === 'written')
+                      .map((selection: any) => {
+                        const element = WRITTEN_ELEMENTS.find(e => e.id === selection.theme_id);
+                        return (
+                          <Card key={selection.theme_id} className="border-orange-200">
+                            <CardContent className="p-4">
+                              <div className="flex justify-between items-start mb-2">
+                                <h6 className="font-medium text-gray-900 text-sm">{element?.title}</h6>
+                                <Badge variant="outline" className="text-xs">
+                                  0/{selection.target_count}
+                                </Badge>
+                              </div>
+                              <p className="text-xs text-gray-600">{element?.description}</p>
+                              <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                                <span>{element?.wordCount} words each</span>
+                              </div>
+                              <Progress value={0} className="h-1 mt-2" />
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              {totalTargets === 0 && (
+                <div className="text-center py-8 text-gray-500">
+                  <Target className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p>No themes selected yet. Return to Foundation phase to select themes.</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -598,14 +741,38 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-gray-600 mb-4">
+        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+          <h4 className="font-medium text-green-800 mb-2">Collection Phase Active</h4>
+          <p className="text-green-700 text-sm mb-3">
+            Your themes are locked. Now gather content to meet your targets for each selected theme.
+          </p>
+          <div className="flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-1">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <span className="text-green-700">{totalTargets} targets set</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Clock className="h-4 w-4 text-green-600" />
+              <span className="text-green-700">Week 1-6 Collection Period</span>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-gray-600 mb-6">
           Gather content to meet your selected targets. Track progress and plan your Members' Night.
         </p>
+        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Button variant="outline" data-testid="button-view-targets">
+          <Button 
+            variant="outline" 
+            onClick={() => setShowTargets(true)}
+            data-testid="button-view-targets"
+          >
+            <Target className="h-4 w-4 mr-2" />
             View Targets
           </Button>
           <Button variant="outline" data-testid="button-plan-members-night">
+            <Calendar className="h-4 w-4 mr-2" />
             Plan Members' Night
           </Button>
         </div>
