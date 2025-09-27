@@ -559,6 +559,25 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   const totalTargets = themeSelections.length;
   const completedTargets = 0; // TODO: Calculate from actual submissions
 
+  // Color mapping for themes
+  const getThemeColors = (themeId: string) => {
+    const colorMap: Record<string, { bg: string; border: string; text: string }> = {
+      'club_formation': { bg: 'bg-blue-700', border: 'border-blue-600', text: 'text-blue-50' },
+      'golden_era': { bg: 'bg-amber-700', border: 'border-amber-600', text: 'text-amber-50' },
+      'championships': { bg: 'bg-green-700', border: 'border-green-600', text: 'text-green-50' },
+      'ladies_teams': { bg: 'bg-pink-700', border: 'border-pink-600', text: 'text-pink-50' },
+      'youth_development': { bg: 'bg-indigo-700', border: 'border-indigo-600', text: 'text-indigo-50' },
+      'clubhouse_facilities': { bg: 'bg-gray-700', border: 'border-gray-600', text: 'text-gray-50' },
+      'rivalries': { bg: 'bg-red-700', border: 'border-red-600', text: 'text-red-50' },
+      'community_role': { bg: 'bg-teal-700', border: 'border-teal-600', text: 'text-teal-50' },
+      'fundraising': { bg: 'bg-orange-700', border: 'border-orange-600', text: 'text-orange-50' },
+      'coaching': { bg: 'bg-purple-700', border: 'border-purple-600', text: 'text-purple-50' },
+      'volunteers': { bg: 'bg-emerald-700', border: 'border-emerald-600', text: 'text-emerald-50' },
+      'future_vision': { bg: 'bg-violet-700', border: 'border-violet-600', text: 'text-violet-50' }
+    };
+    return colorMap[themeId] || { bg: 'bg-slate-700', border: 'border-slate-600', text: 'text-slate-50' };
+  };
+
   if (showTargets) {
     return (
       <div className="space-y-6">
@@ -607,91 +626,117 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                 const theme = THEMES.find(t => t.id === themeId);
                 if (!theme) return null;
                 
+                const colors = getThemeColors(themeId);
+                
                 // Get current targets for this theme
                 const interviewTarget = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'interview')?.target_count || theme.defaults.interview;
                 const photoTarget = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'photo')?.target_count || theme.defaults.photo;
                 const writtenTarget = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'written')?.target_count || theme.defaults.written.count;
                 
                 return (
-                  <Card key={themeId} className="border-gray-200">
+                  <Card key={themeId} className={`${colors.border} ${colors.bg} border-2`}>
                     <CardContent className="p-6">
                       <div className="mb-4">
-                        <h5 className="font-medium text-gray-900 mb-1">{theme.title}</h5>
-                        <p className="text-sm text-gray-600">{theme.description}</p>
+                        <h5 className={`font-medium ${colors.text} mb-1`}>{theme.title}</h5>
+                        <p className={`text-sm ${colors.text} opacity-90`}>{theme.description}</p>
                       </div>
                       
                       <div className="grid grid-cols-3 gap-4">
                         {/* Interview target */}
                         <div>
-                          <Label className="text-xs text-blue-600 font-medium mb-2 block">
-                            Interviews
+                          <Label className={`text-xs ${colors.text} font-medium mb-2 block opacity-90`}>
+                            📋 Interviews
                           </Label>
                           <Input
                             type="number"
                             min="1"
                             max="10"
                             defaultValue={interviewTarget}
-                            className="w-full h-8 text-sm"
+                            className="w-full h-8 text-sm bg-white/20 border-white/30 text-white placeholder:text-white/60"
                             data-testid={`target-interview-${themeId}`}
                           />
-                          <div className="text-xs text-gray-500 mt-1">Target: {interviewTarget}</div>
+                          <div className={`text-xs ${colors.text} opacity-75 mt-1`}>Target: {interviewTarget}</div>
                         </div>
                         
                         {/* Photo target */}
                         <div>
-                          <Label className="text-xs text-green-600 font-medium mb-2 block">
-                            Photos & Clippings
+                          <Label className={`text-xs ${colors.text} font-medium mb-2 block opacity-90`}>
+                            📸 Photos & Clippings
                           </Label>
                           <Input
                             type="number"
                             min="20"
                             max="100"
                             defaultValue={photoTarget}
-                            className="w-full h-8 text-sm"
+                            className="w-full h-8 text-sm bg-white/20 border-white/30 text-white placeholder:text-white/60"
                             data-testid={`target-photo-${themeId}`}
                           />
-                          <div className="text-xs text-gray-500 mt-1">Target: {photoTarget}</div>
+                          <div className={`text-xs ${colors.text} opacity-75 mt-1`}>Target: {photoTarget}</div>
                         </div>
                         
                         {/* Written target */}
                         <div>
-                          <Label className="text-xs text-orange-600 font-medium mb-2 block">
-                            Written Content
+                          <Label className={`text-xs ${colors.text} font-medium mb-2 block opacity-90`}>
+                            ✍️ Written Content
                           </Label>
                           <Input
                             type="number"
                             min="1"
                             max="20"
                             defaultValue={writtenTarget}
-                            className="w-full h-8 text-sm"
+                            className="w-full h-8 text-sm bg-white/20 border-white/30 text-white placeholder:text-white/60"
                             data-testid={`target-written-${themeId}`}
                           />
-                          <div className="text-xs text-gray-500 mt-1">Target: {writtenTarget} (~{theme.defaults.written.wordCount} words each)</div>
+                          <div className={`text-xs ${colors.text} opacity-75 mt-1`}>Target: {writtenTarget} (~{theme.defaults.written.wordCount} words each)</div>
                         </div>
                       </div>
                       
-                      {/* Progress bars */}
-                      <div className="grid grid-cols-3 gap-4 mt-4">
+                      {/* Individual assignments - replacing progress bars */}
+                      <div className="grid grid-cols-3 gap-4 mt-6">
+                        {/* Interview assignments */}
                         <div>
-                          <div className="flex justify-between text-xs text-gray-500 mb-1">
-                            <span>Progress</span>
-                            <span>0/{interviewTarget}</span>
+                          <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
+                            <span>Assigned Interviews</span>
+                            <Button variant="outline" size="sm" className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30">
+                              + Add
+                            </Button>
                           </div>
-                          <Progress value={0} className="h-1" />
+                          <div className="space-y-1">
+                            {/* TODO: Dynamic list of assignments */}
+                            <div className={`text-xs ${colors.text} opacity-75 italic`}>
+                              No assignments yet
+                            </div>
+                          </div>
                         </div>
+                        
+                        {/* Photo assignments */}
                         <div>
-                          <div className="flex justify-between text-xs text-gray-500 mb-1">
-                            <span>Progress</span>
-                            <span>0/{photoTarget}</span>
+                          <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
+                            <span>Photo Contributors</span>
+                            <Button variant="outline" size="sm" className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30">
+                              + Add
+                            </Button>
                           </div>
-                          <Progress value={0} className="h-1" />
+                          <div className="space-y-1">
+                            <div className={`text-xs ${colors.text} opacity-75 italic`}>
+                              No assignments yet
+                            </div>
+                          </div>
                         </div>
+                        
+                        {/* Written assignments */}
                         <div>
-                          <div className="flex justify-between text-xs text-gray-500 mb-1">
-                            <span>Progress</span>
-                            <span>0/{writtenTarget}</span>
+                          <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
+                            <span>Writing Assignments</span>
+                            <Button variant="outline" size="sm" className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30">
+                              + Add
+                            </Button>
                           </div>
-                          <Progress value={0} className="h-1" />
+                          <div className="space-y-1">
+                            <div className={`text-xs ${colors.text} opacity-75 italic`}>
+                              No assignments yet
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </CardContent>
