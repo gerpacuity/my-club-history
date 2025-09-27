@@ -673,12 +673,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { projectId } = req.params;
       const { themes } = req.body; // Array of { theme_type, theme_id, target_count }
       
-      // Validate we're in foundation phase
-      const [progress] = await db.select()
+      // Get or create club progress record
+      let [progress] = await db.select()
         .from(clubProgress)
         .where(eq(clubProgress.book_project_id, projectId));
       
-      if (progress?.current_phase !== 'foundation' || progress?.is_locked) {
+      // If no progress exists, initialize it
+      if (!progress) {
+        [progress] = await db.insert(clubProgress).values({
+          book_project_id: projectId,
+          current_phase: 'foundation',
+          phase_start_date: new Date(),
+          target_completion_date: new Date(Date.now() + 16 * 7 * 24 * 60 * 60 * 1000) // 16 weeks from now
+        }).returning();
+      }
+      
+      // Validate we're in foundation phase and not locked
+      if (progress.current_phase !== 'foundation' || progress.is_locked) {
         return res.status(400).json({ error: "Cannot modify themes outside foundation phase or when locked" });
       }
       
