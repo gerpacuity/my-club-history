@@ -417,7 +417,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
                     <span className="font-medium text-gray-800">{theme?.title}</span>
                     <div className="flex gap-4 text-sm text-gray-600">
                       <span>{targets?.interview || 0} interviews</span>
-                      <span>{targets?.photo || 0} photos</span>
+                      <span>{targets?.photo || 0} photos & clippings</span>
                       <span>{targets?.written || 0} written</span>
                     </div>
                   </div>
@@ -502,14 +502,14 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
                                 {/* Photo target */}
                                 <div>
                                   <Label className="text-xs text-green-600 font-medium mb-1 block">
-                                    Photos
+                                    Photos & Clippings
                                   </Label>
                                   <Input
                                     type="number"
-                                    min="1"
+                                    min="20"
                                     max="50"
                                     value={getTarget(theme.id, 'photo')}
-                                    onChange={(e) => changeTarget(theme.id, 'photo', parseInt(e.target.value) || 1)}
+                                    onChange={(e) => changeTarget(theme.id, 'photo', parseInt(e.target.value) || 20)}
                                     className="w-full h-7 text-xs"
                                     data-testid={`input-photo-${theme.id}`}
                                   />

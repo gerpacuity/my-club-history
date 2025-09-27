@@ -7,10 +7,10 @@ export const THEMES = [
     title: 'Club Formation & Early Years',
     description: 'How the club started, founding members, early challenges and first years',
     defaults: {
-      interview: 2, // interviews with founding members
-      photo: 12,    // early team photos, founding documents, first facilities
+      interview: 1, // interviews with founding members
+      photo: 20,    // early team photos, founding documents, first facilities
       written: {
-        count: 2,    // founding story, milestone timeline
+        count: 1,    // founding story, milestone timeline
         wordCount: 500
       }
     }
@@ -20,10 +20,10 @@ export const THEMES = [
     title: 'Golden Era/Best Period',
     description: 'The most successful period in club history',
     defaults: {
-      interview: 2, // interviews about the peak years
+      interview: 1, // interviews about the peak years
       photo: 20,    // championship celebrations, team photos from golden era
       written: {
-        count: 3,    // golden era overview, key match reports, player profiles
+        count: 1,    // golden era overview, key match reports, player profiles
         wordCount: 400
       }
     }
@@ -33,10 +33,10 @@ export const THEMES = [
     title: 'Championship Victories',
     description: 'Major wins, tournament successes, memorable victories',
     defaults: {
-      interview: 2, // interviews about championship moments
-      photo: 15,    // victory celebrations, trophy presentations, winning teams
+      interview: 1, // interviews about championship moments
+      photo: 20,    // victory celebrations, trophy presentations, winning teams
       written: {
-        count: 4,    // match reports from key games, tournament histories
+        count: 1,    // match reports from key games, tournament histories
         wordCount: 400
       }
     }
@@ -46,10 +46,10 @@ export const THEMES = [
     title: 'Ladies/Women\'s Teams',
     description: 'Women\'s involvement, ladies teams, gender equality progress',
     defaults: {
-      interview: 2, // interviews with women players/officials
-      photo: 18,    // ladies team photos, women's events, youth development
+      interview: 1, // interviews with women players/officials
+      photo: 20,    // ladies team photos, women's events, youth development
       written: {
-        count: 2,    // women's team evolution, key player profiles
+        count: 1,    // women's team evolution, key player profiles
         wordCount: 300
       }
     }
@@ -59,10 +59,10 @@ export const THEMES = [
     title: 'Youth Development',
     description: 'Juvenile teams, coaching programs, developing young players',
     defaults: {
-      interview: 2, // interviews with youth coaches/coordinators
-      photo: 18,    // youth team photos, training sessions, development programs
+      interview: 1, // interviews with youth coaches/coordinators
+      photo: 20,    // youth team photos, training sessions, development programs
       written: {
-        count: 3,    // coaching philosophy, youth success stories, development timeline
+        count: 1,    // coaching philosophy, youth success stories, development timeline
         wordCount: 300
       }
     }
@@ -72,10 +72,10 @@ export const THEMES = [
     title: 'Clubhouse & Facilities',
     description: 'Building development, grounds improvement, infrastructure evolution',
     defaults: {
-      interview: 2, // interviews about facility development
-      photo: 12,    // buildings, grounds, infrastructure over time
+      interview: 1, // interviews about facility development
+      photo: 20,    // buildings, grounds, infrastructure over time
       written: {
-        count: 2,    // facilities timeline, major improvements
+        count: 1,    // facilities timeline, major improvements
         wordCount: 500
       }
     }
@@ -85,10 +85,10 @@ export const THEMES = [
     title: 'Rivalries & Big Matches',
     description: 'Traditional rivals, memorable contests, derby matches and competitions',
     defaults: {
-      interview: 2, // interviews about rival clubs and big games
-      photo: 15,    // action shots from big matches, rivalry moments
+      interview: 1, // interviews about rival clubs and big games
+      photo: 20,    // action shots from big matches, rivalry moments
       written: {
-        count: 4,    // rivalry stories, memorable match reports
+        count: 1,    // rivalry stories, memorable match reports
         wordCount: 300
       }
     }
@@ -98,10 +98,10 @@ export const THEMES = [
     title: 'Social & Community Role',
     description: 'Community involvement, social events, local impact and partnerships',
     defaults: {
-      interview: 2, // interviews about community involvement
+      interview: 1, // interviews about community involvement
       photo: 20,    // social events, community activities, fundraising events
       written: {
-        count: 3,    // community impact stories, social event highlights
+        count: 1,    // community impact stories, social event highlights
         wordCount: 250
       }
     }
@@ -112,9 +112,9 @@ export const THEMES = [
     description: 'Major fundraising efforts, financial challenges, sponsorship development',
     defaults: {
       interview: 1, // interview with key fundraising organizers
-      photo: 12,    // fundraising events, sponsor recognition, major donations
+      photo: 20,    // fundraising events, sponsor recognition, major donations
       written: {
-        count: 2,    // fundraising timeline, major sponsorship stories
+        count: 1,    // fundraising timeline, major sponsorship stories
         wordCount: 400
       }
     }
@@ -124,10 +124,10 @@ export const THEMES = [
     title: 'Coaching & Management',
     description: 'Notable coaches, management changes, training methods and philosophy',
     defaults: {
-      interview: 2, // interviews with former/current coaches
-      photo: 10,    // coaches with teams, training sessions, management groups
+      interview: 1, // interviews with former/current coaches
+      photo: 20,    // coaches with teams, training sessions, management groups
       written: {
-        count: 3,    // coaching philosophy, notable coach profiles, training evolution
+        count: 1,    // coaching philosophy, notable coach profiles, training evolution
         wordCount: 400
       }
     }
@@ -137,10 +137,10 @@ export const THEMES = [
     title: 'Volunteers & Officials',
     description: 'Dedicated volunteers, committee members, unsung heroes behind the scenes',
     defaults: {
-      interview: 2, // interviews with long-serving volunteers
-      photo: 10,    // volunteer recognition, committee photos, behind-scenes work
+      interview: 1, // interviews with long-serving volunteers
+      photo: 20,    // volunteer recognition, committee photos, behind-scenes work
       written: {
-        count: 4,    // volunteer appreciation stories, official recognition
+        count: 1,    // volunteer appreciation stories, official recognition
         wordCount: 200
       }
     }
@@ -151,9 +151,9 @@ export const THEMES = [
     description: 'Aspirations, development plans, next generation goals and dreams',
     defaults: {
       interview: 1, // interview about future plans
-      photo: 8,     // current young players, new facilities, vision boards
+      photo: 20,    // current young players, new facilities, vision boards
       written: {
-        count: 2,    // future vision statement, development plans
+        count: 1,    // future vision statement, development plans
         wordCount: 500
       }
     }
