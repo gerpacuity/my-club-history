@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 import { AlertCircle, Calendar, CheckCircle, Clock, Target, Users, Trophy, BookOpen, Rocket, Lock, Unlock } from 'lucide-react';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -548,6 +550,8 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
 
 function PhaseCollection({ projectId }: { projectId: string }) {
   const [showTargets, setShowTargets] = useState(false);
+  const [showAddAssignment, setShowAddAssignment] = useState(false);
+  const [currentAssignmentType, setCurrentAssignmentType] = useState<{themeId: string, contentType: string} | null>(null);
 
   // Fetch club progress data for targets
   const { data: progressData } = useQuery<ProgressData>({
@@ -555,9 +559,54 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     enabled: !!projectId
   });
 
+  // Fetch assignments
+  const { data: assignmentsData, refetch: refetchAssignments } = useQuery({
+    queryKey: ['/api/club-progress', projectId, 'assignments'],
+    enabled: !!projectId
+  });
+
   const themeSelections = progressData?.themeSelections || [];
+  const assignments = assignmentsData?.assignments || [];
   const totalTargets = themeSelections.length;
   const completedTargets = 0; // TODO: Calculate from actual submissions
+
+  // Get assignments for a specific theme and content type
+  const getAssignments = (themeId: string, contentType: string) => {
+    return assignments.filter((a: any) => a.theme_id === themeId && a.content_type === contentType);
+  };
+
+  const handleAddAssignment = (themeId: string, contentType: string) => {
+    setCurrentAssignmentType({ themeId, contentType });
+    setShowAddAssignment(true);
+  };
+
+  // Mutation to update assignment completion status
+  const updateAssignmentMutation = useMutation({
+    mutationFn: async ({ assignmentId, isCompleted }: { assignmentId: string, isCompleted: boolean }) => {
+      return apiRequest(`/api/club-progress/${projectId}/assignments/${assignmentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ 
+          is_completed: isCompleted,
+          completion_notes: isCompleted ? 'Marked complete via dashboard' : null
+        }),
+        headers: { 'Content-Type': 'application/json' }
+      });
+    },
+    onSuccess: () => {
+      refetchAssignments();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update assignment status.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleAssignmentToggle = (assignmentId: string, isCompleted: boolean) => {
+    updateAssignmentMutation.mutate({ assignmentId, isCompleted });
+  };
 
   // Color mapping for themes
   const getThemeColors = (themeId: string) => {
@@ -697,15 +746,40 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                         <div>
                           <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
                             <span>Assigned Interviews</span>
-                            <Button variant="outline" size="sm" className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30"
+                              onClick={() => handleAddAssignment(themeId, 'interview')}
+                              data-testid={`add-interview-${themeId}`}
+                            >
                               + Add
                             </Button>
                           </div>
                           <div className="space-y-1">
-                            {/* TODO: Dynamic list of assignments */}
-                            <div className={`text-xs ${colors.text} opacity-75 italic`}>
-                              No assignments yet
-                            </div>
+                            {getAssignments(themeId, 'interview').length === 0 ? (
+                              <div className={`text-xs ${colors.text} opacity-75 italic`}>
+                                No assignments yet
+                              </div>
+                            ) : (
+                              getAssignments(themeId, 'interview').map((assignment: any) => (
+                                <div key={assignment.id} className={`flex items-center justify-between text-xs ${colors.text} opacity-90 bg-white/10 rounded px-2 py-1`}>
+                                  <div className="flex items-center gap-2">
+                                    <input 
+                                      type="checkbox" 
+                                      checked={assignment.is_completed}
+                                      onChange={(e) => handleAssignmentToggle(assignment.id, e.target.checked)}
+                                      className="w-3 h-3"
+                                      data-testid={`checkbox-interview-${assignment.id}`}
+                                    />
+                                    <span className="truncate">{assignment.title}</span>
+                                  </div>
+                                  <div className="text-xs opacity-75">
+                                    {assignment.assigned_to}
+                                  </div>
+                                </div>
+                              ))
+                            )}
                           </div>
                         </div>
                         
@@ -713,14 +787,40 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                         <div>
                           <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
                             <span>Photo Contributors</span>
-                            <Button variant="outline" size="sm" className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30"
+                              onClick={() => handleAddAssignment(themeId, 'photo')}
+                              data-testid={`add-photo-${themeId}`}
+                            >
                               + Add
                             </Button>
                           </div>
                           <div className="space-y-1">
-                            <div className={`text-xs ${colors.text} opacity-75 italic`}>
-                              No assignments yet
-                            </div>
+                            {getAssignments(themeId, 'photo').length === 0 ? (
+                              <div className={`text-xs ${colors.text} opacity-75 italic`}>
+                                No assignments yet
+                              </div>
+                            ) : (
+                              getAssignments(themeId, 'photo').map((assignment: any) => (
+                                <div key={assignment.id} className={`flex items-center justify-between text-xs ${colors.text} opacity-90 bg-white/10 rounded px-2 py-1`}>
+                                  <div className="flex items-center gap-2">
+                                    <input 
+                                      type="checkbox" 
+                                      checked={assignment.is_completed}
+                                      onChange={(e) => handleAssignmentToggle(assignment.id, e.target.checked)}
+                                      className="w-3 h-3"
+                                      data-testid={`checkbox-photo-${assignment.id}`}
+                                    />
+                                    <span className="truncate">{assignment.title}</span>
+                                  </div>
+                                  <div className="text-xs opacity-75">
+                                    {assignment.assigned_to}
+                                  </div>
+                                </div>
+                              ))
+                            )}
                           </div>
                         </div>
                         
@@ -728,14 +828,40 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                         <div>
                           <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
                             <span>Writing Assignments</span>
-                            <Button variant="outline" size="sm" className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30"
+                              onClick={() => handleAddAssignment(themeId, 'written')}
+                              data-testid={`add-written-${themeId}`}
+                            >
                               + Add
                             </Button>
                           </div>
                           <div className="space-y-1">
-                            <div className={`text-xs ${colors.text} opacity-75 italic`}>
-                              No assignments yet
-                            </div>
+                            {getAssignments(themeId, 'written').length === 0 ? (
+                              <div className={`text-xs ${colors.text} opacity-75 italic`}>
+                                No assignments yet
+                              </div>
+                            ) : (
+                              getAssignments(themeId, 'written').map((assignment: any) => (
+                                <div key={assignment.id} className={`flex items-center justify-between text-xs ${colors.text} opacity-90 bg-white/10 rounded px-2 py-1`}>
+                                  <div className="flex items-center gap-2">
+                                    <input 
+                                      type="checkbox" 
+                                      checked={assignment.is_completed}
+                                      onChange={(e) => handleAssignmentToggle(assignment.id, e.target.checked)}
+                                      className="w-3 h-3"
+                                      data-testid={`checkbox-written-${assignment.id}`}
+                                    />
+                                    <span className="truncate">{assignment.title}</span>
+                                  </div>
+                                  <div className="text-xs opacity-75">
+                                    {assignment.assigned_to}
+                                  </div>
+                                </div>
+                              ))
+                            )}
                           </div>
                         </div>
                       </div>
@@ -753,6 +879,19 @@ function PhaseCollection({ projectId }: { projectId: string }) {
             </div>
           </CardContent>
         </Card>
+
+        {/* Assignment Modal */}
+        <AssignmentModal 
+          open={showAddAssignment}
+          onClose={() => setShowAddAssignment(false)}
+          projectId={projectId}
+          themeId={currentAssignmentType?.themeId || ''}
+          contentType={currentAssignmentType?.contentType || ''}
+          onSuccess={() => {
+            refetchAssignments();
+            setShowAddAssignment(false);
+          }}
+        />
       </div>
     );
   }
@@ -850,5 +989,194 @@ function PhaseProduction({ projectId }: { projectId: string }) {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+interface AssignmentModalProps {
+  open: boolean;
+  onClose: () => void;
+  projectId: string;
+  themeId: string;
+  contentType: string;
+  onSuccess: () => void;
+}
+
+function AssignmentModal({ open, onClose, projectId, themeId, contentType, onSuccess }: AssignmentModalProps) {
+  const { toast } = useToast();
+  const [title, setTitle] = useState('');
+  const [assignedTo, setAssignedTo] = useState('');
+  const [secondaryPerson, setSecondaryPerson] = useState('');
+  const [targetDescription, setTargetDescription] = useState('');
+
+  const theme = THEMES.find(t => t.id === themeId);
+
+  const createAssignmentMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest(`/api/club-progress/${projectId}/assignments`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' }
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Assignment created",
+        description: "The assignment has been successfully created."
+      });
+      onSuccess();
+      // Reset form
+      setTitle('');
+      setAssignedTo('');
+      setSecondaryPerson('');
+      setTargetDescription('');
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create assignment. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !assignedTo.trim()) {
+      toast({
+        title: "Missing fields",
+        description: "Please fill in the title and assigned to fields.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    createAssignmentMutation.mutate({
+      theme_id: themeId,
+      content_type: contentType,
+      title: title.trim(),
+      assigned_to: assignedTo.trim(),
+      secondary_person: secondaryPerson.trim() || null,
+      target_description: targetDescription.trim() || null
+    });
+  };
+
+  const getLabels = () => {
+    switch (contentType) {
+      case 'interview':
+        return {
+          title: 'Interview Title',
+          titlePlaceholder: 'e.g., Interview with John Smith about club formation',
+          assignedTo: 'Interviewer',
+          assignedToPlaceholder: 'Who will conduct the interview?',
+          secondaryPerson: 'Interviewee',
+          secondaryPersonPlaceholder: 'Who will be interviewed?'
+        };
+      case 'photo':
+        return {
+          title: 'Photo Collection',
+          titlePlaceholder: 'e.g., 1980s team photos',
+          assignedTo: 'Contributor',
+          assignedToPlaceholder: 'Who will provide the photos?',
+          secondaryPerson: 'Source Contact',
+          secondaryPersonPlaceholder: 'Additional contact for photos (optional)'
+        };
+      case 'written':
+        return {
+          title: 'Written Piece',
+          titlePlaceholder: 'e.g., Championship memories essay',
+          assignedTo: 'Author',
+          assignedToPlaceholder: 'Who will write this piece?',
+          secondaryPerson: 'Co-author',
+          secondaryPersonPlaceholder: 'Additional author (optional)'
+        };
+      default:
+        return {
+          title: 'Assignment',
+          titlePlaceholder: '',
+          assignedTo: 'Assigned To',
+          assignedToPlaceholder: '',
+          secondaryPerson: 'Secondary Person',
+          secondaryPersonPlaceholder: ''
+        };
+    }
+  };
+
+  const labels = getLabels();
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            Add {contentType === 'interview' ? 'Interview' : contentType === 'photo' ? 'Photo' : 'Written'} Assignment
+          </DialogTitle>
+          <div className="text-sm text-gray-600">
+            Theme: {theme?.title}
+          </div>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="title">{labels.title}</Label>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={labels.titlePlaceholder}
+              required
+              data-testid="input-assignment-title"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="assignedTo">{labels.assignedTo}</Label>
+            <Input
+              id="assignedTo"
+              value={assignedTo}
+              onChange={(e) => setAssignedTo(e.target.value)}
+              placeholder={labels.assignedToPlaceholder}
+              required
+              data-testid="input-assigned-to"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="secondaryPerson">{labels.secondaryPerson}</Label>
+            <Input
+              id="secondaryPerson"
+              value={secondaryPerson}
+              onChange={(e) => setSecondaryPerson(e.target.value)}
+              placeholder={labels.secondaryPersonPlaceholder}
+              data-testid="input-secondary-person"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="targetDescription">Additional Notes</Label>
+            <Textarea
+              id="targetDescription"
+              value={targetDescription}
+              onChange={(e) => setTargetDescription(e.target.value)}
+              placeholder="Any specific guidance or requirements for this assignment..."
+              rows={3}
+              data-testid="input-target-description"
+            />
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              disabled={createAssignmentMutation.isPending}
+              data-testid="button-create-assignment"
+            >
+              {createAssignmentMutation.isPending ? 'Creating...' : 'Create Assignment'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
