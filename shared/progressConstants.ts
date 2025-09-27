@@ -1,79 +1,172 @@
-// Predefined theme options for club progress tracking
+// Unified multi-media themes for club progress tracking
+// Each theme includes targets for interviews, photos, and written content
 
-export const INTERVIEW_THEMES = [
+export const THEMES = [
   {
     id: 'club_formation',
     title: 'Club Formation & Early Years',
-    description: 'How the club started, founding members, early challenges',
-    defaultTarget: 2
+    description: 'How the club started, founding members, early challenges and first years',
+    defaults: {
+      interview: 2, // interviews with founding members
+      photo: 12,    // early team photos, founding documents, first facilities
+      written: {
+        count: 2,    // founding story, milestone timeline
+        wordCount: 500
+      }
+    }
   },
   {
     id: 'golden_era',
     title: 'Golden Era/Best Period',
     description: 'The most successful period in club history',
-    defaultTarget: 2
+    defaults: {
+      interview: 2, // interviews about the peak years
+      photo: 20,    // championship celebrations, team photos from golden era
+      written: {
+        count: 3,    // golden era overview, key match reports, player profiles
+        wordCount: 400
+      }
+    }
   },
   {
     id: 'championships',
     title: 'Championship Victories',
     description: 'Major wins, tournament successes, memorable victories',
-    defaultTarget: 2
+    defaults: {
+      interview: 2, // interviews about championship moments
+      photo: 15,    // victory celebrations, trophy presentations, winning teams
+      written: {
+        count: 4,    // match reports from key games, tournament histories
+        wordCount: 400
+      }
+    }
   },
   {
     id: 'ladies_teams',
     title: 'Ladies/Women\'s Teams',
     description: 'Women\'s involvement, ladies teams, gender equality progress',
-    defaultTarget: 2
+    defaults: {
+      interview: 2, // interviews with women players/officials
+      photo: 18,    // ladies team photos, women's events, youth development
+      written: {
+        count: 2,    // women's team evolution, key player profiles
+        wordCount: 300
+      }
+    }
   },
   {
     id: 'youth_development',
     title: 'Youth Development',
     description: 'Juvenile teams, coaching programs, developing young players',
-    defaultTarget: 2
+    defaults: {
+      interview: 2, // interviews with youth coaches/coordinators
+      photo: 18,    // youth team photos, training sessions, development programs
+      written: {
+        count: 3,    // coaching philosophy, youth success stories, development timeline
+        wordCount: 300
+      }
+    }
   },
   {
     id: 'clubhouse_facilities',
     title: 'Clubhouse & Facilities',
-    description: 'Building development, grounds improvement, infrastructure',
-    defaultTarget: 2
+    description: 'Building development, grounds improvement, infrastructure evolution',
+    defaults: {
+      interview: 2, // interviews about facility development
+      photo: 12,    // buildings, grounds, infrastructure over time
+      written: {
+        count: 2,    // facilities timeline, major improvements
+        wordCount: 500
+      }
+    }
   },
   {
     id: 'rivalries',
     title: 'Rivalries & Big Matches',
-    description: 'Traditional rivals, memorable contests, derby matches',
-    defaultTarget: 2
+    description: 'Traditional rivals, memorable contests, derby matches and competitions',
+    defaults: {
+      interview: 2, // interviews about rival clubs and big games
+      photo: 15,    // action shots from big matches, rivalry moments
+      written: {
+        count: 4,    // rivalry stories, memorable match reports
+        wordCount: 300
+      }
+    }
   },
   {
     id: 'community_role',
     title: 'Social & Community Role',
-    description: 'Community involvement, social events, local impact',
-    defaultTarget: 2
+    description: 'Community involvement, social events, local impact and partnerships',
+    defaults: {
+      interview: 2, // interviews about community involvement
+      photo: 20,    // social events, community activities, fundraising events
+      written: {
+        count: 3,    // community impact stories, social event highlights
+        wordCount: 250
+      }
+    }
   },
   {
     id: 'fundraising',
     title: 'Fundraising & Finance',
-    description: 'Major fundraising efforts, financial challenges, sponsorship',
-    defaultTarget: 1
+    description: 'Major fundraising efforts, financial challenges, sponsorship development',
+    defaults: {
+      interview: 1, // interview with key fundraising organizers
+      photo: 12,    // fundraising events, sponsor recognition, major donations
+      written: {
+        count: 2,    // fundraising timeline, major sponsorship stories
+        wordCount: 400
+      }
+    }
   },
   {
     id: 'coaching',
     title: 'Coaching & Management',
-    description: 'Notable coaches, management changes, training methods',
-    defaultTarget: 2
+    description: 'Notable coaches, management changes, training methods and philosophy',
+    defaults: {
+      interview: 2, // interviews with former/current coaches
+      photo: 10,    // coaches with teams, training sessions, management groups
+      written: {
+        count: 3,    // coaching philosophy, notable coach profiles, training evolution
+        wordCount: 400
+      }
+    }
   },
   {
     id: 'volunteers',
     title: 'Volunteers & Officials',
-    description: 'Dedicated volunteers, committee members, unsung heroes',
-    defaultTarget: 2
+    description: 'Dedicated volunteers, committee members, unsung heroes behind the scenes',
+    defaults: {
+      interview: 2, // interviews with long-serving volunteers
+      photo: 10,    // volunteer recognition, committee photos, behind-scenes work
+      written: {
+        count: 4,    // volunteer appreciation stories, official recognition
+        wordCount: 200
+      }
+    }
   },
   {
     id: 'future_vision',
     title: 'Future Vision & Plans',
-    description: 'Aspirations, development plans, next generation goals',
-    defaultTarget: 1
+    description: 'Aspirations, development plans, next generation goals and dreams',
+    defaults: {
+      interview: 1, // interview about future plans
+      photo: 8,     // current young players, new facilities, vision boards
+      written: {
+        count: 2,    // future vision statement, development plans
+        wordCount: 500
+      }
+    }
   }
 ] as const;
+
+// Legacy exports for backward compatibility (deprecated - use THEMES instead)
+export const INTERVIEW_THEMES = THEMES.map(theme => ({
+  id: theme.id,
+  title: theme.title,
+  description: theme.description,
+  defaultTarget: theme.defaults.interview
+})) as const;
 
 export const PHOTO_CATEGORIES = [
   {
@@ -260,6 +353,7 @@ export const COMMUNITY_EVENTS = [
 ] as const;
 
 // Type exports
+export type Theme = typeof THEMES[number];
 export type InterviewTheme = typeof INTERVIEW_THEMES[number];
 export type PhotoCategory = typeof PHOTO_CATEGORIES[number];
 export type WrittenElement = typeof WRITTEN_ELEMENTS[number];
