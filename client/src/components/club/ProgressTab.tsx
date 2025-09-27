@@ -186,20 +186,20 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
   useEffect(() => {
     if (progressData?.themeSelections) {
       const interviews = progressData.themeSelections
-        .filter(s => s.theme_type === 'interview')
-        .map(s => s.theme_id);
+        .filter((s: any) => s.theme_type === 'interview')
+        .map((s: any) => s.theme_id);
       const photos = progressData.themeSelections
-        .filter(s => s.theme_type === 'photo')
-        .map(s => s.theme_id);
+        .filter((s: any) => s.theme_type === 'photo')
+        .map((s: any) => s.theme_id);
       const written = progressData.themeSelections
-        .filter(s => s.theme_type === 'written')
-        .map(s => s.theme_id);
+        .filter((s: any) => s.theme_type === 'written')
+        .map((s: any) => s.theme_id);
 
       setSelectedThemes({ interviews, photos, written });
       
       // Set custom targets
-      const targets = {};
-      progressData.themeSelections.forEach(s => {
+      const targets: Record<string, number> = {};
+      progressData.themeSelections.forEach((s: any) => {
         targets[s.theme_id] = s.target_count;
       });
       setCustomTargets(targets);
@@ -210,10 +210,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
   // Save theme selections mutation
   const saveThemesMutation = useMutation({
     mutationFn: async (themes: any) => {
-      return await apiRequest(`/api/club-progress/${projectId}/themes`, {
-        method: 'POST',
-        body: JSON.stringify({ themes })
-      });
+      return await apiRequest('POST', `/api/club-progress/${projectId}/themes`, { themes });
     },
     onSuccess: () => {
       toast({
@@ -234,9 +231,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
   // Lock themes and advance phase
   const lockThemesMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest(`/api/club-progress/${projectId}/lock-themes`, {
-        method: 'POST'
-      });
+      return await apiRequest('POST', `/api/club-progress/${projectId}/lock-themes`);
     },
     onSuccess: () => {
       toast({
