@@ -481,58 +481,9 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
                           <p className="text-sm text-gray-600 mb-3">{theme.description}</p>
                           
                           {isSelected && (
-                            <div className="space-y-3 pt-2 border-t">
-                              <div className="grid grid-cols-3 gap-3">
-                                {/* Interview target */}
-                                <div>
-                                  <Label className="text-xs text-blue-600 font-medium mb-1 block">
-                                    Interviews
-                                  </Label>
-                                  <Input
-                                    type="number"
-                                    min="1"
-                                    max="10"
-                                    value={getTarget(theme.id, 'interview')}
-                                    onChange={(e) => changeTarget(theme.id, 'interview', parseInt(e.target.value) || 1)}
-                                    className="w-full h-7 text-xs"
-                                    data-testid={`input-interview-${theme.id}`}
-                                  />
-                                </div>
-                                
-                                {/* Photo target */}
-                                <div>
-                                  <Label className="text-xs text-green-600 font-medium mb-1 block">
-                                    Photos & Clippings
-                                  </Label>
-                                  <Input
-                                    type="number"
-                                    min="20"
-                                    max="50"
-                                    value={getTarget(theme.id, 'photo')}
-                                    onChange={(e) => changeTarget(theme.id, 'photo', parseInt(e.target.value) || 20)}
-                                    className="w-full h-7 text-xs"
-                                    data-testid={`input-photo-${theme.id}`}
-                                  />
-                                </div>
-                                
-                                {/* Written target */}
-                                <div>
-                                  <Label className="text-xs text-orange-600 font-medium mb-1 block">
-                                    Written
-                                  </Label>
-                                  <Input
-                                    type="number"
-                                    min="1"
-                                    max="20"
-                                    value={getTarget(theme.id, 'written')}
-                                    onChange={(e) => changeTarget(theme.id, 'written', parseInt(e.target.value) || 1)}
-                                    className="w-full h-7 text-xs"
-                                    data-testid={`input-written-${theme.id}`}
-                                  />
-                                </div>
-                              </div>
+                            <div className="pt-2 border-t">
                               <div className="text-xs text-gray-500">
-                                Each written piece: ~{theme.defaults.written.wordCount} words
+                                ✓ This theme will be included in your book
                               </div>
                             </div>
                           )}
@@ -636,97 +587,119 @@ function PhaseCollection({ projectId }: { projectId: string }) {
               <Progress value={(completedTargets / totalTargets) * 100} className="h-2" />
             </div>
 
-            <div className="space-y-4">
-              <h4 className="font-semibold text-gray-900">Selected Themes & Targets</h4>
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h4 className="font-semibold text-gray-900">Set Content Targets</h4>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                >
+                  Save Targets
+                </Button>
+              </div>
+              <p className="text-sm text-gray-600">
+                Set how much content you want to collect for each theme. You can adjust these targets as needed during the collection phase.
+              </p>
               
-              {/* Interview Targets */}
-              {themeSelections.filter((s: any) => s.theme_type === 'interview').length > 0 && (
-                <div>
-                  <h5 className="font-medium text-blue-600 mb-3">Interview Targets</h5>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {themeSelections
-                      .filter((s: any) => s.theme_type === 'interview')
-                      .map((selection: any) => {
-                        const theme = INTERVIEW_THEMES.find(t => t.id === selection.theme_id);
-                        return (
-                          <Card key={selection.theme_id} className="border-blue-200">
-                            <CardContent className="p-4">
-                              <div className="flex justify-between items-start mb-2">
-                                <h6 className="font-medium text-gray-900 text-sm">{theme?.title}</h6>
-                                <Badge variant="outline" className="text-xs">
-                                  0/{selection.target_count}
-                                </Badge>
-                              </div>
-                              <p className="text-xs text-gray-600">{theme?.description}</p>
-                              <Progress value={0} className="h-1 mt-2" />
-                            </CardContent>
-                          </Card>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
+              {/* Get unique theme IDs from themeSelections */}
+              {Array.from(new Set(themeSelections.map((s: any) => s.theme_id))).map((themeId: string) => {
+                const theme = THEMES.find(t => t.id === themeId);
+                if (!theme) return null;
+                
+                // Get current targets for this theme
+                const interviewTarget = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'interview')?.target_count || theme.defaults.interview;
+                const photoTarget = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'photo')?.target_count || theme.defaults.photo;
+                const writtenTarget = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'written')?.target_count || theme.defaults.written.count;
+                
+                return (
+                  <Card key={themeId} className="border-gray-200">
+                    <CardContent className="p-6">
+                      <div className="mb-4">
+                        <h5 className="font-medium text-gray-900 mb-1">{theme.title}</h5>
+                        <p className="text-sm text-gray-600">{theme.description}</p>
+                      </div>
+                      
+                      <div className="grid grid-cols-3 gap-4">
+                        {/* Interview target */}
+                        <div>
+                          <Label className="text-xs text-blue-600 font-medium mb-2 block">
+                            Interviews
+                          </Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            max="10"
+                            defaultValue={interviewTarget}
+                            className="w-full h-8 text-sm"
+                            data-testid={`target-interview-${themeId}`}
+                          />
+                          <div className="text-xs text-gray-500 mt-1">Target: {interviewTarget}</div>
+                        </div>
+                        
+                        {/* Photo target */}
+                        <div>
+                          <Label className="text-xs text-green-600 font-medium mb-2 block">
+                            Photos & Clippings
+                          </Label>
+                          <Input
+                            type="number"
+                            min="20"
+                            max="100"
+                            defaultValue={photoTarget}
+                            className="w-full h-8 text-sm"
+                            data-testid={`target-photo-${themeId}`}
+                          />
+                          <div className="text-xs text-gray-500 mt-1">Target: {photoTarget}</div>
+                        </div>
+                        
+                        {/* Written target */}
+                        <div>
+                          <Label className="text-xs text-orange-600 font-medium mb-2 block">
+                            Written Content
+                          </Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            max="20"
+                            defaultValue={writtenTarget}
+                            className="w-full h-8 text-sm"
+                            data-testid={`target-written-${themeId}`}
+                          />
+                          <div className="text-xs text-gray-500 mt-1">Target: {writtenTarget} (~{theme.defaults.written.wordCount} words each)</div>
+                        </div>
+                      </div>
+                      
+                      {/* Progress bars */}
+                      <div className="grid grid-cols-3 gap-4 mt-4">
+                        <div>
+                          <div className="flex justify-between text-xs text-gray-500 mb-1">
+                            <span>Progress</span>
+                            <span>0/{interviewTarget}</span>
+                          </div>
+                          <Progress value={0} className="h-1" />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs text-gray-500 mb-1">
+                            <span>Progress</span>
+                            <span>0/{photoTarget}</span>
+                          </div>
+                          <Progress value={0} className="h-1" />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs text-gray-500 mb-1">
+                            <span>Progress</span>
+                            <span>0/{writtenTarget}</span>
+                          </div>
+                          <Progress value={0} className="h-1" />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
 
-              {/* Photo Targets */}
-              {themeSelections.filter((s: any) => s.theme_type === 'photo').length > 0 && (
-                <div>
-                  <h5 className="font-medium text-green-600 mb-3">Photo Targets</h5>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {themeSelections
-                      .filter((s: any) => s.theme_type === 'photo')
-                      .map((selection: any) => {
-                        const category = PHOTO_CATEGORIES.find(c => c.id === selection.theme_id);
-                        return (
-                          <Card key={selection.theme_id} className="border-green-200">
-                            <CardContent className="p-4">
-                              <div className="flex justify-between items-start mb-2">
-                                <h6 className="font-medium text-gray-900 text-sm">{category?.title}</h6>
-                                <Badge variant="outline" className="text-xs">
-                                  0/{selection.target_count}
-                                </Badge>
-                              </div>
-                              <p className="text-xs text-gray-600">{category?.description}</p>
-                              <Progress value={0} className="h-1 mt-2" />
-                            </CardContent>
-                          </Card>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
-
-              {/* Written Targets */}
-              {themeSelections.filter((s: any) => s.theme_type === 'written').length > 0 && (
-                <div>
-                  <h5 className="font-medium text-orange-600 mb-3">Written Content Targets</h5>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {themeSelections
-                      .filter((s: any) => s.theme_type === 'written')
-                      .map((selection: any) => {
-                        const element = WRITTEN_ELEMENTS.find(e => e.id === selection.theme_id);
-                        return (
-                          <Card key={selection.theme_id} className="border-orange-200">
-                            <CardContent className="p-4">
-                              <div className="flex justify-between items-start mb-2">
-                                <h6 className="font-medium text-gray-900 text-sm">{element?.title}</h6>
-                                <Badge variant="outline" className="text-xs">
-                                  0/{selection.target_count}
-                                </Badge>
-                              </div>
-                              <p className="text-xs text-gray-600">{element?.description}</p>
-                              <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
-                                <span>{element?.wordCount} words each</span>
-                              </div>
-                              <Progress value={0} className="h-1 mt-2" />
-                            </CardContent>
-                          </Card>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
-
-              {totalTargets === 0 && (
+              {themeSelections.length === 0 && (
                 <div className="text-center py-8 text-gray-500">
                   <Target className="h-12 w-12 mx-auto mb-4 text-gray-300" />
                   <p>No themes selected yet. Return to Foundation phase to select themes.</p>
