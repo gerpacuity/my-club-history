@@ -612,12 +612,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(eq(clubProgress.book_project_id, projectId));
       
       // Get theme selections
-      const themeSelections = await db.select()
+      const themeSelectionsData = await db.select()
         .from(themeSelections)
         .where(eq(themeSelections.book_project_id, projectId));
       
       // Get content targets
-      const contentTargets = await db.select()
+      const contentTargetsData = await db.select()
         .from(contentTargets)
         .where(eq(contentTargets.book_project_id, projectId));
       
@@ -628,8 +628,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({
         progress: progress || { current_phase: 'foundation', is_locked: false },
-        themeSelections,
-        contentTargets,
+        themeSelections: themeSelectionsData,
+        contentTargets: contentTargetsData,
         events
       });
     } catch (error) {
