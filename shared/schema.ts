@@ -169,3 +169,83 @@ export type NewComment = z.infer<typeof insertCommentSchema>;
 
 export type Chapter = typeof chapters.$inferSelect;
 export type NewChapter = z.infer<typeof insertChapterSchema>;
+
+// Club Progress Tracking Tables
+export const clubProgress = pgTable("club_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  book_project_id: varchar("book_project_id").references(() => bookProjects.id).notNull(),
+  current_phase: varchar("current_phase").notNull().default('foundation'), // foundation | collection | processing | production
+  phase_start_date: timestamp("phase_start_date").defaultNow(),
+  target_completion_date: timestamp("target_completion_date"),
+  is_locked: boolean("is_locked").notNull().default(false), // True when phase is locked and cannot be modified
+  admin_override_reason: text("admin_override_reason"), // Reason for any admin overrides
+  created_at: timestamp("created_at").defaultNow(),
+  updated_at: timestamp("updated_at").defaultNow(),
+});
+
+export const themeSelections = pgTable("theme_selections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  book_project_id: varchar("book_project_id").references(() => bookProjects.id).notNull(),
+  theme_type: varchar("theme_type").notNull(), // 'interview' | 'photo' | 'written'
+  theme_id: varchar("theme_id").notNull(), // Reference to predefined theme constant
+  target_count: integer("target_count").notNull(), // How many items needed for this theme
+  is_locked: boolean("is_locked").notNull().default(false), // True when selections are finalized
+  created_at: timestamp("created_at").defaultNow(),
+});
+
+export const contentTargets = pgTable("content_targets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  book_project_id: varchar("book_project_id").references(() => bookProjects.id).notNull(),
+  theme_id: varchar("theme_id").notNull(), // Links to themeSelections
+  current_count: integer("current_count").notNull().default(0), // Current number of submissions
+  is_complete: boolean("is_complete").notNull().default(false), // Manually marked complete by admin
+  completion_notes: text("completion_notes"), // Admin notes about completion
+  last_updated: timestamp("last_updated").defaultNow(),
+});
+
+export const communityEvents = pgTable("community_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  book_project_id: varchar("book_project_id").references(() => bookProjects.id).notNull(),
+  event_type: varchar("event_type").notNull(), // 'members_night' | 'preview_night' | 'social_launch' | 'book_launch'
+  scheduled_date: timestamp("scheduled_date"),
+  status: varchar("status").notNull().default('planned'), // planned | completed | cancelled
+  attendance_count: integer("attendance_count"),
+  content_collected: integer("content_collected"), // Number of new submissions from event
+  notes: text("notes"),
+  created_at: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas for new tables
+export const insertClubProgressSchema = createInsertSchema(clubProgress).omit({
+  id: true,
+  created_at: true,
+  updated_at: true,
+});
+
+export const insertThemeSelectionSchema = createInsertSchema(themeSelections).omit({
+  id: true,
+  created_at: true,
+});
+
+export const insertContentTargetSchema = createInsertSchema(contentTargets).omit({
+  id: true,
+  last_updated: true,
+});
+
+export const insertCommunityEventSchema = createInsertSchema(communityEvents).omit({
+  id: true,
+  created_at: true,
+});
+
+// Types for new tables
+export type ClubProgress = typeof clubProgress.$inferSelect;
+export type NewClubProgress = z.infer<typeof insertClubProgressSchema>;
+
+export type ThemeSelection = typeof themeSelections.$inferSelect;
+export type NewThemeSelection = z.infer<typeof insertThemeSelectionSchema>;
+
+export type ContentTarget = typeof contentTargets.$inferSelect;
+export type NewContentTarget = z.infer<typeof insertContentTargetSchema>;
+
+export type CommunityEvent = typeof communityEvents.$inferSelect;
+export type NewCommunityEvent = z.infer<typeof insertCommunityEventSchema>;
