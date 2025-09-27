@@ -385,10 +385,25 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
         <CardContent>
           <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
             <p className="text-green-800 font-medium mb-2">Themes Locked Successfully</p>
-            <p className="text-green-700 text-sm">
+            <p className="text-green-700 text-sm mb-3">
               Your {totalSelectedThemes} selected themes are now locked and cannot be changed. 
               You can now proceed to the Collection phase.
             </p>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  setIsLocked(false);
+                  setShowWizard(true);
+                }}
+                className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                data-testid="button-unlock-themes"
+              >
+                <Unlock className="h-4 w-4 mr-2" />
+                Unlock & Edit Themes
+              </Button>
+            </div>
           </div>
           
           <div className="space-y-3">
