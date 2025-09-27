@@ -1,0 +1,19 @@
+Hi Liam,
+
+Thanks for putting these through the engine.
+I haven't gone through a thorough comparison of the audio files with the AI generated output but here's some observations I have from them.
+
+Billy Mahony Piece:
+In general this is a fairly good representation of the content of the audio file and gets a lot of things right. There are some errors relating to names of places or people but that is understandable and can be edited out. In order to set the scene the AI puts in some descriptions of people's characters or mannerisms which it has made up itself. This is something I've seen myself when trying to use AI for this purpose previously. 
+
+Old Hurlers Piece:
+This one is a bit more hit and miss as is expected considering there are a number of different people speaking and their accent's vary. In a couple of scenarios it mixes up the person who is speaking and as with the file above there are some expected issues with names of places or people. The language is a bit overly descriptive also I think . If a dedicated section of the book was to be based just around this interview then I think it would be a decent first draft given the input though.
+
+In the context of our book I think there are 2 main scenarios where AI could be useful.
+The first is in the section which is already almost written, up to 1980. For this I have the bulk of the factual details included but it still needs to be enhanced with contemporary stories from interviews such as the above files e.g. memories from people playing in the matches or from stories handed down from previous generations. If the AI was able to pull out some of the described stories and group them then it would be easier to patch them into the current text. I have a number of other audio files from various other interviews where each may have a couple of stories which could be of use. I'd be interested in mainly getting the actual quotes pulled out, with a little bit of context by the AI, rather than the AI constructing its own story and only including the odd part of the quote. Sometimes you need to see a larger part of text to verify the exact event which is being described as people may mistakenly give the wrong year etc in the audio file due to confusion with other games.
+
+The second is for the section from 1980-present day which not a huge amount has been written for yet. For this we plan the writing style to be less driven by a strict timeline of events and more based on conversational input by a number of people involved during the period, with a timeline built in at points. For this I think the AI style you have employed in these files may be very useful to get the initial draft done. We would need to get the audio interviews carried out with the necessary people from that time period to make it work. I will check with the person compiling this section to get his thoughts on it and if he thinks it would work then we can look at getting those interviews done soon.
+
+One other area where AI could help out, if it is capable. We have a large number of scanned documents going back over 50 years, e.g. handwritten committee minutes, AGM reports etc. I wonder is there some way we could ingest these and use AI to pull any interesting or relevant data from them without the need to read through them all individually?
+
+Let me know your thoughts on these suggestions and what you think is practical. One real stumbling block to using AI for a project like ours is that we are trying to take material from many different sources and from many different people in order to get a rounded history of the club so in my head at least I'd see it as an aid in compiling some parts quickly or retrieving specific information rather than writing a proper first draft. But for other clubs where they were writing it in a different style or using different source material then I think it would be much better suited. 

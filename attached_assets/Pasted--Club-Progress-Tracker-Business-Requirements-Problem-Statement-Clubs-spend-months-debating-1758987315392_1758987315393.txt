@@ -1,0 +1,175 @@
+# Club Progress Tracker - Business Requirements
+
+## Problem Statement
+Clubs spend months debating book content instead of collecting it. Need a system that forces decision-making upfront, then locks clubs into execution mode.
+
+## Core Requirements
+
+### Club Dashboard
+- Shows current phase (Foundation → Collection → Processing → Production)
+- Displays progress percentage and week number (1-16 timeline)
+- Clear visual indicator of what needs to be done next
+- Cannot advance to next phase until current phase complete
+
+### Theme Selection (Phase 1)
+- Club selects interview themes from predefined list (choose 4-8 from 12 options)
+- Club selects photo categories from predefined list (choose 6-8 from 10 options)  
+- Club selects written elements from predefined list (choose 4-6 from 8 options)
+- System calculates specific targets based on selections
+- Once confirmed, selections are locked and cannot be changed
+
+### Progress Tracking (Phase 2)
+- Shows exactly what content is needed and how much
+- Clear targets: "You need 67 more photos" not vague percentages
+- Tracks completion by theme/category
+- Shows gaps: "Missing: Clubhouse photos (0 of 12)"
+- Manual "mark complete" buttons for when targets are met
+
+### Outreach Event Planning
+- Scheduled community moments built into timeline:
+  - Week 4: Members' Night (content collection event)
+  - Week 10: Preview Night (show book progress)
+  - Week 14: Social Media Launch (create buzz)
+  - Week 16: Book Launch (celebration)
+- Preparation checklists for each event
+- Track outcomes and impact on content collection
+
+### Admin Overview  
+- See all clubs at once in simple table/grid
+- Phase distribution (how many clubs in each phase)
+- Status indicators: Red (stalled), Yellow (active), Green (ahead)
+- Click into any club to see detailed progress
+- Identify clubs needing intervention
+
+## Predefined Theme Options
+
+### Interview Themes (choose 4-8)
+- Club Formation & Early Years (target: 1-2 interviews)
+- Golden Era/Best Period (target: 1-2 interviews)
+- Championship Victories (target: 1-2 interviews)
+- Ladies/Women's Teams (target: 1-2 interviews)
+- Youth Development (target: 1-2 interviews)
+- Clubhouse & Facilities (target: 1-2 interviews)
+- Rivalries & Big Matches (target: 1-2 interviews)
+- Social & Community Role (target: 1-2 interviews)
+- Fundraising & Finance (target: 1-2 interviews)
+- Coaching & Management (target: 1-2 interviews)
+- Volunteers & Officials (target: 1-2 interviews)
+- Future Vision & Plans (target: 1-2 interviews)
+
+### Photo Categories (choose 6-8)
+- Team Photos Annual (target: 25 photos)
+- Championship Celebrations (target: 15 photos)
+- Clubhouse & Facilities (target: 12 photos)
+- Social Events & Functions (target: 20 photos)
+- Youth Teams & Development (target: 18 photos)
+- Historical Documents/Programs (target: 8 photos)
+- Training & Match Action (target: 15 photos)
+- Club Officials & Volunteers (target: 10 photos)
+- Fundraising Events (target: 12 photos)
+- Community Involvement (target: 15 photos)
+
+### Written Elements (choose 4-6)
+- Match Reports Key Games (target: 6 pieces, 400 words each)
+- Player Profiles Legends (target: 5 pieces, 300 words each)
+- Funny Stories & Anecdotes (target: 8 pieces, 200 words each)
+- Club Milestones Timeline (target: 1 piece, 1000 words)
+- Volunteer Appreciation (target: 4 pieces, 150 words each)
+- Rivalry Stories (target: 5 pieces, 300 words each)
+- Tournament Histories (target: 4 pieces, 500 words each)
+- Coaching Philosophy (target: 3 pieces, 400 words each)
+
+## Phase Progression Rules
+
+### Phase 1: Foundation (Weeks 1-2)
+- Must select all themes and confirm targets
+- Cannot proceed until selections locked
+- No changes allowed once locked
+
+### Phase 2: Collection (Weeks 3-8)
+- Must complete ALL selected content targets
+- Progress tracked by theme/category
+- Cannot proceed until 100% complete
+- Members' Night in Week 4 to boost collection
+
+### Phase 3: Processing (Weeks 9-12)
+- Content locked, no more submissions
+- AI processing and chapter generation
+- Preview Night in Week 10
+- Cannot modify content during this phase
+
+### Phase 4: Production (Weeks 13-16)
+- Design finalization and printing
+- Social Media Launch in Week 14
+- Book Launch in Week 16
+- Project completion
+
+## Key Business Rules
+
+### Forcing Functions
+- Cannot skip phases or go backwards
+- Must complete current phase to unlock next
+- Selections locked after Phase 1
+- Content locked after Phase 2
+
+### Clear Targets
+- Specific quantities for everything
+- "You need X more" not percentages
+- Visual progress bars with exact numbers
+- Red/yellow/green status indicators
+
+### Community Engagement
+- Built-in outreach events with preparation guides
+- QR code generation for Members' Night
+- Social media post templates
+- Event outcome tracking
+
+### Admin Oversight
+- Multi-club view for platform management
+- Early warning system for stalled clubs
+- Intervention triggers when clubs fall behind
+- Success pattern identification
+
+## Success Metrics
+
+### Club Level
+- 90%+ clubs complete Phase 2 (vs current 60-70%)
+- 16-week average timeline (vs current 78 weeks)
+- Higher content volume from Members' Night events
+- Consistent quality across all club books
+
+### Platform Level
+- Handle 15+ clubs simultaneously (vs current 3-4)
+- 5-minute admin check-ins (vs hours of status calls)
+- Predictable timelines for production planning
+- Data-driven insights on bottlenecks
+
+## Integration Requirements
+
+### Existing Systems
+- Connect to current content submission system
+- Link with existing book projects
+- Use current admin authentication
+- Maintain existing file upload capabilities
+
+### New Functionality
+- Add club context to submissions
+- Track completion against targets
+- Admin dashboard for multi-club overview
+- Phase locking and progression enforcement
+
+## User Experience Goals
+
+### For Clubs
+- Always know exactly what's needed next
+- Can't get stuck in endless debates
+- Clear path from start to finish
+- Community events create momentum
+
+### For Platform Admins
+- See all clubs at once
+- Quickly identify problems
+- Intervene before clubs give up
+- Scale to many more clubs
+
+This system transforms clubs from "figure out how to write a book" (overwhelming) to "complete these specific tasks in order" (achievable).

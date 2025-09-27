@@ -1,0 +1,45 @@
+These are excellent clarifications that get to the heart of real-world implementation. Let me think through these:Perfect! Now I can answer your critical questions with the full context of Hero Books' actual business. Based on their documentation, here are my recommendations:
+
+## Key Clarifications for Implementation
+
+### 1. **Existing Club Migration**
+- **Start with NEW clubs only** - Hero Books has 100+ clubs in their pipeline, focus the progress tracker on new Letter of Engagement signings
+- **Existing clubs (like Ballina Stephenites) stay on current process** - they're already 18+ months in, forcing them into new workflow would be disruptive
+- **Grandfather clause**: Clubs contracted before progress tracker launch continue on manual process
+
+### 2. **Flexibility vs. Forcing Functions**
+- **Admin override essential** - with 200+ clubs in pipeline worth €6M+, you can't let rigid rules kill deals
+- **Flexible targets based on club reality**: "We only have 8 team photos" becomes "Target: 8 photos" not rigid 25
+- **Phase extension capability**: Week 8 becomes Week 12 if needed, but with admin approval and documented reason
+- **Emergency escalation**: After 2 weeks of no activity, admin intervention rather than system lockout
+
+### 3. **Multi-Club Admin Architecture**  
+- **Separate admin portal** - Liam/Pascal need overview of all 100+ clubs without club-level noise
+- **Platform admin only** - individual clubs see only their dashboard, not others
+- **Performance optimization critical** - calculating progress for 100+ clubs needs efficient queries
+- **Weekly admin digest** rather than real-time calculation for overview
+
+### 4. **Content Submission Integration**
+- **New submissions only** - don't retrofit existing club content to themes
+- **Auto-tagging during Members' Night** - QR codes link directly to specific themes
+- **Manual review queue** - content fits multiple themes, admin assigns primary category
+- **Bulk import capability** - after Members' Night events, admins can batch-assign content
+
+### 5. **Technical Scope Priorities**
+- **Dynamic QR codes** - each club/event gets unique collection URLs  
+- **Simple text templates** for social media - not rich media generation initially
+- **Basic metrics tracking** - attendance numbers and submission counts, not complex analytics
+- **Mobile-first design** - Members' Night volunteers use phones exclusively
+
+## Biggest Implementation Decision
+
+**Recommendation: "Forcing Function with Admin Parachute"**
+
+- **Strict progression rules** prevent endless club debates
+- **Admin override powers** preserve commercial relationships  
+- **Escalation triggers** at 7 days no activity, 14 days intervention
+- **Success path optimization** - system pushes clubs toward completion, doesn't block them
+
+This balances the accountability benefits with the reality of managing €6M+ in contracted revenue. The system guides clubs efficiently while giving Liam/Pascal tools to manage exceptions.
+
+The key insight: **this is revenue protection, not revenue optimization**. The progress tracker prevents clubs from dropping out (current 60-70% completion) rather than trying to maximize each book's content.
