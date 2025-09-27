@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Lock, Shield, Users, Upload, FolderOpen, BookOpen, Settings, QrCode, Copy, Share2 } from 'lucide-react';
+import { ArrowLeft, Lock, Shield, Users, Upload, FolderOpen, BookOpen, Settings, QrCode, Copy, Share2, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import QRCode from 'qrcode';
 
@@ -13,6 +13,7 @@ import QRCode from 'qrcode';
 // Upload functionality is available on the public club page
 import { CollectionsTab } from '@/components/club/CollectionsTab';
 import { DraftsTab } from '@/components/club/DraftsTab';
+import { ProgressTab } from '@/components/club/ProgressTab';
 
 // Public Club Landing Component (Tier 1)
 function PublicClubLanding({ project }: { project: any }) {
@@ -465,7 +466,7 @@ function ClubAdminWorkspace({ project }: { project: any }) {
 
         {/* Enhanced Critical Tabs */}
         <Tabs defaultValue="collections" className="w-full">
-          <TabsList className="grid grid-cols-2 gap-6 w-full h-auto p-0 bg-transparent mb-8">
+          <TabsList className="grid grid-cols-3 gap-6 w-full h-auto p-0 bg-transparent mb-8">
             <TabsTrigger 
               value="collections" 
               className="flex flex-col items-center p-8 h-auto bg-white border-2 border-blue-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-200 data-[state=active]:border-blue-500 data-[state=active]:bg-blue-50 data-[state=active]:shadow-2xl group cursor-pointer w-full"
@@ -476,6 +477,17 @@ function ClubAdminWorkspace({ project }: { project: any }) {
               </div>
               <h3 className="text-xl font-bold text-gray-900 mb-2 text-center whitespace-normal">Collections Manager</h3>
               <p className="text-sm text-gray-600 text-center leading-relaxed max-w-full break-words hyphens-auto px-2 whitespace-normal">Organize and review all uploaded content including audio, documents, photos, and web links</p>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="progress" 
+              className="flex flex-col items-center p-8 h-auto bg-white border-2 border-purple-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-200 data-[state=active]:border-purple-500 data-[state=active]:bg-purple-50 data-[state=active]:shadow-2xl group cursor-pointer w-full"
+              data-testid="tab-progress"
+            >
+              <div className="flex items-center justify-center w-16 h-16 bg-purple-100 rounded-full mb-4 group-data-[state=active]:bg-purple-500 transition-colors">
+                <Target className="h-8 w-8 text-purple-600 group-data-[state=active]:text-white" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2 text-center whitespace-normal">Progress Tracker</h3>
+              <p className="text-sm text-gray-600 text-center leading-relaxed max-w-full break-words hyphens-auto px-2 whitespace-normal">16-week structured timeline with theme selection and target tracking</p>
             </TabsTrigger>
             <TabsTrigger 
               value="drafts" 
@@ -492,6 +504,10 @@ function ClubAdminWorkspace({ project }: { project: any }) {
 
           <TabsContent value="collections" className="mt-6">
             <CollectionsTab projectId={project.id} />
+          </TabsContent>
+
+          <TabsContent value="progress" className="mt-6">
+            <ProgressTab projectId={project.id} />
           </TabsContent>
 
           <TabsContent value="drafts" className="mt-6">

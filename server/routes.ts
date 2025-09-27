@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
-import { submissions, comments, users, bookProjects, chapters, documents } from "@shared/schema";
+import { submissions, comments, users, bookProjects, chapters, documents, clubProgress, themeSelections, contentTargets, communityEvents } from "@shared/schema";
 import { eq, desc, inArray, and, isNull, sql } from "drizzle-orm";
 import { ObjectStorageService } from "./objectStorage";
 import { insertSubmissionSchema, insertCommentSchema, insertBookProjectSchema, insertChapterSchema } from "@shared/schema";
@@ -596,6 +596,149 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error serving object:", error);
       res.status(404).json({ error: "Object not found" });
+    }
+  });
+
+  // CLUB PROGRESS TRACKING ROUTES
+  
+  // Get club progress for a project
+  app.get("/api/club-progress/:projectId", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      
+      // Get progress data
+      const [progress] = await db.select()
+        .from(clubProgress)
+        .where(eq(clubProgress.book_project_id, projectId));
+      
+      // Get theme selections
+      const themeSelections = await db.select()
+        .from(themeSelections)
+        .where(eq(themeSelections.book_project_id, projectId));
+      
+      // Get content targets
+      const contentTargets = await db.select()
+        .from(contentTargets)
+        .where(eq(contentTargets.book_project_id, projectId));
+      
+      // Get community events
+      const events = await db.select()
+        .from(communityEvents)
+        .where(eq(communityEvents.book_project_id, projectId));
+      
+      res.json({
+        progress: progress || { current_phase: 'foundation', is_locked: false },
+        themeSelections,
+        contentTargets,
+        events
+      });
+    } catch (error) {
+      console.error("Error fetching club progress:", error);
+      res.status(500).json({ error: "Failed to fetch club progress" });
+    }
+  });
+
+  // Initialize club progress tracking
+  app.post("/api/club-progress/:projectId/initialize", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      
+      // Check if progress already exists
+      const [existingProgress] = await db.select()
+        .from(clubProgress)
+        .where(eq(clubProgress.book_project_id, projectId));
+      
+      if (existingProgress) {
+        return res.json({ progress: existingProgress });
+      }
+      
+      // Create initial progress record
+      const [progress] = await db.insert(clubProgress).values({
+        book_project_id: projectId,
+        current_phase: 'foundation',
+        phase_start_date: new Date(),
+        target_completion_date: new Date(Date.now() + 16 * 7 * 24 * 60 * 60 * 1000) // 16 weeks from now
+      }).returning();
+      
+      res.status(201).json({ progress });
+    } catch (error) {
+      console.error("Error initializing club progress:", error);
+      res.status(500).json({ error: "Failed to initialize club progress" });
+    }
+  });
+
+  // Save theme selections
+  app.post("/api/club-progress/:projectId/themes", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { themes } = req.body; // Array of { theme_type, theme_id, target_count }
+      
+      // Validate we're in foundation phase
+      const [progress] = await db.select()
+        .from(clubProgress)
+        .where(eq(clubProgress.book_project_id, projectId));
+      
+      if (progress?.current_phase !== 'foundation' || progress?.is_locked) {
+        return res.status(400).json({ error: "Cannot modify themes outside foundation phase or when locked" });
+      }
+      
+      // Clear existing selections
+      await db.delete(themeSelections)
+        .where(eq(themeSelections.book_project_id, projectId));
+      
+      // Insert new selections
+      const selections = await db.insert(themeSelections).values(
+        themes.map(theme => ({
+          book_project_id: projectId,
+          theme_type: theme.theme_type,
+          theme_id: theme.theme_id,
+          target_count: theme.target_count,
+          is_locked: false
+        }))
+      ).returning();
+      
+      // Create corresponding content targets
+      await db.insert(contentTargets).values(
+        themes.map(theme => ({
+          book_project_id: projectId,
+          theme_id: theme.theme_id,
+          current_count: 0,
+          is_complete: false
+        }))
+      );
+      
+      res.json({ selections });
+    } catch (error) {
+      console.error("Error saving theme selections:", error);
+      res.status(500).json({ error: "Failed to save theme selections" });
+    }
+  });
+
+  // Lock theme selections and advance to collection phase
+  app.post("/api/club-progress/:projectId/lock-themes", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      
+      // Update progress to collection phase
+      const [progress] = await db.update(clubProgress)
+        .set({
+          current_phase: 'collection',
+          is_locked: true,
+          phase_start_date: new Date(),
+          updated_at: new Date()
+        })
+        .where(eq(clubProgress.book_project_id, projectId))
+        .returning();
+      
+      // Lock all theme selections
+      await db.update(themeSelections)
+        .set({ is_locked: true })
+        .where(eq(themeSelections.book_project_id, projectId));
+      
+      res.json({ progress });
+    } catch (error) {
+      console.error("Error locking themes:", error);
+      res.status(500).json({ error: "Failed to lock themes" });
     }
   });
 
