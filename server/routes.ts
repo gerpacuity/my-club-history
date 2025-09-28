@@ -709,15 +709,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }))
       ).returning();
       
-      // Create corresponding content targets
-      await db.insert(contentTargets).values(
-        themes.map(theme => ({
-          book_project_id: projectId,
-          theme_id: theme.theme_id,
-          current_count: 0,
-          is_complete: false
-        }))
-      );
+      // Create corresponding content targets (one for each content type per theme)
+      const contentTargetValues = [];
+      themes.forEach(theme => {
+        // Create content targets for each content type
+        ['interview', 'written', 'photo'].forEach(contentType => {
+          contentTargetValues.push({
+            book_project_id: projectId,
+            theme_id: theme.theme_id,
+            content_type: contentType,
+            current_count: 0,
+            is_complete: false
+          });
+        });
+      });
+      
+      await db.insert(contentTargets).values(contentTargetValues);
       
       res.json({ selections });
     } catch (error) {
@@ -918,10 +925,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update content target completion status (mark theme card as complete)
-  app.patch("/api/club-progress/:projectId/content-targets/:themeId/completion", async (req, res) => {
+  // Update content target completion status (mark individual card as complete)
+  app.patch("/api/club-progress/:projectId/content-targets/:themeId/:contentType/completion", async (req, res) => {
     try {
-      const { projectId, themeId } = req.params;
+      const { projectId, themeId, contentType } = req.params;
       
       // Validate request body
       const updateCompletionSchema = z.object({
@@ -947,13 +954,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!validThemeIds.includes(themeId)) {
         return res.status(400).json({ error: "Invalid theme ID" });
       }
+
+      // Validate contentType
+      const validContentTypes = ['interview', 'written', 'photo'];
+      if (!validContentTypes.includes(contentType)) {
+        return res.status(400).json({ error: "Invalid content type" });
+      }
       
       // Find existing content target or create if doesn't exist
       const existingTarget = await db.select()
         .from(contentTargets)
         .where(and(
           eq(contentTargets.book_project_id, projectId),
-          eq(contentTargets.theme_id, themeId)
+          eq(contentTargets.theme_id, themeId),
+          eq(contentTargets.content_type, contentType)
         ))
         .limit(1);
       
@@ -969,7 +983,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           })
           .where(and(
             eq(contentTargets.book_project_id, projectId),
-            eq(contentTargets.theme_id, themeId)
+            eq(contentTargets.theme_id, themeId),
+            eq(contentTargets.content_type, contentType)
           ))
           .returning();
       } else {
@@ -978,6 +993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .values({
             book_project_id: projectId,
             theme_id: themeId,
+            content_type: contentType,
             current_count: 0,
             is_complete: is_complete,
             completion_notes: completion_notes

@@ -197,6 +197,7 @@ export const contentTargets = pgTable("content_targets", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   book_project_id: varchar("book_project_id").references(() => bookProjects.id).notNull(),
   theme_id: varchar("theme_id").notNull(), // Links to themeSelections
+  content_type: varchar("content_type").notNull(), // 'interview' | 'written' | 'photo'
   current_count: integer("current_count").notNull().default(0), // Current number of submissions
   is_complete: boolean("is_complete").notNull().default(false), // Manually marked complete by admin
   completion_notes: text("completion_notes"), // Admin notes about completion
