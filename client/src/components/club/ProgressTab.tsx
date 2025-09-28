@@ -852,7 +852,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                       <CardContent className="p-6">
                         <div className="grid grid-cols-3 gap-6">
                           {/* Interviews Column */}
-                          <div>
+                          <div className={`${colors.sections.interview} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                                 📋 Interviews
@@ -893,12 +893,12 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                             {/* Interview Assignments */}
                             <div className="space-y-2">
                               {getAssignments(themeId, 'interview').length === 0 ? (
-                                <div className="text-sm text-gray-500 italic bg-gray-50 dark:bg-gray-800 rounded p-2">
+                                <div className="text-sm text-gray-500 italic bg-white dark:bg-gray-700 rounded p-2">
                                   No assignments yet
                                 </div>
                               ) : (
                                 getAssignments(themeId, 'interview').map((assignment: any) => (
-                                  <div key={assignment.id} className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded p-2">
+                                  <div key={assignment.id} className="flex items-center justify-between bg-white dark:bg-gray-700 rounded p-2">
                                     <div className="flex items-center gap-2">
                                       <input 
                                         type="checkbox" 
@@ -919,7 +919,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                           </div>
 
                           {/* Written Content Column */}
-                          <div>
+                          <div className={`${colors.sections.written} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                                 ✍️ Written Content
@@ -960,12 +960,12 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                             {/* Written Assignments */}
                             <div className="space-y-2">
                               {getAssignments(themeId, 'written').length === 0 ? (
-                                <div className="text-sm text-gray-500 italic bg-gray-50 dark:bg-gray-800 rounded p-2">
+                                <div className="text-sm text-gray-500 italic bg-white dark:bg-gray-700 rounded p-2">
                                   No assignments yet
                                 </div>
                               ) : (
                                 getAssignments(themeId, 'written').map((assignment: any) => (
-                                  <div key={assignment.id} className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded p-2">
+                                  <div key={assignment.id} className="flex items-center justify-between bg-white dark:bg-gray-700 rounded p-2">
                                     <div className="flex items-center gap-2">
                                       <input 
                                         type="checkbox" 
@@ -986,7 +986,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                           </div>
 
                           {/* Photos & Documents Column */}
-                          <div>
+                          <div className={`${colors.sections.photo} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                                 📸 Photos & Documents
@@ -1010,7 +1010,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                             </div>
                             
                             {/* Photo Collection Note */}
-                            <div className="text-sm text-gray-500 bg-gray-50 dark:bg-gray-800 rounded p-2">
+                            <div className="text-sm text-gray-500 bg-white dark:bg-gray-700 rounded p-2">
                               Photos and documents are collected through the main upload system
                             </div>
                           </div>
