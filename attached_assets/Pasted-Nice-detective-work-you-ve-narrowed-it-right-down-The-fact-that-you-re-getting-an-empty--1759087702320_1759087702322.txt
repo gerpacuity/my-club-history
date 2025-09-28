@@ -1,0 +1,85 @@
+Nice detective work — you’ve narrowed it right down. The fact that you’re getting an **empty `{}`** in the error handler is a huge clue:
+
+That almost always happens when **React Query’s mutation function is throwing something that isn’t an `Error` object**. For example, if `response.json()` fails, the thrown thing can be the raw promise rejection or even a plain object, which React Query then passes to `onError`.
+
+Here’s how to get better visibility:
+
+---
+
+### 1. Wrap `response.json()` in Safe Handling
+
+Instead of letting `.json()` throw, wrap it so you can see exactly what comes back:
+
+```ts
+const toggleCompletion = async (cardId: string, completed: boolean) => {
+  const response = await fetch(`/api/club-progress/${cardId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ completed }),
+  });
+
+  let data: any;
+  try {
+    data = await response.json();
+  } catch (e) {
+    console.error("JSON parse failed:", e);
+    throw new Error("Invalid JSON response");
+  }
+
+  if (!response.ok) {
+    console.error("Server returned error status:", response.status, data);
+    throw new Error(data?.message || "Failed to update completion status");
+  }
+
+  return data;
+};
+```
+
+---
+
+### 2. Improve Error Logging in Mutation
+
+Make sure you’re logging the **actual shape** of the error:
+
+```ts
+const mutation = useMutation({
+  mutationFn: toggleCompletion,
+  onSuccess: (data) => {
+    console.log("Mutation success:", data);
+    queryClient.invalidateQueries(['/api/club-progress', projectId]);
+  },
+  onError: (err: unknown) => {
+    console.error("Mutation error:", err);
+    if (err instanceof Error) {
+      console.error("Error message:", err.message);
+      console.error("Error stack:", err.stack);
+    } else {
+      console.error("Non-Error thrown:", JSON.stringify(err));
+    }
+  },
+});
+```
+
+---
+
+### 3. Check the Response Format
+
+If your server is returning **204 No Content** for a PATCH (pretty common), then `response.json()` will always throw — because there’s nothing to parse. In that case you want:
+
+```ts
+if (response.status === 204) return {}; // or null
+```
+
+before calling `.json()`.
+
+---
+
+### 4. Quick Debug Checklist
+
+* Does the API return **204** or a body?
+* If a body: is it always JSON, or sometimes empty?
+* Does `onSuccess` never fire, or does it fire once and then fail on cache invalidation?
+
+---
+
+Would you like me to give you a “safe mutation function” template that handles **both 200-with-JSON** and **204-without-body** responses cleanly? That usually fixes exactly this symptom.

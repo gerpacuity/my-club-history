@@ -639,30 +639,48 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   // Mutation to update individual card completion status
   const updateCardCompletionMutation = useMutation({
     mutationFn: async ({ themeId, contentType, isComplete }: { themeId: string, contentType: string, isComplete: boolean }) => {
-      try {
-        console.log('Making completion request:', { themeId, contentType, isComplete });
-        const response = await apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/${contentType}/completion`, { 
-          is_complete: isComplete,
-          completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : null
-        });
-        console.log('Raw response received:', response.status, response.statusText);
-        const result = await response.json();
-        console.log('Parsed response:', result);
-        return result;
-      } catch (error) {
-        console.error('Error in mutation function:', error);
-        throw error;
+      const response = await apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/${contentType}/completion`, { 
+        is_complete: isComplete,
+        completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : null
+      });
+
+      // Handle 204 No Content responses
+      if (response.status === 204) {
+        return {}; // Success with no body
       }
+
+      // For other status codes, try to parse JSON safely
+      let data: any;
+      try {
+        data = await response.json();
+      } catch (e) {
+        console.error("JSON parse failed:", e);
+        throw new Error("Invalid JSON response from server");
+      }
+
+      // apiRequest already throws for non-ok status, but double-check
+      if (!response.ok) {
+        console.error("Server returned error status:", response.status, data);
+        throw new Error(data?.message || "Failed to update completion status");
+      }
+
+      return data;
     },
     onSuccess: () => {
       // Simply invalidate the cache to refetch updated data
       queryClient.invalidateQueries({ queryKey: [`/api/club-progress/${projectId}`] });
     },
-    onError: (err) => {
+    onError: (err: unknown) => {
       console.error('Completion update error:', err);
+      if (err instanceof Error) {
+        console.error("Error message:", err.message);
+        console.error("Error stack:", err.stack);
+      } else {
+        console.error("Non-Error thrown:", JSON.stringify(err));
+      }
       toast({
         title: "Error",
-        description: "Failed to update card completion status.",
+        description: err instanceof Error ? err.message : "Failed to update card completion status.",
         variant: "destructive"
       });
     }
