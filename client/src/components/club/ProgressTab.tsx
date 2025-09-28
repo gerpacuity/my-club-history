@@ -150,37 +150,13 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
         </CardContent>
       </Card>
 
-      {/* Phase-Specific Content */}
-      <Tabs value={currentPhase} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          {CLUB_PHASES.map((phase) => (
-            <TabsTrigger 
-              key={phase.id} 
-              value={phase.id}
-              disabled={CLUB_PHASES.findIndex(p => p.id === phase.id) > currentPhaseIndex}
-              className="data-[state=active]:bg-blue-100 dark:data-[state=active]:bg-blue-800 data-[state=active]:text-blue-700 dark:data-[state=active]:text-blue-200"
-            >
-              {phase.title}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="foundation" className="mt-6">
-          <PhaseFoundation projectId={projectId} />
-        </TabsContent>
-
-        <TabsContent value="collection" className="mt-6">
-          <PhaseCollection projectId={projectId} />
-        </TabsContent>
-
-        <TabsContent value="processing" className="mt-6">
-          <PhaseProcessing projectId={projectId} />
-        </TabsContent>
-
-        <TabsContent value="production" className="mt-6">
-          <PhaseProduction projectId={projectId} />
-        </TabsContent>
-      </Tabs>
+      {/* Current Phase Content */}
+      <div className="mt-6">
+        {currentPhase === 'foundation' && <PhaseFoundation projectId={projectId} />}
+        {currentPhase === 'collection' && <PhaseCollection projectId={projectId} />}
+        {currentPhase === 'processing' && <PhaseProcessing projectId={projectId} />}
+        {currentPhase === 'production' && <PhaseProduction projectId={projectId} />}
+      </div>
     </div>
   );
 }
