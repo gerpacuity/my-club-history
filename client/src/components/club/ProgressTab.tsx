@@ -585,7 +585,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   const assignments = assignmentsData?.assignments || [];
   const contentTargets = progressData?.contentTargets || [];
   const totalTargets = themeSelections.length;
-  const completedTargets = 0; // TODO: Calculate from actual submissions
+  const completedTargets = contentTargets.filter((ct: any) => ct.is_complete).length;
 
   // Get assignments for a specific theme and content type
   const getAssignments = (themeId: string, contentType: string) => {
@@ -612,6 +612,27 @@ function PhaseCollection({ projectId }: { projectId: string }) {
       toast({
         title: "Error",
         description: "Failed to update assignment status.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Mutation to update theme card completion status
+  const updateThemeCompletionMutation = useMutation({
+    mutationFn: async ({ themeId, isComplete }: { themeId: string, isComplete: boolean }) => {
+      return apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/completion`, { 
+        is_complete: isComplete,
+        completion_notes: isComplete ? 'Theme card marked complete via dashboard' : null
+      });
+    },
+    onSuccess: () => {
+      // Invalidate progress data to refetch the updated completion status
+      queryClient.invalidateQueries({ queryKey: ['/api/club-progress', projectId] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update theme completion status.",
         variant: "destructive"
       });
     }
@@ -681,6 +702,16 @@ function PhaseCollection({ projectId }: { projectId: string }) {
 
   const handleAssignmentToggle = (assignmentId: string, isCompleted: boolean) => {
     updateAssignmentMutation.mutate({ assignmentId, isCompleted });
+  };
+
+  const handleThemeCompletionToggle = (themeId: string, isComplete: boolean) => {
+    updateThemeCompletionMutation.mutate({ themeId, isComplete });
+  };
+
+  // Helper function to check if a theme is marked as complete
+  const isThemeComplete = (themeId: string) => {
+    const contentTarget = contentTargets.find((ct: any) => ct.theme_id === themeId);
+    return contentTarget?.is_complete || false;
   };
 
   // Helper functions to calculate metrics
@@ -781,8 +812,22 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                   <div key={themeId} className="space-y-4">
                     {/* Theme Title - Outside and Prominent */}
                     <div className={`${colors.accent} border-l-4 pl-4`}>
-                      <h4 className="text-xl font-bold text-gray-900 dark:text-gray-100">{theme.title}</h4>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{theme.description}</p>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="text-xl font-bold text-gray-900 dark:text-gray-100">{theme.title}</h4>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">{theme.description}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            checked={isThemeComplete(themeId)}
+                            onCheckedChange={(checked) => handleThemeCompletionToggle(themeId, checked as boolean)}
+                            data-testid={`checkbox-theme-complete-${themeId}`}
+                          />
+                          <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Mark Complete
+                          </Label>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Content Card with Three Columns */}
