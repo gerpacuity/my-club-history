@@ -843,7 +843,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/club-progress/:projectId/content-targets/:themeId", async (req, res) => {
     try {
       const { projectId, themeId } = req.params;
-      const { current_count } = req.body;
+      
+      // Validate request body
+      const updateContentTargetSchema = z.object({
+        current_count: z.number().int().min(0).max(10000)
+      });
+      
+      const validatedData = updateContentTargetSchema.parse(req.body);
+      const { current_count } = validatedData;
+      
+      // Validate projectId exists and is accessible
+      const [project] = await db.select()
+        .from(bookProjects)
+        .where(eq(bookProjects.id, projectId))
+        .limit(1);
+        
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      // Validate themeId exists in the progress constants
+      const validThemeIds = Object.keys(CLUB_THEMES);
+      if (!validThemeIds.includes(themeId)) {
+        return res.status(400).json({ error: "Invalid theme ID" });
+      }
       
       // Find existing content target or create if doesn't exist
       const existingTarget = await db.select()
@@ -860,7 +883,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Update existing
         [contentTarget] = await db.update(contentTargets)
           .set({
-            current_count: parseInt(current_count) || 0,
+            current_count: current_count,
             last_updated: new Date()
           })
           .where(and(
@@ -874,13 +897,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .values({
             book_project_id: projectId,
             theme_id: themeId,
-            current_count: parseInt(current_count) || 0
+            current_count: current_count
           })
           .returning();
       }
       
       res.json({ contentTarget });
     } catch (error) {
+      // Handle Zod validation errors
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: error.errors 
+        });
+      }
+      
       console.error("Error updating content target:", error);
       res.status(500).json({ error: "Failed to update content target" });
     }
