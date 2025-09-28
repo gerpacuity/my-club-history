@@ -583,13 +583,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   // Mutation to update assignment completion status
   const updateAssignmentMutation = useMutation({
     mutationFn: async ({ assignmentId, isCompleted }: { assignmentId: string, isCompleted: boolean }) => {
-      return apiRequest(`/api/club-progress/${projectId}/assignments/${assignmentId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ 
-          is_completed: isCompleted,
-          completion_notes: isCompleted ? 'Marked complete via dashboard' : null
-        }),
-        headers: { 'Content-Type': 'application/json' }
+      return apiRequest('PATCH', `/api/club-progress/${projectId}/assignments/${assignmentId}`, { 
+        is_completed: isCompleted,
+        completion_notes: isCompleted ? 'Marked complete via dashboard' : null
       });
     },
     onSuccess: () => {
@@ -1012,11 +1008,7 @@ function AssignmentModal({ open, onClose, projectId, themeId, contentType, onSuc
 
   const createAssignmentMutation = useMutation({
     mutationFn: async (data: any) => {
-      return apiRequest(`/api/club-progress/${projectId}/assignments`, {
-        method: 'POST',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return apiRequest('POST', `/api/club-progress/${projectId}/assignments`, data);
     },
     onSuccess: () => {
       toast({
