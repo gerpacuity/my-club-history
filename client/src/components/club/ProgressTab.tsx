@@ -87,29 +87,11 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
       {/* Progress Overview Header */}
       <Card className="border-2 border-blue-200 dark:border-slate-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-900 dark:to-slate-800">
         <CardContent className="p-8">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Club Progress Tracker</h2>
-              <p className="text-lg text-gray-600 dark:text-gray-300">
-                16-Week Structured Timeline • Week {currentWeek} • {CLUB_PHASES[currentPhaseIndex]?.title} Phase
-              </p>
-            </div>
-            <div className="text-right">
-              <div className="text-4xl font-bold text-blue-600 dark:text-blue-300 mb-1">{Math.round(progressPercentage)}%</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">Complete</div>
-            </div>
-          </div>
-          
-          {/* Progress Bar */}
           <div className="mb-6">
-            <Progress value={progressPercentage} className="h-3 bg-gray-200 dark:bg-gray-700" />
-            <div className="flex justify-between mt-2 text-xs text-gray-500 dark:text-gray-400">
-              <span>Week 1</span>
-              <span>Week 4</span>
-              <span>Week 8</span>
-              <span>Week 12</span>
-              <span>Week 16</span>
-            </div>
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Club Progress Tracker</h2>
+            <p className="text-lg text-gray-600 dark:text-gray-300">
+              16-Week Structured Timeline • Week {currentWeek} • {CLUB_PHASES[currentPhaseIndex]?.title} Phase
+            </p>
           </div>
 
           {/* Phase Cards */}
