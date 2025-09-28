@@ -839,24 +839,13 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 <Mic className="h-4 w-4 text-blue-600" />
                                 Interviews
                               </h6>
-                              <div className="flex items-center gap-2">
-                                <div className="flex items-center gap-1">
-                                  <Checkbox
-                                    checked={isCardComplete(themeId, 'interview')}
-                                    onCheckedChange={(checked) => handleCardCompletionToggle(themeId, 'interview', checked as boolean)}
-                                    data-testid={`checkbox-interview-complete-${themeId}`}
-                                  />
-                                  <Label className="text-xs text-gray-600">Complete</Label>
-                                </div>
-                                <Button 
-                                  variant="outline" 
-                                  size="sm" 
-                                  className="h-6 px-2 text-xs"
-                                  onClick={() => handleAddAssignment(themeId, 'interview')}
-                                  data-testid={`add-interview-${themeId}`}
-                                >
-                                  + Add
-                                </Button>
+                              <div className="flex items-center gap-1">
+                                <Checkbox
+                                  checked={isCardComplete(themeId, 'interview')}
+                                  onCheckedChange={(checked) => handleCardCompletionToggle(themeId, 'interview', checked as boolean)}
+                                  data-testid={`checkbox-interview-complete-${themeId}`}
+                                />
+                                <Label className="text-xs text-gray-600">Complete</Label>
                               </div>
                             </div>
                             
@@ -908,6 +897,19 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 ))
                               )}
                             </div>
+                            
+                            {/* Add Interview Button */}
+                            <div className="mt-4">
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="w-full"
+                                onClick={() => handleAddAssignment(themeId, 'interview')}
+                                data-testid={`add-interview-${themeId}`}
+                              >
+                                + Add Interview
+                              </Button>
+                            </div>
                           </div>
 
                           {/* Written Content Column */}
@@ -917,24 +919,13 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 <PenTool className="h-4 w-4 text-blue-600" />
                                 Written Content
                               </h6>
-                              <div className="flex items-center gap-2">
-                                <div className="flex items-center gap-1">
-                                  <Checkbox
-                                    checked={isCardComplete(themeId, 'written')}
-                                    onCheckedChange={(checked) => handleCardCompletionToggle(themeId, 'written', checked as boolean)}
-                                    data-testid={`checkbox-written-complete-${themeId}`}
-                                  />
-                                  <Label className="text-xs text-gray-600">Complete</Label>
-                                </div>
-                                <Button 
-                                  variant="outline" 
-                                  size="sm" 
-                                  className="h-6 px-2 text-xs"
-                                  onClick={() => handleAddAssignment(themeId, 'written')}
-                                  data-testid={`add-written-${themeId}`}
-                                >
-                                  + Add
-                                </Button>
+                              <div className="flex items-center gap-1">
+                                <Checkbox
+                                  checked={isCardComplete(themeId, 'written')}
+                                  onCheckedChange={(checked) => handleCardCompletionToggle(themeId, 'written', checked as boolean)}
+                                  data-testid={`checkbox-written-complete-${themeId}`}
+                                />
+                                <Label className="text-xs text-gray-600">Complete</Label>
                               </div>
                             </div>
                             
@@ -985,6 +976,19 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                   </div>
                                 ))
                               )}
+                            </div>
+                            
+                            {/* Add Written Content Button */}
+                            <div className="mt-4">
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="w-full"
+                                onClick={() => handleAddAssignment(themeId, 'written')}
+                                data-testid={`add-written-${themeId}`}
+                              >
+                                + Add Written Content
+                              </Button>
                             </div>
                           </div>
 
