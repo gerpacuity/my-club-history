@@ -604,23 +604,23 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     updateAssignmentMutation.mutate({ assignmentId, isCompleted });
   };
 
-  // Color mapping for themes
+  // Professional color mapping for themes with subtle accents
   const getThemeColors = (themeId: string) => {
-    const colorMap: Record<string, { bg: string; border: string; text: string }> = {
-      'club_formation': { bg: 'bg-blue-700', border: 'border-blue-600', text: 'text-blue-50' },
-      'golden_era': { bg: 'bg-amber-700', border: 'border-amber-600', text: 'text-amber-50' },
-      'championships': { bg: 'bg-green-700', border: 'border-green-600', text: 'text-green-50' },
-      'ladies_teams': { bg: 'bg-pink-700', border: 'border-pink-600', text: 'text-pink-50' },
-      'youth_development': { bg: 'bg-indigo-700', border: 'border-indigo-600', text: 'text-indigo-50' },
-      'clubhouse_facilities': { bg: 'bg-gray-700', border: 'border-gray-600', text: 'text-gray-50' },
-      'rivalries': { bg: 'bg-red-700', border: 'border-red-600', text: 'text-red-50' },
-      'community_role': { bg: 'bg-teal-700', border: 'border-teal-600', text: 'text-teal-50' },
-      'fundraising': { bg: 'bg-orange-700', border: 'border-orange-600', text: 'text-orange-50' },
-      'coaching': { bg: 'bg-purple-700', border: 'border-purple-600', text: 'text-purple-50' },
-      'volunteers': { bg: 'bg-emerald-700', border: 'border-emerald-600', text: 'text-emerald-50' },
-      'future_vision': { bg: 'bg-violet-700', border: 'border-violet-600', text: 'text-violet-50' }
+    const colorMap: Record<string, { bg: string; border: string; text: string; accent: string }> = {
+      'club_formation': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-blue-500' },
+      'golden_era': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-amber-500' },
+      'championships': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-green-500' },
+      'ladies_teams': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-pink-500' },
+      'youth_development': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-indigo-500' },
+      'clubhouse_facilities': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-gray-500' },
+      'rivalries': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-red-500' },
+      'community_role': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-teal-500' },
+      'fundraising': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-orange-500' },
+      'coaching': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-purple-500' },
+      'volunteers': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-emerald-500' },
+      'future_vision': { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-violet-500' }
     };
-    return colorMap[themeId] || { bg: 'bg-slate-700', border: 'border-slate-600', text: 'text-slate-50' };
+    return colorMap[themeId] || { bg: 'bg-slate-50 dark:bg-slate-900', border: 'border-slate-200 dark:border-slate-700', text: 'text-slate-800 dark:text-slate-200', accent: 'border-l-slate-500' };
   };
 
   if (showTargets) {
