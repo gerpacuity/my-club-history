@@ -125,9 +125,9 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
                 textColor = 'text-green-700 dark:text-green-200';
                 icon = <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />;
               } else if (isCurrent) {
-                const phaseColors = getPhaseColors(phase.color);
-                bgColor = phaseColors.bg;
-                textColor = phaseColors.text;
+                // All current/in-progress phases should be amber to indicate "in progress"
+                bgColor = 'bg-amber-100 dark:bg-amber-800 border-amber-300 dark:border-amber-600';
+                textColor = 'text-amber-700 dark:text-amber-200';
                 icon = getPhaseIcon(phase.id);
               }
 
@@ -186,11 +186,12 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
 }
 
 function getPhaseIcon(phaseId: string) {
+  // All current phase icons should be amber to match the "in progress" styling
   switch (phaseId) {
-    case 'foundation': return <Target className="h-5 w-5 text-blue-600 dark:text-blue-200" />;
-    case 'collection': return <Users className="h-5 w-5 text-green-600 dark:text-green-200" />;
-    case 'processing': return <BookOpen className="h-5 w-5 text-orange-600 dark:text-orange-200" />;
-    case 'production': return <Rocket className="h-5 w-5 text-purple-600 dark:text-purple-200" />;
+    case 'foundation': return <Target className="h-5 w-5 text-amber-600 dark:text-amber-200" />;
+    case 'collection': return <Users className="h-5 w-5 text-amber-600 dark:text-amber-200" />;
+    case 'processing': return <BookOpen className="h-5 w-5 text-amber-600 dark:text-amber-200" />;
+    case 'production': return <Rocket className="h-5 w-5 text-amber-600 dark:text-amber-200" />;
     default: return <Clock className="h-5 w-5" />;
   }
 }
