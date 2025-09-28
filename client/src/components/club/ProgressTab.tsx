@@ -797,13 +797,6 @@ function PhaseCollection({ projectId }: { projectId: string }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="mb-6">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-gray-600">Progress Overview</span>
-                <span className="text-sm font-medium text-gray-900">{completedTargets}/{totalTargets} sections completed</span>
-              </div>
-              <Progress value={(completedTargets / totalTargets) * 100} className="h-2" />
-            </div>
 
             <div className="space-y-6">
               <div className="flex items-center justify-between">
