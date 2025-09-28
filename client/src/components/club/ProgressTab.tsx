@@ -766,7 +766,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
             <CardTitle className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Target className="h-5 w-5 text-green-600" />
-                Content Targets Overview
+                Book Materials Collection Progress
               </div>
               <Button 
                 variant="outline" 
