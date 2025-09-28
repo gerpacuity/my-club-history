@@ -641,7 +641,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     mutationFn: async ({ themeId, contentType, isComplete }: { themeId: string, contentType: string, isComplete: boolean }) => {
       const response = await apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/${contentType}/completion`, { 
         is_complete: isComplete,
-        completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : null
+        completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : ""
       });
 
       // Handle 204 No Content responses
