@@ -604,6 +604,32 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     updateAssignmentMutation.mutate({ assignmentId, isCompleted });
   };
 
+  // Helper functions to calculate metrics
+  const getMetrics = (themeId: string, contentType: string) => {
+    const theme = THEMES.find(t => t.id === themeId);
+    if (!theme) return { recommended: 0, assigned: 0, completed: 0, collected: 0 };
+
+    // Get recommended count from theme selections or defaults
+    let recommended = 0;
+    if (contentType === 'interview') {
+      recommended = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'interview')?.target_count || theme.defaults.interview;
+    } else if (contentType === 'photo') {
+      recommended = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'photo')?.target_count || theme.defaults.photo;
+    } else if (contentType === 'written') {
+      recommended = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'written')?.target_count || theme.defaults.written.count;
+    }
+
+    // Get assignment counts for interviews and writing
+    const themeAssignments = assignments.filter((a: any) => a.theme_id === themeId && a.content_type === contentType);
+    const assigned = themeAssignments.length;
+    const completed = themeAssignments.filter((a: any) => a.is_completed).length;
+    
+    // For photos, collected would come from submissions (placeholder for now)
+    const collected = contentType === 'photo' ? 0 : 0; // TODO: integrate with submissions data
+
+    return { recommended, assigned, completed, collected };
+  };
+
   // Professional color mapping for themes with subtle accents
   const getThemeColors = (themeId: string) => {
     const colorMap: Record<string, { bg: string; border: string; text: string; accent: string }> = {
@@ -679,98 +705,75 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                 const writtenTarget = themeSelections.find((s: any) => s.theme_id === themeId && s.theme_type === 'written')?.target_count || theme.defaults.written.count;
                 
                 return (
-                  <Card key={themeId} className={`${colors.border} ${colors.bg} border-2`}>
+                  <Card key={themeId} className={`${colors.border} ${colors.bg} ${colors.accent} border-l-4`}>
                     <CardContent className="p-6">
-                      <div className="mb-4">
-                        <h5 className={`font-medium ${colors.text} mb-1`}>{theme.title}</h5>
-                        <p className={`text-sm ${colors.text} opacity-90`}>{theme.description}</p>
+                      {/* Theme Header */}
+                      <div className="mb-6">
+                        <h5 className={`font-semibold ${colors.text} mb-1`}>{theme.title}</h5>
+                        <p className={`text-sm ${colors.text} opacity-75`}>{theme.description}</p>
                       </div>
                       
-                      <div className="grid grid-cols-3 gap-4">
-                        {/* Interview target */}
+                      {/* Content Type Sections */}
+                      <div className="space-y-6">
+                        {/* Interviews Section */}
                         <div>
-                          <Label className={`text-xs ${colors.text} font-medium mb-2 block opacity-90`}>
-                            📋 Interviews
-                          </Label>
-                          <Input
-                            type="number"
-                            min="1"
-                            max="10"
-                            defaultValue={interviewTarget}
-                            className="w-full h-8 text-sm bg-white/20 border-white/30 text-white placeholder:text-white/60"
-                            data-testid={`target-interview-${themeId}`}
-                          />
-                          <div className={`text-xs ${colors.text} opacity-75 mt-1`}>Target: {interviewTarget}</div>
-                        </div>
-                        
-                        {/* Photo target */}
-                        <div>
-                          <Label className={`text-xs ${colors.text} font-medium mb-2 block opacity-90`}>
-                            📸 Photos & Clippings
-                          </Label>
-                          <Input
-                            type="number"
-                            min="20"
-                            max="100"
-                            defaultValue={photoTarget}
-                            className="w-full h-8 text-sm bg-white/20 border-white/30 text-white placeholder:text-white/60"
-                            data-testid={`target-photo-${themeId}`}
-                          />
-                          <div className={`text-xs ${colors.text} opacity-75 mt-1`}>Target: {photoTarget}</div>
-                        </div>
-                        
-                        {/* Written target */}
-                        <div>
-                          <Label className={`text-xs ${colors.text} font-medium mb-2 block opacity-90`}>
-                            ✍️ Written Content
-                          </Label>
-                          <Input
-                            type="number"
-                            min="1"
-                            max="20"
-                            defaultValue={writtenTarget}
-                            className="w-full h-8 text-sm bg-white/20 border-white/30 text-white placeholder:text-white/60"
-                            data-testid={`target-written-${themeId}`}
-                          />
-                          <div className={`text-xs ${colors.text} opacity-75 mt-1`}>Target: {writtenTarget} (~{theme.defaults.written.wordCount} words each)</div>
-                        </div>
-                      </div>
-                      
-                      {/* Individual assignments - replacing progress bars */}
-                      <div className="grid grid-cols-3 gap-4 mt-6">
-                        {/* Interview assignments */}
-                        <div>
-                          <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
-                            <span>Assigned Interviews</span>
+                          <div className="flex items-center justify-between mb-3">
+                            <h6 className={`font-medium ${colors.text} flex items-center gap-2`}>
+                              📋 Interviews
+                            </h6>
                             <Button 
                               variant="outline" 
                               size="sm" 
-                              className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30"
+                              className="h-6 px-2 text-xs"
                               onClick={() => handleAddAssignment(themeId, 'interview')}
                               data-testid={`add-interview-${themeId}`}
                             >
                               + Add
                             </Button>
                           </div>
-                          <div className="space-y-1">
+                          
+                          {/* Interview Metrics */}
+                          <div className="flex gap-4 mb-3">
+                            <div className="text-center">
+                              <div className="text-lg font-semibold text-blue-600" data-testid={`counter-interviews-recommended-${themeId}`}>
+                                {getMetrics(themeId, 'interview').recommended}
+                              </div>
+                              <div className="text-xs text-gray-600">Recommended</div>
+                            </div>
+                            <div className="text-center">
+                              <div className="text-lg font-semibold text-orange-600" data-testid={`counter-interviews-assigned-${themeId}`}>
+                                {getMetrics(themeId, 'interview').assigned}
+                              </div>
+                              <div className="text-xs text-gray-600">Assigned</div>
+                            </div>
+                            <div className="text-center">
+                              <div className="text-lg font-semibold text-green-600" data-testid={`counter-interviews-completed-${themeId}`}>
+                                {getMetrics(themeId, 'interview').completed}
+                              </div>
+                              <div className="text-xs text-gray-600">Completed</div>
+                            </div>
+                          </div>
+                          
+                          {/* Interview Assignments List */}
+                          <div className="space-y-2">
                             {getAssignments(themeId, 'interview').length === 0 ? (
-                              <div className={`text-xs ${colors.text} opacity-75 italic`}>
-                                No assignments yet
+                              <div className="text-sm text-gray-500 italic bg-gray-50 rounded p-2">
+                                No interview assignments yet
                               </div>
                             ) : (
                               getAssignments(themeId, 'interview').map((assignment: any) => (
-                                <div key={assignment.id} className={`flex items-center justify-between text-xs ${colors.text} opacity-90 bg-white/10 rounded px-2 py-1`}>
+                                <div key={assignment.id} className="flex items-center justify-between bg-gray-50 rounded p-2">
                                   <div className="flex items-center gap-2">
                                     <input 
                                       type="checkbox" 
                                       checked={assignment.is_completed}
                                       onChange={(e) => handleAssignmentToggle(assignment.id, e.target.checked)}
-                                      className="w-3 h-3"
+                                      className="w-4 h-4"
                                       data-testid={`checkbox-interview-${assignment.id}`}
                                     />
-                                    <span className="truncate">{assignment.title}</span>
+                                    <span className="text-sm font-medium">{assignment.title}</span>
                                   </div>
-                                  <div className="text-xs opacity-75">
+                                  <div className="text-sm text-gray-600">
                                     {assignment.assigned_to}
                                   </div>
                                 </div>
@@ -778,86 +781,101 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                             )}
                           </div>
                         </div>
-                        
-                        {/* Photo assignments */}
+
+                        {/* Written Content Section */}
                         <div>
-                          <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
-                            <span>Photo Contributors</span>
+                          <div className="flex items-center justify-between mb-3">
+                            <h6 className={`font-medium ${colors.text} flex items-center gap-2`}>
+                              ✍️ Written Content
+                            </h6>
                             <Button 
                               variant="outline" 
                               size="sm" 
-                              className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30"
-                              onClick={() => handleAddAssignment(themeId, 'photo')}
-                              data-testid={`add-photo-${themeId}`}
-                            >
-                              + Add
-                            </Button>
-                          </div>
-                          <div className="space-y-1">
-                            {getAssignments(themeId, 'photo').length === 0 ? (
-                              <div className={`text-xs ${colors.text} opacity-75 italic`}>
-                                No assignments yet
-                              </div>
-                            ) : (
-                              getAssignments(themeId, 'photo').map((assignment: any) => (
-                                <div key={assignment.id} className={`flex items-center justify-between text-xs ${colors.text} opacity-90 bg-white/10 rounded px-2 py-1`}>
-                                  <div className="flex items-center gap-2">
-                                    <input 
-                                      type="checkbox" 
-                                      checked={assignment.is_completed}
-                                      onChange={(e) => handleAssignmentToggle(assignment.id, e.target.checked)}
-                                      className="w-3 h-3"
-                                      data-testid={`checkbox-photo-${assignment.id}`}
-                                    />
-                                    <span className="truncate">{assignment.title}</span>
-                                  </div>
-                                  <div className="text-xs opacity-75">
-                                    {assignment.assigned_to}
-                                  </div>
-                                </div>
-                              ))
-                            )}
-                          </div>
-                        </div>
-                        
-                        {/* Written assignments */}
-                        <div>
-                          <div className={`flex justify-between text-xs ${colors.text} opacity-90 mb-2`}>
-                            <span>Writing Assignments</span>
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className="h-5 px-2 text-xs bg-white/20 border-white/30 text-white hover:bg-white/30"
+                              className="h-6 px-2 text-xs"
                               onClick={() => handleAddAssignment(themeId, 'written')}
                               data-testid={`add-written-${themeId}`}
                             >
                               + Add
                             </Button>
                           </div>
-                          <div className="space-y-1">
+                          
+                          {/* Written Metrics */}
+                          <div className="flex gap-4 mb-3">
+                            <div className="text-center">
+                              <div className="text-lg font-semibold text-blue-600" data-testid={`counter-written-recommended-${themeId}`}>
+                                {getMetrics(themeId, 'written').recommended}
+                              </div>
+                              <div className="text-xs text-gray-600">Recommended</div>
+                            </div>
+                            <div className="text-center">
+                              <div className="text-lg font-semibold text-orange-600" data-testid={`counter-written-assigned-${themeId}`}>
+                                {getMetrics(themeId, 'written').assigned}
+                              </div>
+                              <div className="text-xs text-gray-600">Assigned</div>
+                            </div>
+                            <div className="text-center">
+                              <div className="text-lg font-semibold text-green-600" data-testid={`counter-written-completed-${themeId}`}>
+                                {getMetrics(themeId, 'written').completed}
+                              </div>
+                              <div className="text-xs text-gray-600">Completed</div>
+                            </div>
+                          </div>
+                          
+                          {/* Written Assignments List */}
+                          <div className="space-y-2">
                             {getAssignments(themeId, 'written').length === 0 ? (
-                              <div className={`text-xs ${colors.text} opacity-75 italic`}>
-                                No assignments yet
+                              <div className="text-sm text-gray-500 italic bg-gray-50 rounded p-2">
+                                No writing assignments yet
                               </div>
                             ) : (
                               getAssignments(themeId, 'written').map((assignment: any) => (
-                                <div key={assignment.id} className={`flex items-center justify-between text-xs ${colors.text} opacity-90 bg-white/10 rounded px-2 py-1`}>
+                                <div key={assignment.id} className="flex items-center justify-between bg-gray-50 rounded p-2">
                                   <div className="flex items-center gap-2">
                                     <input 
                                       type="checkbox" 
                                       checked={assignment.is_completed}
                                       onChange={(e) => handleAssignmentToggle(assignment.id, e.target.checked)}
-                                      className="w-3 h-3"
+                                      className="w-4 h-4"
                                       data-testid={`checkbox-written-${assignment.id}`}
                                     />
-                                    <span className="truncate">{assignment.title}</span>
+                                    <span className="text-sm font-medium">{assignment.title}</span>
                                   </div>
-                                  <div className="text-xs opacity-75">
+                                  <div className="text-sm text-gray-600">
                                     {assignment.assigned_to}
                                   </div>
                                 </div>
                               ))
                             )}
+                          </div>
+                        </div>
+
+                        {/* Photos Section - No assignments, just metrics */}
+                        <div>
+                          <div className="flex items-center justify-between mb-3">
+                            <h6 className={`font-medium ${colors.text} flex items-center gap-2`}>
+                              📸 Photos & Documents
+                            </h6>
+                          </div>
+                          
+                          {/* Photo Metrics */}
+                          <div className="flex gap-4 mb-3">
+                            <div className="text-center">
+                              <div className="text-lg font-semibold text-blue-600" data-testid={`counter-photos-recommended-${themeId}`}>
+                                {getMetrics(themeId, 'photo').recommended}
+                              </div>
+                              <div className="text-xs text-gray-600">Recommended</div>
+                            </div>
+                            <div className="text-center">
+                              <div className="text-lg font-semibold text-green-600" data-testid={`counter-photos-collected-${themeId}`}>
+                                {getMetrics(themeId, 'photo').collected}
+                              </div>
+                              <div className="text-xs text-gray-600">Collected</div>
+                            </div>
+                          </div>
+                          
+                          {/* Simple collection note */}
+                          <div className="text-sm text-gray-500 bg-gray-50 rounded p-2">
+                            Photos and documents are collected through the main upload system
                           </div>
                         </div>
                       </div>
