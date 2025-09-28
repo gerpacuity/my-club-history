@@ -639,11 +639,20 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   // Mutation to update individual card completion status
   const updateCardCompletionMutation = useMutation({
     mutationFn: async ({ themeId, contentType, isComplete }: { themeId: string, contentType: string, isComplete: boolean }) => {
-      const response = await apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/${contentType}/completion`, { 
-        is_complete: isComplete,
-        completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : null
-      });
-      return response.json();
+      try {
+        console.log('Making completion request:', { themeId, contentType, isComplete });
+        const response = await apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/${contentType}/completion`, { 
+          is_complete: isComplete,
+          completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : null
+        });
+        console.log('Raw response received:', response.status, response.statusText);
+        const result = await response.json();
+        console.log('Parsed response:', result);
+        return result;
+      } catch (error) {
+        console.error('Error in mutation function:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       // Simply invalidate the cache to refetch updated data
