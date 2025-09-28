@@ -918,6 +918,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update content target completion status (mark theme card as complete)
+  app.patch("/api/club-progress/:projectId/content-targets/:themeId/completion", async (req, res) => {
+    try {
+      const { projectId, themeId } = req.params;
+      
+      // Validate request body
+      const updateCompletionSchema = z.object({
+        is_complete: z.boolean(),
+        completion_notes: z.string().optional()
+      });
+      
+      const validatedData = updateCompletionSchema.parse(req.body);
+      const { is_complete, completion_notes } = validatedData;
+      
+      // Validate projectId exists and is accessible
+      const [project] = await db.select()
+        .from(bookProjects)
+        .where(eq(bookProjects.id, projectId))
+        .limit(1);
+        
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      // Validate themeId exists in the progress constants
+      const validThemeIds = ['club_formation', 'golden_era', 'championships', 'ladies_teams', 'youth_development', 'clubhouse_facilities', 'rivalries', 'community_role', 'fundraising', 'recent_history', 'future_plans'];
+      if (!validThemeIds.includes(themeId)) {
+        return res.status(400).json({ error: "Invalid theme ID" });
+      }
+      
+      // Find existing content target or create if doesn't exist
+      const existingTarget = await db.select()
+        .from(contentTargets)
+        .where(and(
+          eq(contentTargets.book_project_id, projectId),
+          eq(contentTargets.theme_id, themeId)
+        ))
+        .limit(1);
+      
+      let contentTarget;
+      
+      if (existingTarget.length > 0) {
+        // Update existing
+        [contentTarget] = await db.update(contentTargets)
+          .set({
+            is_complete: is_complete,
+            completion_notes: completion_notes,
+            last_updated: new Date()
+          })
+          .where(and(
+            eq(contentTargets.book_project_id, projectId),
+            eq(contentTargets.theme_id, themeId)
+          ))
+          .returning();
+      } else {
+        // Create new content target
+        [contentTarget] = await db.insert(contentTargets)
+          .values({
+            book_project_id: projectId,
+            theme_id: themeId,
+            current_count: 0,
+            is_complete: is_complete,
+            completion_notes: completion_notes
+          })
+          .returning();
+      }
+      
+      res.json({ contentTarget });
+    } catch (error) {
+      // Handle Zod validation errors
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: error.errors 
+        });
+      }
+      
+      console.error("Error updating content target completion:", error);
+      res.status(500).json({ error: "Failed to update content target completion" });
+    }
+  });
+
   // Book project routes
   app.get("/api/book-projects", async (req, res) => {
     try {
