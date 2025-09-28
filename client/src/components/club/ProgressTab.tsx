@@ -88,10 +88,7 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
       <Card className="border-2 border-blue-200 dark:border-slate-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-900 dark:to-slate-800">
         <CardContent className="p-8">
           <div className="mb-6">
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Club Progress Tracker</h2>
-            <p className="text-lg text-gray-600 dark:text-gray-300">
-              16-Week Structured Timeline • Week {currentWeek} • {CLUB_PHASES[currentPhaseIndex]?.title} Phase
-            </p>
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Club Progress Tracker</h2>
           </div>
 
           {/* Phase Cards */}
