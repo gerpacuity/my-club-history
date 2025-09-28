@@ -639,10 +639,11 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   // Mutation to update individual card completion status
   const updateCardCompletionMutation = useMutation({
     mutationFn: async ({ themeId, contentType, isComplete }: { themeId: string, contentType: string, isComplete: boolean }) => {
-      return apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/${contentType}/completion`, { 
+      const response = await apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/${contentType}/completion`, { 
         is_complete: isComplete,
         completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : null
       });
+      return response.json();
     },
     onMutate: async ({ themeId, contentType, isComplete }) => {
       // Cancel any outgoing refetches
