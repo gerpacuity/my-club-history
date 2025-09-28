@@ -42,5 +42,13 @@ integrations = ["github:1.0.0"]
 localPort = 5000
 externalPort = 80
 
+[[ports]]
+localPort = 36349
+externalPort = 3001
+
+[[ports]]
+localPort = 45259
+externalPort = 3000
+
 [objectStorage]
 defaultBucketID = "replit-objstore-345ccc3d-fb51-48fe-97b7-73a82f70a2ab"
