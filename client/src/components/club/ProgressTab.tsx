@@ -567,6 +567,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
 
   const themeSelections = progressData?.themeSelections || [];
   const assignments = assignmentsData?.assignments || [];
+  const contentTargets = progressData?.contentTargets || [];
   const totalTargets = themeSelections.length;
   const completedTargets = 0; // TODO: Calculate from actual submissions
 
@@ -600,6 +601,26 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     }
   });
 
+  // Mutation to update collected count for photos
+  const updateCollectedCountMutation = useMutation({
+    mutationFn: async ({ themeId, currentCount }: { themeId: string, currentCount: number }) => {
+      return apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}`, { 
+        current_count: currentCount
+      });
+    },
+    onSuccess: () => {
+      // Invalidate progress data to refetch the updated counts
+      queryClient.invalidateQueries({ queryKey: ['/api/club-progress', projectId] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update collected count.",
+        variant: "destructive"
+      });
+    }
+  });
+
   const handleAssignmentToggle = (assignmentId: string, isCompleted: boolean) => {
     updateAssignmentMutation.mutate({ assignmentId, isCompleted });
   };
@@ -624,8 +645,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     const assigned = themeAssignments.length;
     const completed = themeAssignments.filter((a: any) => a.is_completed).length;
     
-    // For photos, collected would come from submissions (placeholder for now)
-    const collected = contentType === 'photo' ? 0 : 0; // TODO: integrate with submissions data
+    // For photos, get collected count from content targets
+    const contentTarget = contentTargets.find((ct: any) => ct.theme_id === themeId);
+    const collected = contentType === 'photo' ? (contentTarget?.current_count || 0) : 0;
 
     return { recommended, assigned, completed, collected };
   };
@@ -1020,8 +1042,10 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 value={getMetrics(theme.id, 'photo').collected}
                                 onChange={(e) => {
                                   const newValue = parseInt(e.target.value) || 0;
-                                  // TODO: Implement mutation to update collected count
-                                  console.log('Update collected count for theme:', theme.id, 'to:', newValue);
+                                  updateCollectedCountMutation.mutate({ 
+                                    themeId: theme.id, 
+                                    currentCount: newValue 
+                                  });
                                 }}
                                 className="w-20 px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                                 placeholder="0"
