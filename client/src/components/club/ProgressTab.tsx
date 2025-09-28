@@ -862,7 +862,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                       <CardContent className="p-6">
                         <div className="grid grid-cols-3 gap-6">
                           {/* Interviews Column */}
-                          <div className={`${isCardComplete(themeId, 'interview') ? 'bg-green-50 dark:bg-green-800/30 border border-green-200 dark:border-green-600' : colors.sections.interview} rounded-lg p-4`}>
+                          <div className={`${isCardComplete(themeId, 'interview') ? 'bg-green-100 dark:bg-green-800 border border-green-300 dark:border-green-500' : colors.sections.interview} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                                 <Mic className="h-4 w-4 text-blue-600" />
@@ -942,7 +942,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                           </div>
 
                           {/* Written Content Column */}
-                          <div className={`${isCardComplete(themeId, 'written') ? 'bg-green-50 dark:bg-green-800/30 border border-green-200 dark:border-green-600' : colors.sections.written} rounded-lg p-4`}>
+                          <div className={`${isCardComplete(themeId, 'written') ? 'bg-green-100 dark:bg-green-800 border border-green-300 dark:border-green-500' : colors.sections.written} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                                 <PenTool className="h-4 w-4 text-blue-600" />
@@ -1022,7 +1022,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                           </div>
 
                           {/* Photos & Documents Column */}
-                          <div className={`${isCardComplete(themeId, 'photo') ? 'bg-green-50 dark:bg-green-800/30 border border-green-200 dark:border-green-600' : colors.sections.photo} rounded-lg p-4`}>
+                          <div className={`${isCardComplete(themeId, 'photo') ? 'bg-green-100 dark:bg-green-800 border border-green-300 dark:border-green-500' : colors.sections.photo} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                                 <Camera className="h-4 w-4 text-blue-600" />
