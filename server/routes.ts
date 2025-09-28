@@ -9,6 +9,7 @@ import { bookProjectService } from "./bookProjects";
 import { startEventLoop } from "./services/eventHandler";
 import { anthropicService } from "./services/anthropic";
 import { YouTubeService } from "./services/youtube-service.js";
+import { z } from "zod";
 
 // Start the event processing loop
 startEventLoop();
@@ -863,7 +864,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Validate themeId exists in the progress constants
-      const validThemeIds = Object.keys(CLUB_THEMES);
+      const validThemeIds = ['club_formation', 'golden_era', 'championships', 'ladies_teams', 'youth_development', 'clubhouse_facilities', 'rivalries', 'community_role', 'fundraising', 'recent_history', 'future_plans'];
       if (!validThemeIds.includes(themeId)) {
         return res.status(400).json({ error: "Invalid theme ID" });
       }
