@@ -44,7 +44,7 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
   
   // Fetch club progress data
   const { data: progressData, isLoading } = useQuery<ProgressData>({
-    queryKey: ['/api/club-progress', projectId],
+    queryKey: [`/api/club-progress/${projectId}`],
     enabled: !!projectId
   });
 
@@ -227,7 +227,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
 
   // Fetch existing theme selections
   const { data: progressData } = useQuery<ProgressData>({
-    queryKey: ['/api/club-progress', projectId],
+    queryKey: [`/api/club-progress/${projectId}`],
     enabled: !!projectId
   });
 
@@ -266,7 +266,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
         title: "Themes Saved",
         description: "Your theme selections have been saved successfully."
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/club-progress', projectId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/club-progress/${projectId}`] });
     },
     onError: (error: any) => {
       toast({
@@ -289,7 +289,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
       });
       setIsLocked(true);
       setShowWizard(false);
-      queryClient.invalidateQueries({ queryKey: ['/api/club-progress', projectId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/club-progress/${projectId}`] });
     },
     onError: (error: any) => {
       toast({
@@ -590,13 +590,13 @@ function PhaseCollection({ projectId }: { projectId: string }) {
 
   // Fetch club progress data for targets
   const { data: progressData } = useQuery<ProgressData>({
-    queryKey: ['/api/club-progress', projectId],
+    queryKey: [`/api/club-progress/${projectId}`],
     enabled: !!projectId
   });
 
   // Fetch assignments
   const { data: assignmentsData, refetch: refetchAssignments } = useQuery({
-    queryKey: ['/api/club-progress', projectId, 'assignments'],
+    queryKey: [`/api/club-progress/${projectId}/assignments`],
     enabled: !!projectId
   });
 
@@ -646,7 +646,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     },
     onSuccess: () => {
       // Invalidate progress data to refetch the updated completion status
-      queryClient.invalidateQueries({ queryKey: ['/api/club-progress', projectId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/club-progress/${projectId}`] });
     },
     onError: () => {
       toast({
@@ -670,7 +670,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     },
     onSuccess: () => {
       // Invalidate progress data to refetch the updated counts
-      queryClient.invalidateQueries({ queryKey: ['/api/club-progress', projectId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/club-progress/${projectId}`] });
     },
     onError: (error, variables) => {
       // Rollback optimistic update on error
