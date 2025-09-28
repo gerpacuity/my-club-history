@@ -644,16 +644,61 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : null
       });
     },
-    onSuccess: () => {
-      // Invalidate progress data to refetch the updated completion status
-      queryClient.invalidateQueries({ queryKey: [`/api/club-progress/${projectId}`] });
+    onMutate: async ({ themeId, contentType, isComplete }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: [`/api/club-progress/${projectId}`] });
+
+      // Snapshot the previous value
+      const previousData = queryClient.getQueryData([`/api/club-progress/${projectId}`]);
+
+      // Optimistically update the cache
+      queryClient.setQueryData([`/api/club-progress/${projectId}`], (old: any) => {
+        if (!old) return old;
+        
+        const updatedContentTargets = [...(old.contentTargets || [])];
+        const existingIndex = updatedContentTargets.findIndex(
+          (ct: any) => ct.theme_id === themeId && ct.content_type === contentType
+        );
+        
+        if (existingIndex >= 0) {
+          // Update existing
+          updatedContentTargets[existingIndex] = {
+            ...updatedContentTargets[existingIndex],
+            is_complete: isComplete
+          };
+        } else {
+          // Add new
+          updatedContentTargets.push({
+            theme_id: themeId,
+            content_type: contentType,
+            is_complete: isComplete,
+            current_count: 0
+          });
+        }
+        
+        return {
+          ...old,
+          contentTargets: updatedContentTargets
+        };
+      });
+
+      return { previousData };
     },
-    onError: () => {
+    onError: (err, variables, context) => {
+      // Rollback on error
+      if (context?.previousData) {
+        queryClient.setQueryData([`/api/club-progress/${projectId}`], context.previousData);
+      }
+      
       toast({
         title: "Error",
         description: "Failed to update card completion status.",
         variant: "destructive"
       });
+    },
+    onSettled: () => {
+      // Always refetch to ensure we have the latest data
+      queryClient.invalidateQueries({ queryKey: [`/api/club-progress/${projectId}`] });
     }
   });
 
