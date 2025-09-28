@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { AlertCircle, Calendar, CheckCircle, Clock, Target, Users, Trophy, BookOpen, Rocket, Lock, Unlock } from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle, Clock, Target, Users, Trophy, BookOpen, Rocket, Lock, Unlock, Mic, PenTool, Camera } from 'lucide-react';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { CLUB_PHASES, COMMUNITY_EVENTS, THEMES, INTERVIEW_THEMES, PHOTO_CATEGORIES, WRITTEN_ELEMENTS } from '@shared/progressConstants';
@@ -710,19 +710,19 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     return { recommended, assigned, completed, collected };
   };
 
-  // Unified color scheme for all themes with subtle content type differentiation
+  // Blue color scheme for all cards with visible outlines and premium styling
   const getThemeColors = (themeId: string) => {
-    // Single unified color scheme for all themes - clean and professional
+    // Blue gradient background for all cards with strong borders
     return {
-      bg: 'bg-white dark:bg-slate-900', 
-      border: 'border-slate-200 dark:border-slate-700', 
+      bg: 'bg-gradient-to-r from-blue-50 to-indigo-50 dark:bg-gradient-to-r dark:from-blue-900 dark:to-indigo-900', 
+      border: 'border-2 border-blue-200 dark:border-blue-700', 
       text: 'text-slate-900 dark:text-slate-100', 
       accent: 'border-l-blue-500 dark:border-l-blue-400',
       sections: {
-        // Subtle gray variations for content types - maintains hierarchy without color chaos
-        interview: 'bg-slate-50 dark:bg-slate-800',    // Lightest shade
-        written: 'bg-slate-100 dark:bg-slate-750',     // Medium shade  
-        photo: 'bg-slate-200 dark:bg-slate-700'        // Darkest shade (as requested)
+        // Blue-tinted sections with visible borders for content types
+        interview: 'bg-blue-100/50 dark:bg-blue-800/30 border border-blue-200 dark:border-blue-600',
+        written: 'bg-blue-100/60 dark:bg-blue-800/40 border border-blue-200 dark:border-blue-600',
+        photo: 'bg-blue-100/70 dark:bg-blue-800/50 border border-blue-200 dark:border-blue-600'
       }
     };
   };
@@ -793,7 +793,8 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                           <div className={`${colors.sections.interview} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                                📋 Interviews
+                                <Mic className="h-4 w-4 text-blue-600" />
+                                Interviews
                               </h6>
                               <Button 
                                 variant="outline" 
@@ -815,13 +816,13 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 <div className="text-xs text-gray-600">Recommended</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-lg font-bold text-orange-600" data-testid={`counter-interviews-assigned-${themeId}`}>
+                                <div className="text-lg font-bold text-blue-600" data-testid={`counter-interviews-assigned-${themeId}`}>
                                   {getMetrics(themeId, 'interview').assigned}
                                 </div>
                                 <div className="text-xs text-gray-600">Assigned</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-lg font-bold text-green-600" data-testid={`counter-interviews-completed-${themeId}`}>
+                                <div className="text-lg font-bold text-blue-600" data-testid={`counter-interviews-completed-${themeId}`}>
                                   {getMetrics(themeId, 'interview').completed}
                                 </div>
                                 <div className="text-xs text-gray-600">Completed</div>
@@ -860,7 +861,8 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                           <div className={`${colors.sections.written} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                                ✍️ Written Content
+                                <PenTool className="h-4 w-4 text-blue-600" />
+                                Written Content
                               </h6>
                               <Button 
                                 variant="outline" 
@@ -882,13 +884,13 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 <div className="text-xs text-gray-600">Recommended</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-lg font-bold text-orange-600" data-testid={`counter-written-assigned-${themeId}`}>
+                                <div className="text-lg font-bold text-blue-600" data-testid={`counter-written-assigned-${themeId}`}>
                                   {getMetrics(themeId, 'written').assigned}
                                 </div>
                                 <div className="text-xs text-gray-600">Assigned</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-lg font-bold text-green-600" data-testid={`counter-written-completed-${themeId}`}>
+                                <div className="text-lg font-bold text-blue-600" data-testid={`counter-written-completed-${themeId}`}>
                                   {getMetrics(themeId, 'written').completed}
                                 </div>
                                 <div className="text-xs text-gray-600">Completed</div>
@@ -927,7 +929,8 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                           <div className={`${colors.sections.photo} rounded-lg p-4`}>
                             <div className="flex items-center justify-between mb-4">
                               <h6 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                                📸 Photos & Documents
+                                <Camera className="h-4 w-4 text-blue-600" />
+                                Photos & Documents
                               </h6>
                             </div>
                             
@@ -940,7 +943,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 <div className="text-xs text-gray-600">Recommended</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-lg font-bold text-green-600" data-testid={`counter-photos-collected-${themeId}`}>
+                                <div className="text-lg font-bold text-blue-600" data-testid={`counter-photos-collected-${themeId}`}>
                                   {getMetrics(themeId, 'photo').collected}
                                 </div>
                                 <div className="text-xs text-gray-600">Collected</div>
