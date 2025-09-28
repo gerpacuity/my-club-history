@@ -30,6 +30,13 @@ interface ProgressData {
     theme_type: 'interview' | 'photo' | 'written';
     target_count: number;
   }>;
+  contentTargets?: Array<{
+    id: string;
+    theme_id: string;
+    content_type: string;
+    is_complete: boolean;
+    current_count?: number;
+  }>;
 }
 
 export function ProgressTab({ projectId }: ProgressTabProps) {
@@ -592,6 +599,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
 }
 
 function PhaseCollection({ projectId }: { projectId: string }) {
+  const { toast } = useToast();
   const [showTargets, setShowTargets] = useState(false);
   const [showAddAssignment, setShowAddAssignment] = useState(false);
   const [currentAssignmentType, setCurrentAssignmentType] = useState<{themeId: string, contentType: string} | null>(null);
@@ -609,7 +617,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   });
 
   const themeSelections = progressData?.themeSelections || [];
-  const assignments = assignmentsData?.assignments || [];
+  const assignments = (assignmentsData as any)?.assignments || [];
   const contentTargets = progressData?.contentTargets || [];
   const totalTargets = themeSelections.length; // themeSelections already includes separate entries for each content type
   const completedTargets = contentTargets.filter((ct: any) => ct.is_complete).length;
