@@ -710,161 +710,19 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     return { recommended, assigned, completed, collected };
   };
 
-  // Professional color mapping for themes with section-specific backgrounds
+  // Unified color scheme for all themes with subtle content type differentiation
   const getThemeColors = (themeId: string) => {
-    const colorMap: Record<string, { 
-      bg: string; 
-      border: string; 
-      text: string; 
-      accent: string;
-      sections: {
-        interview: string;
-        written: string;
-        photo: string;
-      }
-    }> = {
-      'club_formation': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-blue-500',
-        sections: {
-          interview: 'bg-blue-50 dark:bg-blue-800',
-          written: 'bg-blue-200 dark:bg-blue-900',
-          photo: 'bg-blue-400 dark:bg-blue-950'
-        }
-      },
-      'golden_era': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-amber-500',
-        sections: {
-          interview: 'bg-amber-50 dark:bg-amber-800',
-          written: 'bg-amber-200 dark:bg-amber-900',
-          photo: 'bg-amber-400 dark:bg-amber-950'
-        }
-      },
-      'championships': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-green-500',
-        sections: {
-          interview: 'bg-green-50 dark:bg-green-800',
-          written: 'bg-green-200 dark:bg-green-900',
-          photo: 'bg-green-400 dark:bg-green-950'
-        }
-      },
-      'ladies_teams': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-pink-500',
-        sections: {
-          interview: 'bg-pink-50 dark:bg-pink-800',
-          written: 'bg-pink-200 dark:bg-pink-900',
-          photo: 'bg-pink-400 dark:bg-pink-950'
-        }
-      },
-      'youth_development': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-indigo-500',
-        sections: {
-          interview: 'bg-indigo-50 dark:bg-indigo-800',
-          written: 'bg-indigo-200 dark:bg-indigo-900',
-          photo: 'bg-indigo-400 dark:bg-indigo-950'
-        }
-      },
-      'clubhouse_facilities': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-gray-500',
-        sections: {
-          interview: 'bg-gray-50 dark:bg-gray-800',
-          written: 'bg-gray-200 dark:bg-gray-900',
-          photo: 'bg-gray-400 dark:bg-gray-950'
-        }
-      },
-      'rivalries': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-red-500',
-        sections: {
-          interview: 'bg-red-50 dark:bg-red-800',
-          written: 'bg-red-200 dark:bg-red-900',
-          photo: 'bg-red-400 dark:bg-red-950'
-        }
-      },
-      'community_role': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-teal-500',
-        sections: {
-          interview: 'bg-teal-50 dark:bg-teal-800',
-          written: 'bg-teal-200 dark:bg-teal-900',
-          photo: 'bg-teal-400 dark:bg-teal-950'
-        }
-      },
-      'fundraising': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-orange-500',
-        sections: {
-          interview: 'bg-orange-50 dark:bg-orange-800',
-          written: 'bg-orange-200 dark:bg-orange-900',
-          photo: 'bg-orange-400 dark:bg-orange-950'
-        }
-      },
-      'coaching': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-purple-500',
-        sections: {
-          interview: 'bg-purple-50 dark:bg-purple-800',
-          written: 'bg-purple-200 dark:bg-purple-900',
-          photo: 'bg-purple-400 dark:bg-purple-950'
-        }
-      },
-      'volunteers': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-emerald-500',
-        sections: {
-          interview: 'bg-emerald-50 dark:bg-emerald-800',
-          written: 'bg-emerald-200 dark:bg-emerald-900',
-          photo: 'bg-emerald-400 dark:bg-emerald-950'
-        }
-      },
-      'future_vision': { 
-        bg: 'bg-slate-50 dark:bg-slate-900', 
-        border: 'border-slate-200 dark:border-slate-700', 
-        text: 'text-slate-800 dark:text-slate-200', 
-        accent: 'border-l-violet-500',
-        sections: {
-          interview: 'bg-violet-50 dark:bg-violet-800',
-          written: 'bg-violet-200 dark:bg-violet-900',
-          photo: 'bg-violet-400 dark:bg-violet-950'
-        }
-      }
-    };
-    return colorMap[themeId] || { 
-      bg: 'bg-slate-50 dark:bg-slate-900', 
+    // Single unified color scheme for all themes - clean and professional
+    return {
+      bg: 'bg-white dark:bg-slate-900', 
       border: 'border-slate-200 dark:border-slate-700', 
-      text: 'text-slate-800 dark:text-slate-200', 
-      accent: 'border-l-slate-500',
+      text: 'text-slate-900 dark:text-slate-100', 
+      accent: 'border-l-blue-500 dark:border-l-blue-400',
       sections: {
-        interview: 'bg-slate-50 dark:bg-slate-800',
-        written: 'bg-slate-200 dark:bg-slate-900',
-        photo: 'bg-slate-400 dark:bg-slate-950'
+        // Subtle gray variations for content types - maintains hierarchy without color chaos
+        interview: 'bg-slate-50 dark:bg-slate-800',    // Lightest shade
+        written: 'bg-slate-100 dark:bg-slate-750',     // Medium shade  
+        photo: 'bg-slate-200 dark:bg-slate-700'        // Darkest shade (as requested)
       }
     };
   };
