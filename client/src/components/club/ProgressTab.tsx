@@ -101,6 +101,21 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
               const isCurrent = index === currentPhaseIndex;
               const isUpcoming = index > currentPhaseIndex;
               
+              // Explicit color mapping to avoid dynamic Tailwind classes
+              const getPhaseColors = (phaseColor: string) => {
+                const colorMap: Record<string, { bg: string; text: string }> = {
+                  'blue': { bg: 'bg-blue-100 border-blue-300', text: 'text-blue-700' },
+                  'green': { bg: 'bg-green-100 border-green-300', text: 'text-green-700' },
+                  'orange': { bg: 'bg-orange-100 border-orange-300', text: 'text-orange-700' },
+                  'purple': { bg: 'bg-purple-100 border-purple-300', text: 'text-purple-700' },
+                  'indigo': { bg: 'bg-indigo-100 border-indigo-300', text: 'text-indigo-700' },
+                  'red': { bg: 'bg-red-100 border-red-300', text: 'text-red-700' },
+                  'teal': { bg: 'bg-teal-100 border-teal-300', text: 'text-teal-700' },
+                  'amber': { bg: 'bg-amber-100 border-amber-300', text: 'text-amber-700' }
+                };
+                return colorMap[phaseColor] || { bg: 'bg-gray-100 border-gray-300', text: 'text-gray-700' };
+              };
+              
               let bgColor = 'bg-gray-100';
               let textColor = 'text-gray-500';
               let icon = <Clock className="h-5 w-5" />;
@@ -110,8 +125,9 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
                 textColor = 'text-green-700';
                 icon = <CheckCircle className="h-5 w-5 text-green-600" />;
               } else if (isCurrent) {
-                bgColor = `bg-${phase.color}-100 border-${phase.color}-300`;
-                textColor = `text-${phase.color}-700`;
+                const phaseColors = getPhaseColors(phase.color);
+                bgColor = phaseColors.bg;
+                textColor = phaseColors.text;
                 icon = getPhaseIcon(phase.id);
               }
 
