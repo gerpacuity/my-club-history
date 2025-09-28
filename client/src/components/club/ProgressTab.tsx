@@ -584,7 +584,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   const themeSelections = progressData?.themeSelections || [];
   const assignments = assignmentsData?.assignments || [];
   const contentTargets = progressData?.contentTargets || [];
-  const totalTargets = themeSelections.length;
+  const totalTargets = themeSelections.length * 3; // 3 content types per theme (interview, written, photo)
   const completedTargets = contentTargets.filter((ct: any) => ct.is_complete).length;
 
   // Get assignments for a specific theme and content type
@@ -617,12 +617,12 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     }
   });
 
-  // Mutation to update theme card completion status
-  const updateThemeCompletionMutation = useMutation({
-    mutationFn: async ({ themeId, isComplete }: { themeId: string, isComplete: boolean }) => {
-      return apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/completion`, { 
+  // Mutation to update individual card completion status
+  const updateCardCompletionMutation = useMutation({
+    mutationFn: async ({ themeId, contentType, isComplete }: { themeId: string, contentType: string, isComplete: boolean }) => {
+      return apiRequest('PATCH', `/api/club-progress/${projectId}/content-targets/${themeId}/${contentType}/completion`, { 
         is_complete: isComplete,
-        completion_notes: isComplete ? 'Theme card marked complete via dashboard' : null
+        completion_notes: isComplete ? `${contentType} card marked complete via dashboard` : null
       });
     },
     onSuccess: () => {
@@ -632,7 +632,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to update theme completion status.",
+        description: "Failed to update card completion status.",
         variant: "destructive"
       });
     }
@@ -704,13 +704,13 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     updateAssignmentMutation.mutate({ assignmentId, isCompleted });
   };
 
-  const handleThemeCompletionToggle = (themeId: string, isComplete: boolean) => {
-    updateThemeCompletionMutation.mutate({ themeId, isComplete });
+  const handleCardCompletionToggle = (themeId: string, contentType: string, isComplete: boolean) => {
+    updateCardCompletionMutation.mutate({ themeId, contentType, isComplete });
   };
 
-  // Helper function to check if a theme is marked as complete
-  const isThemeComplete = (themeId: string) => {
-    const contentTarget = contentTargets.find((ct: any) => ct.theme_id === themeId);
+  // Helper function to check if a specific content type card is marked as complete
+  const isCardComplete = (themeId: string, contentType: string) => {
+    const contentTarget = contentTargets.find((ct: any) => ct.theme_id === themeId && ct.content_type === contentType);
     return contentTarget?.is_complete || false;
   };
 
@@ -812,22 +812,8 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                   <div key={themeId} className="space-y-4">
                     {/* Theme Title - Outside and Prominent */}
                     <div className={`${colors.accent} border-l-4 pl-4`}>
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="text-xl font-bold text-gray-900 dark:text-gray-100">{theme.title}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{theme.description}</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            checked={isThemeComplete(themeId)}
-                            onCheckedChange={(checked) => handleThemeCompletionToggle(themeId, checked as boolean)}
-                            data-testid={`checkbox-theme-complete-${themeId}`}
-                          />
-                          <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Mark Complete
-                          </Label>
-                        </div>
-                      </div>
+                      <h4 className="text-xl font-bold text-gray-900 dark:text-gray-100">{theme.title}</h4>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">{theme.description}</p>
                     </div>
 
                     {/* Content Card with Three Columns */}
@@ -841,15 +827,25 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 <Mic className="h-4 w-4 text-blue-600" />
                                 Interviews
                               </h6>
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                className="h-6 px-2 text-xs"
-                                onClick={() => handleAddAssignment(themeId, 'interview')}
-                                data-testid={`add-interview-${themeId}`}
-                              >
-                                + Add
-                              </Button>
+                              <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1">
+                                  <Checkbox
+                                    checked={isCardComplete(themeId, 'interview')}
+                                    onCheckedChange={(checked) => handleCardCompletionToggle(themeId, 'interview', checked as boolean)}
+                                    data-testid={`checkbox-interview-complete-${themeId}`}
+                                  />
+                                  <Label className="text-xs text-gray-600">Complete</Label>
+                                </div>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  className="h-6 px-2 text-xs"
+                                  onClick={() => handleAddAssignment(themeId, 'interview')}
+                                  data-testid={`add-interview-${themeId}`}
+                                >
+                                  + Add
+                                </Button>
+                              </div>
                             </div>
                             
                             {/* Interview Metrics */}
@@ -909,15 +905,25 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 <PenTool className="h-4 w-4 text-blue-600" />
                                 Written Content
                               </h6>
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                className="h-6 px-2 text-xs"
-                                onClick={() => handleAddAssignment(themeId, 'written')}
-                                data-testid={`add-written-${themeId}`}
-                              >
-                                + Add
-                              </Button>
+                              <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1">
+                                  <Checkbox
+                                    checked={isCardComplete(themeId, 'written')}
+                                    onCheckedChange={(checked) => handleCardCompletionToggle(themeId, 'written', checked as boolean)}
+                                    data-testid={`checkbox-written-complete-${themeId}`}
+                                  />
+                                  <Label className="text-xs text-gray-600">Complete</Label>
+                                </div>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  className="h-6 px-2 text-xs"
+                                  onClick={() => handleAddAssignment(themeId, 'written')}
+                                  data-testid={`add-written-${themeId}`}
+                                >
+                                  + Add
+                                </Button>
+                              </div>
                             </div>
                             
                             {/* Written Metrics */}
@@ -977,6 +983,14 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                                 <Camera className="h-4 w-4 text-blue-600" />
                                 Photos & Documents
                               </h6>
+                              <div className="flex items-center gap-1">
+                                <Checkbox
+                                  checked={isCardComplete(themeId, 'photo')}
+                                  onCheckedChange={(checked) => handleCardCompletionToggle(themeId, 'photo', checked as boolean)}
+                                  data-testid={`checkbox-photo-complete-${themeId}`}
+                                />
+                                <Label className="text-xs text-gray-600">Complete</Label>
+                              </div>
                             </div>
                             
                             {/* Photo Metrics */}
