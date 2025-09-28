@@ -43,7 +43,34 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
 
   const currentPhase = progressData?.progress?.current_phase || 'foundation';
   const currentPhaseIndex = CLUB_PHASES.findIndex(phase => phase.id === currentPhase);
-  const progressPercentage = ((currentPhaseIndex + 1) / CLUB_PHASES.length) * 100;
+  
+  // Calculate progress based on phase completion and current stage progress
+  const calculateOverallProgress = () => {
+    const phaseWeight = 25; // Each phase is worth 25%
+    
+    if (currentPhaseIndex === 0) {
+      // Foundation phase - show progress within this phase (0-25%)
+      return phaseWeight; // For now, assume foundation is complete if we're past it
+    } else if (currentPhaseIndex === 1) {
+      // Collection phase - 25% base + pro-rated collection progress
+      const themeSelections = progressData?.themeSelections || [];
+      const contentTargets = progressData?.contentTargets || [];
+      const totalTargets = themeSelections.length;
+      const completedTargets = contentTargets.filter((ct: any) => ct.is_complete).length;
+      const collectionProgress = totalTargets > 0 ? (completedTargets / totalTargets) : 0;
+      return phaseWeight + (collectionProgress * phaseWeight); // 25% + (0-25%)
+    } else if (currentPhaseIndex === 2) {
+      // Processing phase - 50% base + pro-rated processing progress
+      return phaseWeight * 2 + (phaseWeight * 0.5); // For now, assume 50% progress in processing
+    } else if (currentPhaseIndex === 3) {
+      // Production phase - 75% base + pro-rated production progress
+      return phaseWeight * 3 + (phaseWeight * 0.5); // For now, assume 50% progress in production
+    }
+    
+    return ((currentPhaseIndex + 1) / CLUB_PHASES.length) * 100; // Fallback to old calculation
+  };
+  
+  const progressPercentage = calculateOverallProgress();
 
   // Calculate week number (assuming 16-week timeline)
   const startDate = progressData?.progress?.phase_start_date ? new Date(progressData.progress.phase_start_date) : new Date();
@@ -584,7 +611,7 @@ function PhaseCollection({ projectId }: { projectId: string }) {
   const themeSelections = progressData?.themeSelections || [];
   const assignments = assignmentsData?.assignments || [];
   const contentTargets = progressData?.contentTargets || [];
-  const totalTargets = themeSelections.length * 3; // 3 content types per theme (interview, written, photo)
+  const totalTargets = themeSelections.length; // themeSelections already includes separate entries for each content type
   const completedTargets = contentTargets.filter((ct: any) => ct.is_complete).length;
 
   // Get assignments for a specific theme and content type
