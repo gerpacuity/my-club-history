@@ -617,6 +617,10 @@ function PhaseCollection({ projectId }: { projectId: string }) {
     }
   });
 
+  // State for managing input debouncing and optimistic updates
+  const [inputValues, setInputValues] = useState<Record<string, number>>({});
+  const [debouncedTimeouts, setDebouncedTimeouts] = useState<Record<string, NodeJS.Timeout>>({});
+
   // Mutation to update collected count for photos
   const updateCollectedCountMutation = useMutation({
     mutationFn: async ({ themeId, currentCount }: { themeId: string, currentCount: number }) => {
@@ -628,14 +632,52 @@ function PhaseCollection({ projectId }: { projectId: string }) {
       // Invalidate progress data to refetch the updated counts
       queryClient.invalidateQueries({ queryKey: ['/api/club-progress', projectId] });
     },
-    onError: () => {
+    onError: (error, variables) => {
+      // Rollback optimistic update on error
+      const { themeId } = variables;
+      const originalValue = getMetrics(themeId, 'photo').collected;
+      setInputValues(prev => ({ ...prev, [themeId]: originalValue }));
+      
       toast({
         title: "Error",
-        description: "Failed to update collected count.",
+        description: "Failed to update collected count. Changes have been reverted.",
         variant: "destructive"
       });
     }
   });
+
+  // Debounced update function
+  const handleCollectedCountChange = (themeId: string, newValue: number) => {
+    // Validate input
+    if (newValue < 0 || newValue > 10000 || !Number.isInteger(newValue)) {
+      toast({
+        title: "Invalid Input",
+        description: "Please enter a whole number between 0 and 10000.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Optimistic update - update UI immediately
+    setInputValues(prev => ({ ...prev, [themeId]: newValue }));
+
+    // Clear existing timeout for this theme
+    if (debouncedTimeouts[themeId]) {
+      clearTimeout(debouncedTimeouts[themeId]);
+    }
+
+    // Set new debounced timeout
+    const timeoutId = setTimeout(() => {
+      updateCollectedCountMutation.mutate({ themeId, currentCount: newValue });
+      setDebouncedTimeouts(prev => {
+        const newTimeouts = { ...prev };
+        delete newTimeouts[themeId];
+        return newTimeouts;
+      });
+    }, 500); // 500ms debounce
+
+    setDebouncedTimeouts(prev => ({ ...prev, [themeId]: timeoutId }));
+  };
 
   const handleAssignmentToggle = (assignmentId: string, isCompleted: boolean) => {
     updateAssignmentMutation.mutate({ assignmentId, isCompleted });
@@ -1055,18 +1097,27 @@ function PhaseCollection({ projectId }: { projectId: string }) {
                               <input
                                 type="number"
                                 min="0"
-                                value={getMetrics(theme.id, 'photo').collected}
+                                max="10000"
+                                value={inputValues[theme.id] ?? getMetrics(theme.id, 'photo').collected}
                                 onChange={(e) => {
                                   const newValue = parseInt(e.target.value) || 0;
-                                  updateCollectedCountMutation.mutate({ 
-                                    themeId: theme.id, 
-                                    currentCount: newValue 
-                                  });
+                                  handleCollectedCountChange(theme.id, newValue);
                                 }}
-                                className="w-20 px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                                disabled={updateCollectedCountMutation.isPending}
+                                className={`w-20 px-2 py-1 text-sm border rounded ${
+                                  updateCollectedCountMutation.isPending 
+                                    ? 'opacity-50 cursor-not-allowed bg-gray-100 dark:bg-gray-800' 
+                                    : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700'
+                                } text-gray-900 dark:text-gray-100`}
                                 placeholder="0"
                                 data-testid={`input-collected-${theme.id}`}
                               />
+                              {(debouncedTimeouts[theme.id] || updateCollectedCountMutation.isPending) && (
+                                <div className="text-xs text-blue-600 dark:text-blue-400 mt-1 flex items-center gap-1">
+                                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                                  {debouncedTimeouts[theme.id] ? 'Saving...' : 'Updating...'}
+                                </div>
+                              )}
                               <div className="text-xs text-gray-500 mt-1">
                                 Enter number of photos/docs collected
                               </div>
