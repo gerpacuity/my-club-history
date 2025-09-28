@@ -54,10 +54,10 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-32 bg-gray-100 rounded-lg animate-pulse"></div>
+        <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse"></div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-40 bg-gray-100 rounded-lg animate-pulse"></div>
+            <div key={i} className="h-40 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse"></div>
           ))}
         </div>
       </div>
@@ -67,25 +67,25 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
   return (
     <div className="space-y-8">
       {/* Progress Overview Header */}
-      <Card className="border-2 border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+      <Card className="border-2 border-blue-200 dark:border-slate-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-900 dark:to-slate-800">
         <CardContent className="p-8">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-2">Club Progress Tracker</h2>
-              <p className="text-lg text-gray-600">
+              <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Club Progress Tracker</h2>
+              <p className="text-lg text-gray-600 dark:text-gray-300">
                 16-Week Structured Timeline • Week {currentWeek} • {CLUB_PHASES[currentPhaseIndex]?.title} Phase
               </p>
             </div>
             <div className="text-right">
-              <div className="text-4xl font-bold text-blue-600 mb-1">{Math.round(progressPercentage)}%</div>
-              <div className="text-sm text-gray-500">Complete</div>
+              <div className="text-4xl font-bold text-blue-600 dark:text-blue-300 mb-1">{Math.round(progressPercentage)}%</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">Complete</div>
             </div>
           </div>
           
           {/* Progress Bar */}
           <div className="mb-6">
-            <Progress value={progressPercentage} className="h-3 bg-gray-200" />
-            <div className="flex justify-between mt-2 text-xs text-gray-500">
+            <Progress value={progressPercentage} className="h-3 bg-gray-200 dark:bg-gray-700" />
+            <div className="flex justify-between mt-2 text-xs text-gray-500 dark:text-gray-400">
               <span>Week 1</span>
               <span>Week 4</span>
               <span>Week 8</span>
@@ -104,26 +104,26 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
               // Explicit color mapping to avoid dynamic Tailwind classes
               const getPhaseColors = (phaseColor: string) => {
                 const colorMap: Record<string, { bg: string; text: string }> = {
-                  'blue': { bg: 'bg-blue-100 border-blue-300', text: 'text-blue-700' },
-                  'green': { bg: 'bg-green-100 border-green-300', text: 'text-green-700' },
-                  'orange': { bg: 'bg-orange-100 border-orange-300', text: 'text-orange-700' },
-                  'purple': { bg: 'bg-purple-100 border-purple-300', text: 'text-purple-700' },
-                  'indigo': { bg: 'bg-indigo-100 border-indigo-300', text: 'text-indigo-700' },
-                  'red': { bg: 'bg-red-100 border-red-300', text: 'text-red-700' },
-                  'teal': { bg: 'bg-teal-100 border-teal-300', text: 'text-teal-700' },
-                  'amber': { bg: 'bg-amber-100 border-amber-300', text: 'text-amber-700' }
+                  'blue': { bg: 'bg-blue-100 dark:bg-blue-800 border-blue-300 dark:border-blue-600', text: 'text-blue-700 dark:text-blue-200' },
+                  'green': { bg: 'bg-green-100 dark:bg-green-800 border-green-300 dark:border-green-600', text: 'text-green-700 dark:text-green-200' },
+                  'orange': { bg: 'bg-orange-100 dark:bg-orange-800 border-orange-300 dark:border-orange-600', text: 'text-orange-700 dark:text-orange-200' },
+                  'purple': { bg: 'bg-purple-100 dark:bg-purple-800 border-purple-300 dark:border-purple-600', text: 'text-purple-700 dark:text-purple-200' },
+                  'indigo': { bg: 'bg-indigo-100 dark:bg-indigo-800 border-indigo-300 dark:border-indigo-600', text: 'text-indigo-700 dark:text-indigo-200' },
+                  'red': { bg: 'bg-red-100 dark:bg-red-800 border-red-300 dark:border-red-600', text: 'text-red-700 dark:text-red-200' },
+                  'teal': { bg: 'bg-teal-100 dark:bg-teal-800 border-teal-300 dark:border-teal-600', text: 'text-teal-700 dark:text-teal-200' },
+                  'amber': { bg: 'bg-amber-100 dark:bg-amber-800 border-amber-300 dark:border-amber-600', text: 'text-amber-700 dark:text-amber-200' }
                 };
-                return colorMap[phaseColor] || { bg: 'bg-gray-100 border-gray-300', text: 'text-gray-700' };
+                return colorMap[phaseColor] || { bg: 'bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600', text: 'text-gray-700 dark:text-gray-200' };
               };
               
-              let bgColor = 'bg-gray-100';
-              let textColor = 'text-gray-500';
+              let bgColor = 'bg-gray-100 dark:bg-gray-800';
+              let textColor = 'text-gray-500 dark:text-gray-400';
               let icon = <Clock className="h-5 w-5" />;
               
               if (isCompleted) {
-                bgColor = 'bg-green-100 border-green-300';
-                textColor = 'text-green-700';
-                icon = <CheckCircle className="h-5 w-5 text-green-600" />;
+                bgColor = 'bg-green-100 dark:bg-green-800 border-green-300 dark:border-green-600';
+                textColor = 'text-green-700 dark:text-green-200';
+                icon = <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />;
               } else if (isCurrent) {
                 const phaseColors = getPhaseColors(phase.color);
                 bgColor = phaseColors.bg;
@@ -138,7 +138,7 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
                       {icon}
                       <h3 className={`font-semibold ${textColor}`}>{phase.title}</h3>
                     </div>
-                    <p className="text-sm text-gray-600 mb-2">{phase.description}</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">{phase.description}</p>
                     <Badge variant={isCompleted ? 'default' : isCurrent ? 'secondary' : 'outline'} className="text-xs">
                       Weeks {phase.weeks}
                     </Badge>
@@ -158,7 +158,7 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
               key={phase.id} 
               value={phase.id}
               disabled={CLUB_PHASES.findIndex(p => p.id === phase.id) > currentPhaseIndex}
-              className="data-[state=active]:bg-blue-100 data-[state=active]:text-blue-700"
+              className="data-[state=active]:bg-blue-100 dark:data-[state=active]:bg-blue-800 data-[state=active]:text-blue-700 dark:data-[state=active]:text-blue-200"
             >
               {phase.title}
             </TabsTrigger>
@@ -187,10 +187,10 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
 
 function getPhaseIcon(phaseId: string) {
   switch (phaseId) {
-    case 'foundation': return <Target className="h-5 w-5 text-blue-600" />;
-    case 'collection': return <Users className="h-5 w-5 text-green-600" />;
-    case 'processing': return <BookOpen className="h-5 w-5 text-orange-600" />;
-    case 'production': return <Rocket className="h-5 w-5 text-purple-600" />;
+    case 'foundation': return <Target className="h-5 w-5 text-blue-600 dark:text-blue-200" />;
+    case 'collection': return <Users className="h-5 w-5 text-green-600 dark:text-green-200" />;
+    case 'processing': return <BookOpen className="h-5 w-5 text-orange-600 dark:text-orange-200" />;
+    case 'production': return <Rocket className="h-5 w-5 text-purple-600 dark:text-purple-200" />;
     default: return <Clock className="h-5 w-5" />;
   }
 }
