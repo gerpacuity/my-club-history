@@ -51,30 +51,14 @@ export function ProgressTab({ projectId }: ProgressTabProps) {
   const currentPhase = progressData?.progress?.current_phase || 'foundation';
   const currentPhaseIndex = CLUB_PHASES.findIndex(phase => phase.id === currentPhase);
   
-  // Calculate progress based on phase completion and current stage progress
+  // Calculate progress as simple completion percentage
   const calculateOverallProgress = () => {
-    const phaseWeight = 25; // Each phase is worth 25%
+    const themeSelections = progressData?.themeSelections || [];
+    const contentTargets = progressData?.contentTargets || [];
+    const totalTargets = themeSelections.length;
+    const completedTargets = contentTargets.filter((ct: any) => ct.is_complete).length;
     
-    if (currentPhaseIndex === 0) {
-      // Foundation phase - show progress within this phase (0-25%)
-      return phaseWeight; // For now, assume foundation is complete if we're past it
-    } else if (currentPhaseIndex === 1) {
-      // Collection phase - 25% base + pro-rated collection progress
-      const themeSelections = progressData?.themeSelections || [];
-      const contentTargets = progressData?.contentTargets || [];
-      const totalTargets = themeSelections.length;
-      const completedTargets = contentTargets.filter((ct: any) => ct.is_complete).length;
-      const collectionProgress = totalTargets > 0 ? (completedTargets / totalTargets) : 0;
-      return phaseWeight + (collectionProgress * phaseWeight); // 25% + (0-25%)
-    } else if (currentPhaseIndex === 2) {
-      // Processing phase - 50% base + pro-rated processing progress
-      return phaseWeight * 2 + (phaseWeight * 0.5); // For now, assume 50% progress in processing
-    } else if (currentPhaseIndex === 3) {
-      // Production phase - 75% base + pro-rated production progress
-      return phaseWeight * 3 + (phaseWeight * 0.5); // For now, assume 50% progress in production
-    }
-    
-    return ((currentPhaseIndex + 1) / CLUB_PHASES.length) * 100; // Fallback to old calculation
+    return totalTargets > 0 ? (completedTargets / totalTargets) * 100 : 0;
   };
   
   const progressPercentage = calculateOverallProgress();
