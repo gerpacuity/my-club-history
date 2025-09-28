@@ -839,6 +839,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update content target collected count
+  app.patch("/api/club-progress/:projectId/content-targets/:themeId", async (req, res) => {
+    try {
+      const { projectId, themeId } = req.params;
+      const { current_count } = req.body;
+      
+      // Find existing content target or create if doesn't exist
+      const existingTarget = await db.select()
+        .from(contentTargets)
+        .where(and(
+          eq(contentTargets.book_project_id, projectId),
+          eq(contentTargets.theme_id, themeId)
+        ))
+        .limit(1);
+      
+      let contentTarget;
+      
+      if (existingTarget.length > 0) {
+        // Update existing
+        [contentTarget] = await db.update(contentTargets)
+          .set({
+            current_count: parseInt(current_count) || 0,
+            last_updated: new Date()
+          })
+          .where(and(
+            eq(contentTargets.book_project_id, projectId),
+            eq(contentTargets.theme_id, themeId)
+          ))
+          .returning();
+      } else {
+        // Create new content target
+        [contentTarget] = await db.insert(contentTargets)
+          .values({
+            book_project_id: projectId,
+            theme_id: themeId,
+            current_count: parseInt(current_count) || 0
+          })
+          .returning();
+      }
+      
+      res.json({ contentTarget });
+    } catch (error) {
+      console.error("Error updating content target:", error);
+      res.status(500).json({ error: "Failed to update content target" });
+    }
+  });
+
   // Book project routes
   app.get("/api/book-projects", async (req, res) => {
     try {
