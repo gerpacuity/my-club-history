@@ -649,9 +649,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-blue-500',
         sections: {
-          interview: 'bg-blue-100 dark:bg-blue-900',
-          written: 'bg-blue-200 dark:bg-blue-800',
-          photo: 'bg-blue-50 dark:bg-blue-950'
+          interview: 'bg-blue-50 dark:bg-blue-950',
+          written: 'bg-blue-100 dark:bg-blue-900',
+          photo: 'bg-blue-200 dark:bg-blue-800'
         }
       },
       'golden_era': { 
@@ -660,9 +660,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-amber-500',
         sections: {
-          interview: 'bg-amber-100 dark:bg-amber-900',
-          written: 'bg-amber-200 dark:bg-amber-800',
-          photo: 'bg-amber-50 dark:bg-amber-950'
+          interview: 'bg-amber-50 dark:bg-amber-950',
+          written: 'bg-amber-100 dark:bg-amber-900',
+          photo: 'bg-amber-200 dark:bg-amber-800'
         }
       },
       'championships': { 
@@ -671,9 +671,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-green-500',
         sections: {
-          interview: 'bg-green-100 dark:bg-green-900',
-          written: 'bg-green-200 dark:bg-green-800',
-          photo: 'bg-green-50 dark:bg-green-950'
+          interview: 'bg-green-50 dark:bg-green-950',
+          written: 'bg-green-100 dark:bg-green-900',
+          photo: 'bg-green-200 dark:bg-green-800'
         }
       },
       'ladies_teams': { 
@@ -682,9 +682,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-pink-500',
         sections: {
-          interview: 'bg-pink-100 dark:bg-pink-900',
-          written: 'bg-pink-200 dark:bg-pink-800',
-          photo: 'bg-pink-50 dark:bg-pink-950'
+          interview: 'bg-pink-50 dark:bg-pink-950',
+          written: 'bg-pink-100 dark:bg-pink-900',
+          photo: 'bg-pink-200 dark:bg-pink-800'
         }
       },
       'youth_development': { 
@@ -693,9 +693,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-indigo-500',
         sections: {
-          interview: 'bg-indigo-100 dark:bg-indigo-900',
-          written: 'bg-indigo-200 dark:bg-indigo-800',
-          photo: 'bg-indigo-50 dark:bg-indigo-950'
+          interview: 'bg-indigo-50 dark:bg-indigo-950',
+          written: 'bg-indigo-100 dark:bg-indigo-900',
+          photo: 'bg-indigo-200 dark:bg-indigo-800'
         }
       },
       'clubhouse_facilities': { 
@@ -704,9 +704,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-gray-500',
         sections: {
-          interview: 'bg-gray-100 dark:bg-gray-900',
-          written: 'bg-gray-200 dark:bg-gray-800',
-          photo: 'bg-gray-50 dark:bg-gray-950'
+          interview: 'bg-gray-50 dark:bg-gray-950',
+          written: 'bg-gray-100 dark:bg-gray-900',
+          photo: 'bg-gray-200 dark:bg-gray-800'
         }
       },
       'rivalries': { 
@@ -715,9 +715,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-red-500',
         sections: {
-          interview: 'bg-red-100 dark:bg-red-900',
-          written: 'bg-red-200 dark:bg-red-800',
-          photo: 'bg-red-50 dark:bg-red-950'
+          interview: 'bg-red-50 dark:bg-red-950',
+          written: 'bg-red-100 dark:bg-red-900',
+          photo: 'bg-red-200 dark:bg-red-800'
         }
       },
       'community_role': { 
@@ -726,9 +726,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-teal-500',
         sections: {
-          interview: 'bg-teal-100 dark:bg-teal-900',
-          written: 'bg-teal-200 dark:bg-teal-800',
-          photo: 'bg-teal-50 dark:bg-teal-950'
+          interview: 'bg-teal-50 dark:bg-teal-950',
+          written: 'bg-teal-100 dark:bg-teal-900',
+          photo: 'bg-teal-200 dark:bg-teal-800'
         }
       },
       'fundraising': { 
@@ -737,9 +737,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-orange-500',
         sections: {
-          interview: 'bg-orange-100 dark:bg-orange-900',
-          written: 'bg-orange-200 dark:bg-orange-800',
-          photo: 'bg-orange-50 dark:bg-orange-950'
+          interview: 'bg-orange-50 dark:bg-orange-950',
+          written: 'bg-orange-100 dark:bg-orange-900',
+          photo: 'bg-orange-200 dark:bg-orange-800'
         }
       },
       'coaching': { 
@@ -748,9 +748,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-purple-500',
         sections: {
-          interview: 'bg-purple-100 dark:bg-purple-900',
-          written: 'bg-purple-200 dark:bg-purple-800',
-          photo: 'bg-purple-50 dark:bg-purple-950'
+          interview: 'bg-purple-50 dark:bg-purple-950',
+          written: 'bg-purple-100 dark:bg-purple-900',
+          photo: 'bg-purple-200 dark:bg-purple-800'
         }
       },
       'volunteers': { 
@@ -759,9 +759,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-emerald-500',
         sections: {
-          interview: 'bg-emerald-100 dark:bg-emerald-900',
-          written: 'bg-emerald-200 dark:bg-emerald-800',
-          photo: 'bg-emerald-50 dark:bg-emerald-950'
+          interview: 'bg-emerald-50 dark:bg-emerald-950',
+          written: 'bg-emerald-100 dark:bg-emerald-900',
+          photo: 'bg-emerald-200 dark:bg-emerald-800'
         }
       },
       'future_vision': { 
@@ -770,9 +770,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         text: 'text-slate-800 dark:text-slate-200', 
         accent: 'border-l-violet-500',
         sections: {
-          interview: 'bg-violet-100 dark:bg-violet-900',
-          written: 'bg-violet-200 dark:bg-violet-800',
-          photo: 'bg-violet-50 dark:bg-violet-950'
+          interview: 'bg-violet-50 dark:bg-violet-950',
+          written: 'bg-violet-100 dark:bg-violet-900',
+          photo: 'bg-violet-200 dark:bg-violet-800'
         }
       }
     };
@@ -782,9 +782,9 @@ function PhaseCollection({ projectId }: { projectId: string }) {
       text: 'text-slate-800 dark:text-slate-200', 
       accent: 'border-l-slate-500',
       sections: {
-        interview: 'bg-slate-100 dark:bg-slate-900',
-        written: 'bg-slate-200 dark:bg-slate-800',
-        photo: 'bg-slate-50 dark:bg-slate-950'
+        interview: 'bg-slate-50 dark:bg-slate-950',
+        written: 'bg-slate-100 dark:bg-slate-900',
+        photo: 'bg-slate-200 dark:bg-slate-800'
       }
     };
   };
