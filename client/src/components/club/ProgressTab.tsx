@@ -411,7 +411,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
         </CardHeader>
         <CardContent>
           <p className="text-gray-600 mb-4">
-            Select your themes and confirm targets. Once locked, these cannot be changed.
+            Select your themes and confirm goals. Once locked, these cannot be changed.
           </p>
           <Button 
             onClick={() => setShowWizard(true)}
@@ -503,7 +503,7 @@ function PhaseFoundation({ projectId }: { projectId: string }) {
               </span>
             </div>
             <p className="text-sm text-gray-500">
-              Select themes that represent your club's story. Each theme includes interview, photo, and written content targets. Minimum 5 themes required.
+              Select themes that represent your club's story. Each theme includes interview, photo, and written content goals. Minimum 5 themes required.
             </p>
           </div>
 
@@ -816,24 +816,24 @@ function PhaseCollection({ projectId }: { projectId: string }) {
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium text-gray-600">Progress Overview</span>
-                <span className="text-sm font-medium text-gray-900">{completedTargets}/{totalTargets} targets completed</span>
+                <span className="text-sm font-medium text-gray-900">{completedTargets}/{totalTargets} sections completed</span>
               </div>
               <Progress value={(completedTargets / totalTargets) * 100} className="h-2" />
             </div>
 
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <h4 className="font-semibold text-gray-900">Set Content Targets</h4>
+                <h4 className="font-semibold text-gray-900">Set Collection Goals</h4>
                 <Button 
                   variant="outline" 
                   size="sm"
                   className="text-blue-600 border-blue-200 hover:bg-blue-50"
                 >
-                  Save Targets
+                  Save Goals
                 </Button>
               </div>
               <p className="text-sm text-gray-600">
-                Set how much content you want to collect for each theme. You can adjust these targets as needed during the collection phase.
+                Set how much content you want to collect for each theme. You can adjust these goals as needed during the collection phase.
               </p>
               
               {/* Get unique theme IDs from themeSelections */}
@@ -1123,12 +1123,12 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
           <h4 className="font-medium text-green-800 mb-2">Collection Phase Active</h4>
           <p className="text-green-700 text-sm mb-3">
-            Your themes are locked. Now gather content to meet your targets for each selected theme.
+            Your themes are locked. Now gather content to meet your goals for each selected theme.
           </p>
           <div className="flex items-center gap-4 text-sm">
             <div className="flex items-center gap-1">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="text-green-700">{totalTargets} targets set</span>
+              <span className="text-green-700">{totalTargets} goals set</span>
             </div>
             <div className="flex items-center gap-1">
               <Clock className="h-4 w-4 text-green-600" />
@@ -1138,17 +1138,17 @@ function PhaseCollection({ projectId }: { projectId: string }) {
         </div>
 
         <p className="text-gray-600 mb-6">
-          Gather content to meet your selected targets. Track progress and plan your Members' Night.
+          Gather content to meet your selected goals. Track progress and plan your Members' Night.
         </p>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Button 
             variant="outline" 
             onClick={() => setShowTargets(true)}
-            data-testid="button-view-targets"
+            data-testid="button-view-progress"
           >
             <Target className="h-4 w-4 mr-2" />
-            View Targets
+            View Progress
           </Button>
           <Button variant="outline" data-testid="button-plan-members-night">
             <Calendar className="h-4 w-4 mr-2" />
